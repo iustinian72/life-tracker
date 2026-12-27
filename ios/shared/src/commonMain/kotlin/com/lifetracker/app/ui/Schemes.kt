@@ -1,0 +1,78 @@
+// Made by ios/port.py from the Android screens. Change it there.
+package com.lifetracker.app.ui
+
+import com.lifetracker.app.os.*
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import com.lifetracker.app.engine.*
+import kotlin.math.*
+
+enum class Fx { NONE, SNOW, LIGHTS, SUN, PETALS, EGGS, LEAVES }
+/** A whole look: paper, buttons and seven category colours, each in a light and a dark version. */
+class Scheme(val name: String, val special: Boolean, val fx: Fx, val cats: List<Color>, val light: Pal, val dark: Pal)
+
+fun contrast(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y = b.luminance() + .05f; return max(x, y) / min(x, y) }
+/** Darkens a colour until white text on it is easy to read. */
+private fun underWhite(h: Float, s: Float, l: Float, need: Float = 3.7f): Color { var k = l; var c = Color.hsl(h, s, k); while (contrast(c, Color.White) < need && k > .1f) { k -= .01f; c = Color.hsl(h, s, k) }; return c }
+private fun hue(x: Float) = ((x % 360) + 360) % 360
+private fun pals(h: Float, s: Float, btn: Color): Pair<Pal, Pal> { var gl = .42f; while (contrast(Color.hsl(h, min(1f, s + .15f), gl), Color.White) < 4.6f && gl > .1f) gl -= .01f; val go = Color.hsl(h, min(1f, s + .15f), gl)
+    return Pal(false, Color.hsl(h, s * .55f, .915f), Color.hsl(h, s * .6f, .99f), Color.hsl(h, s * .5f, .95f), Color.hsl(h, s * .5f, .11f), Color.hsl(h, s * .22f, .36f), Color.hsl(h, s * .35f, .84f), go, btn) to Pal(true, Color.hsl(h, s * .42f, .075f), Color.hsl(h, s * .34f, .135f), Color.hsl(h, s * .3f, .2f), Color.hsl(h, s * .25f, .95f), Color.hsl(h, s * .22f, .7f), Color.hsl(h, s * .26f, .29f), Color.hsl(h, min(1f, s + .1f), .73f), btn) }
+/** One hue everywhere. The seven categories become shades of it, light next to dark so they stay apart. */
+private fun one(name: String, h: Float, s: Float = .72f): Scheme { val (l, d) = pals(h, s, underWhite(h, s, .44f, 4.3f)); val k = listOf(.40f to 0f, .27f to 14f, .47f to -12f, .33f to -20f, .22f to 4f, .50f to 18f, .30f to -6f); return Scheme(name, false, Fx.NONE, k.map { (li, dh) -> underWhite(hue(h + dh), s, li) }, l, d) }
+private fun mix(name: String, fx: Fx, h: Float, s: Float, btn: Long, vararg c: Long): Scheme { val (l, d) = pals(h, s, Color(btn)); return Scheme(name, true, fx, c.map { Color(it) }, l, d) }
+
+/** Order of colours: health, nutrition, productivity, mood, screen, habits, finances. */
+val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat.entries.map { Color(it.color) }, LightPal, DarkPal), one("Red", 356f), one("Orange", 22f, .82f), one("Yellow", 43f, .9f), one("Green", 148f, .62f), one("Blue", 218f, .8f), one("Purple", 268f, .66f), one("Pink", 328f, .7f),
+    mix("Christmas", Fx.LIGHTS, 12f, .5f, 0xFFB3202C, 0xFFB3202C, 0xFF17703A, 0xFF2B5C93, 0xFF8E2A5E, 0xFFA86A00, 0xFFD0393B, 0xFF0F5C52), mix("Winter", Fx.SNOW, 208f, .55f, 0xFF2A6FB0, 0xFF5B62C4, 0xFF1F7F86, 0xFF2A6FB0, 0xFF8A4F9E, 0xFF4C6A80, 0xFF3D8BC4, 0xFF1C4E80),
+    mix("Spring", Fx.PETALS, 335f, .5f, 0xFFC93F7B, 0xFF9A58C9, 0xFF3F8A3A, 0xFF3B7FD1, 0xFFC93F7B, 0xFFB86B12, 0xFFD9568F, 0xFF2C8577), mix("Easter", Fx.EGGS, 268f, .5f, 0xFF7B57C2, 0xFF7B57C2, 0xFF4B8B3B, 0xFF3E84C6, 0xFFC94F7C, 0xFFB07400, 0xFFB4569F, 0xFF23877F),
+    mix("Summer", Fx.SUN, 42f, .75f, 0xFFC95A0B, 0xFF0085A8, 0xFF2E8B45, 0xFF1D74D8, 0xFFE0384F, 0xFFC95A0B, 0xFFD43D86, 0xFF00857A), mix("Fall", Fx.LEAVES, 26f, .5f, 0xFFA8481A, 0xFF7C4A8A, 0xFF5E7A1F, 0xFF3F6B8C, 0xFFA32E2E, 0xFFB5651D, 0xFF9C3F5E, 0xFF3F6F5C)) }
+/** The theme behind a setting. "Seasons" follows the calendar. */
+fun schemeOf(s: String, today: Int) = (if (s == "Seasons") seasonOf(today) else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
+
+/** Category colours in use. Every screen reads them through Cat.c. */
+internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
+val LocalFx = staticCompositionLocalOf { Fx.NONE }
+
+// ---------- the seasons, drawn behind Home ----------
+private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(it) }.toFloat()
+@Composable fun Modifier.season(fx: Fx): Modifier { if (fx == Fx.NONE) return this; val t = loop(26000, .35f, gap = 30); val c = SCHEMES.firstOrNull { it.fx == fx }?.cats ?: CATS.value; val dark = pal.dark; val paper = pal.map
+    return drawBehind { val k = t.value; val W = size.width; val H = size.height; val u = 1.dp.toPx(); fun fade(y: Float) = (1.15f - y / H).coerceIn(0f, 1f)
+        fun fall(n: Int, draw: DrawScope.(Int, Offset, Float, Float) -> Unit) { for (i in 0 until n) { val v = (rnd(i, 311.7) + k * (1 + i % 2)) % 1f; val o = Offset(W * rnd(i, 127.1) + sin(v * 6.28f * (1 + i % 2) + i) * 22 * u, H * (v * 1.12f - .06f)); draw(i, o, v, fade(o.y)) } }
+        when (fx) {
+            Fx.SNOW -> fall(44) { i, o, _, f -> drawCircle((if (dark) Color.White else c[i % 7]).copy(alpha = (if (dark) .55f else .28f) * f), (1.4f + 2.6f * rnd(i, 74.7)) * u, o) }
+            Fx.LIGHTS -> { fall(26) { i, o, _, f -> drawCircle((if (dark) Color.White else c[2]).copy(alpha = .3f * f), (1.2f + 2f * rnd(i, 74.7)) * u, o) }
+                val p = Path(); val n = 11; fun at(x: Float) = 20 * u + abs(sin(x * PI.toFloat() * 3)) * 9 * u
+                p.moveTo(0f, at(0f)); for (q in 1..60) p.lineTo(W * q / 60, at(q / 60f)); drawPath(p, c[1].copy(alpha = .7f), style = Stroke(2 * u)); for (q in 0..n) { val x = (q + .5f) / (n + 1); val on = .45f + .55f * abs(sin(k * 6.28f * 13 + q * 1.7f)); val o = Offset(W * x, at(x) + 7 * u); val col = listOf(c[5], c[1], c[4], c[2])[q % 4]; drawCircle(col.copy(alpha = .22f * on), 12 * u, o); drawOval(col.copy(alpha = on), Offset(o.x - 4 * u, o.y - 6 * u), Size(8 * u, 12 * u)) } }
+            Fx.SUN -> { val o = Offset(W * .97f, 30 * u); rotate(k * 360, o) { for (q in 0 until 14) { val p = Path(); val a = q * 6.2832f / 14; val r = H * .75f; p.moveTo(o.x, o.y); p.lineTo(o.x + cos(a) * r, o.y + sin(a) * r); p.lineTo(o.x + cos(a + .2f) * r, o.y + sin(a + .2f) * r); p.close(); drawPath(p, Color(0xFFFFB300).copy(alpha = if (dark) .07f else .13f)) } }; drawCircle(Color(0xFFFFC93C).copy(alpha = .35f), 62 * u, o); drawCircle(Color(0xFFFFC93C).copy(alpha = .8f), 42 * u, o) }
+            Fx.PETALS -> fall(24) { i, o, v, f -> rotate(v * 540 + i * 40, o) { val s = (5 + 5 * rnd(i, 74.7)) * u; drawOval((if (i % 3 == 0) c[5] else Color(0xFFF7A8C9)).copy(alpha = .6f * f), Offset(o.x - s, o.y - s * .5f), Size(2 * s, s)) } }
+            Fx.LEAVES -> fall(20) { i, o, v, f -> rotate(sin(v * 12 + i) * 60 + i * 50, o) { val s = (8 + 6 * rnd(i, 74.7)) * u; val p = Path().apply { moveTo(o.x - s, o.y); quadraticTo(o.x, o.y - s * .9f, o.x + s, o.y); quadraticTo(o.x, o.y + s * .9f, o.x - s, o.y); close() }; val col = listOf(Color(0xFFD9822B), Color(0xFFB5432A), Color(0xFFE0A92E), Color(0xFF8A6A2F))[i % 4]; drawPath(p, col.copy(alpha = .6f * f)); drawLine(paper.copy(alpha = .7f * f), Offset(o.x - s, o.y), Offset(o.x + s * .7f, o.y), 1.2f * u) } }
+            Fx.EGGS -> fall(15) { i, o, v, f -> rotate(sin(v * 9 + i) * 24, o) { val s = (7 + 5 * rnd(i, 74.7)) * u; val r = Rect(o.x - s, o.y - s * 1.3f, o.x + s, o.y + s * 1.3f); val p = Path().apply { addOval(r) }; val a = c[i % 7]; clipPath(p) { drawRect(androidx.compose.ui.graphics.lerp(a, Color.White, .45f).copy(alpha = .42f * f), r.topLeft, r.size); for (q in 0..2) drawRect((if (q == 1) Color.White else a).copy(alpha = .45f * f), Offset(r.left, r.top + r.height * (.25f + .2f * q)), Size(r.width, r.height * .08f)) } } }
+            Fx.NONE -> {} } } }
+
+/** Every theme as a small picture of itself. */
+@Composable fun SchemePicker(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { "Classic" }; val dark = pal.dark; val h = LocalHapticFeedback.current; val auto = cur == "Seasons"; val now = schemeOf(cur, today).name
+    @Composable fun tile(s: Scheme, m: Modifier) { val on = now == s.name; val p = if (dark) s.dark else s.light; val z by animateFloatAsState(if (on) 1f else .94f, spring(.5f, 400f), label = "")
+        Column(m.graphicsLayer { scaleX = z; scaleY = z }.tap(R20, give = .9f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); st.setPref("scheme", s.name) }.semantics { selected = on; role = Role.RadioButton; spoken = s.name }.border(3.dp, if (on) pal.go else pal.line, R20).padding(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(17.dp)).background(p.map).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().clip(CircleShape).background(p.btn).padding(5.dp), Arrangement.End) { Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White)) }; Spacer(Modifier.height(5.dp)); listOf(0, 2, 3).forEach { Box(Modifier.padding(vertical = 1.5.dp).fillMaxWidth().height(9.dp).clip(CircleShape).background(s.cats[it])) }; Txt(s.name, T.tiny, p.ink, Modifier.padding(top = 5.dp), 1) } }
+    @Composable fun grid(l: List<Scheme>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { l.chunked(4).forEach { r -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { r.forEach { tile(it, Modifier.weight(1f)) }; repeat(4 - r.size) { Spacer(Modifier.weight(1f)) } } } }
+    grid(SCHEMES.filter { !it.special }); Spacer(Modifier.height(16.dp)); Txt("Special", T.h3, pal.dim); Spacer(Modifier.height(8.dp)); grid(SCHEMES.filter { it.special }); Spacer(Modifier.height(8.dp))
+    Toggle("Follow the seasons", auto, sub = if (auto) "Now: ${now.lowercase().replaceFirstChar { it.uppercase() }}" else "Changes by itself through the year, holidays included", icon = Icons.Rounded.Autorenew) { st.setPref("scheme", if (it) "Seasons" else now) }
+    if (now != "Classic") Toggle("Keep the usual category colours", st.pref("catcol") == "own", sub = "The theme then only changes the background and buttons", icon = Icons.Rounded.Palette) { st.setPref("catcol", if (it) "own" else "") }
+    if (schemeOf(cur, today).fx != Fx.NONE) Toggle("Snow, leaves and lights", st.pref("fx") != "0", sub = "Behind the top of Home", icon = Icons.Rounded.AutoAwesome) { st.setPref("fx", if (it) "" else "0") } }

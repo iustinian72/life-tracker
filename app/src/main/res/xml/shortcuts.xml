@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="log" android:enabled="true" android:icon="@drawable/sc_log" android:shortcutShortLabel="@string/sc_log">
+        <intent android:action="com.lifetracker.app.ADD_log" android:targetPackage="com.lifetracker.app" android:targetClass="com.lifetracker.app.AppActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="expense" android:enabled="true" android:icon="@drawable/sc_expense" android:shortcutShortLabel="@string/sc_expense">
+        <intent android:action="com.lifetracker.app.ADD_Expense" android:targetPackage="com.lifetracker.app" android:targetClass="com.lifetracker.app.AppActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="mood" android:enabled="true" android:icon="@drawable/sc_mood" android:shortcutShortLabel="@string/sc_mood">
+        <intent android:action="com.lifetracker.app.ADD_Mood" android:targetPackage="com.lifetracker.app" android:targetClass="com.lifetracker.app.AppActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="water" android:enabled="true" android:icon="@drawable/sc_water" android:shortcutShortLabel="@string/sc_water">
+        <intent android:action="com.lifetracker.app.ADD_Water" android:targetPackage="com.lifetracker.app" android:targetClass="com.lifetracker.app.AppActivity" />
+    </shortcut>
+</shortcuts>

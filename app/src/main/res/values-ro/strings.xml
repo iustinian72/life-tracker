@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_log">Notează ziua</string>
+    <string name="sc_expense">Adaugă o cheltuială</string>
+    <string name="sc_mood">Notează starea</string>
+    <string name="sc_water">Adaugă 250 ml apă</string>
+    <string name="versus_about">Life Tracker Versus</string>
+</resources>

@@ -1,0 +1,60 @@
+// Made by ios/port.py from the Android screens. Change it there.
+package com.lifetracker.app.ui
+
+import com.lifetracker.app.os.*
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.lifetracker.app.engine.Cat
+
+/** Map paper, ink and card, the way a transit map is printed. go: accent for text and thin marks. btn: accent for filled surfaces, always under white text. */
+class Pal(val dark: Boolean, val map: Color, val card: Color, val sunk: Color, val ink: Color, val dim: Color, val line: Color, val go: Color, val btn: Color)
+val LightPal = Pal(false, Color(0xFFE8EFEB), Color(0xFFFFFFFF), Color(0xFFF0F4F2), Color(0xFF14231F), Color(0xFF54645F), Color(0xFFD9E1DD), Color(0xFF0B7F47), Color(0xFF0B8A4D))
+val DarkPal = Pal(true, Color(0xFF10181B), Color(0xFF1B2529), Color(0xFF27343A), Color(0xFFF0F5F4), Color(0xFFA3B4B4), Color(0xFF38474D), Color(0xFF4FD690), Color(0xFF0B8A4D))
+val LocalPal = staticCompositionLocalOf { LightPal }
+val pal: Pal @Composable get() = LocalPal.current
+
+/** One rule for text: coloured surfaces carry white, pale surfaces carry ink or a deep version of their own colour. */
+val Cat.c get() = CATS.value[ordinal]
+val Cat.on get() = Color.White
+/** Category colour that stays readable as text or thin marks. */
+val Cat.mark @Composable get() = if (pal.dark) lerp(c, Color.White, .32f) else c
+val Cat.soft @Composable get() = lerp(pal.card, c, if (pal.dark) .3f else .12f)
+val GREY = Color(0xFF9AA8A6)
+
+/** Progress scale from the design document: red, orange, yellow, light green, green at goal, blue beyond it. fill: bars and dots. soft with text: badges. */
+class Tone(val fill: Color, val soft: Color, val text: Color)
+val LEVELS = listOf(GREY, Color(0xFFE5484D), Color(0xFFF2762E), Color(0xFFF2B90C), Color(0xFF8CCB3F), Color(0xFF2FA84F), Color(0xFF2F7DEB))
+private val DEEP = listOf(Color(0xFF54645F), Color(0xFFB02A2D), Color(0xFFA04300), Color(0xFF7A5E00), Color(0xFF4A6C00), Color(0xFF006B2E), Color(0xFF1C5ABE))
+private val PALE = listOf(Color(0xFFA3B4B4), Color(0xFFFFA69E), Color(0xFFFFBC9C), Color(0xFFFFDA7D), Color(0xFFC0EC85), Color(0xFF7FE196), Color(0xFFA3C5FE))
+private val LIGHT = LEVELS.indices.map { Tone(LEVELS[it], lerp(Color.White, LEVELS[it], if (it == 0) .12f else .2f), DEEP[it]) }
+private val DARK = LEVELS.indices.map { Tone(LEVELS[it], lerp(DarkPal.card, LEVELS[it], .28f), PALE[it]) }
+@Composable fun tone(l: Int) = (if (pal.dark) DARK else LIGHT)[l.coerceIn(0, 6)]
+/** Names of the six levels, as in the document. */
+val LEVEL_NAMES = listOf("Not scored", "Far from goal", "Well short", "Falling short", "Close to goal", "At goal", "Beyond goal")
+
+private fun st(size: Int, w: FontWeight, lh: Int, ls: Double = 0.0) = TextStyle(fontSize = size.sp, fontWeight = w, lineHeight = lh.sp, letterSpacing = ls.sp)
+object T {
+    val giant = st(64, FontWeight.Black, 64, -2.5); val huge = st(40, FontWeight.Black, 42, -1.2); val h1 = st(28, FontWeight.Black, 32, -.6); val h2 = st(20, FontWeight.ExtraBold, 24, -.2)
+    val h3 = st(16, FontWeight.Bold, 21); val body = st(15, FontWeight.Medium, 21); val small = st(13, FontWeight.Medium, 18); val tiny = st(11, FontWeight.SemiBold, 14)
+}
+
+/** Colours for a choice of settings. The app and its widgets both come here, so they always match. */
+fun paint(dark: Boolean, accent: String, black: Boolean, sc: Scheme, ownCats: Boolean): Pair<Pal, List<Color>> { val b = if (dark) sc.dark else sc.light; val a = ACCENTS.firstOrNull { sc === SCHEMES[0] && it.name == accent }; val k = dark && black
+    return Pal(dark, if (k) Color.Black else b.map, if (k) Color(0xFF12181A) else b.card, if (k) Color(0xFF1F282C) else b.sunk, b.ink, b.dim, b.line, a?.let { if (dark) it.dark else it.light } ?: b.go, a?.btn ?: b.btn) to if (ownCats) SCHEMES[0].cats else sc.cats }
+
+@Composable
+fun LifeTheme(mode: String, accent: String = "", black: Boolean = false, scheme: Scheme? = null, ownCats: Boolean = false, content: @Composable () -> Unit) {
+    val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val p = remember(dark, accent, black, scheme, ownCats) { paint(dark, accent, black, scheme ?: SCHEMES[0], ownCats).let { (x, c) -> CATS.value = c; x } }
+    val cs = if (dark) darkColorScheme(primary = p.btn, onPrimary = Color.White, background = p.map, onBackground = p.ink, surface = p.card, onSurface = p.ink, surfaceVariant = p.sunk, onSurfaceVariant = p.dim, outline = p.line, surfaceContainerHigh = p.card, surfaceContainer = p.card, surfaceContainerLow = p.card, surfaceContainerHighest = p.sunk, secondaryContainer = p.sunk, onSecondaryContainer = p.ink)
+    else lightColorScheme(primary = p.btn, onPrimary = Color.White, background = p.map, onBackground = p.ink, surface = p.card, onSurface = p.ink, surfaceVariant = p.sunk, onSurfaceVariant = p.dim, outline = p.line, surfaceContainerHigh = p.card, surfaceContainer = p.card, surfaceContainerLow = p.card, surfaceContainerHighest = p.sunk, secondaryContainer = p.sunk, onSecondaryContainer = p.ink)
+    CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides T.body, content = content) } }
+}

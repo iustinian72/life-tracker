@@ -1,0 +1,225 @@
+package com.lifetracker.app.engine
+
+import kotlin.math.*
+
+data class TrendRow(val s: S, val today: Double, val d7: Double, val d30: Double, val all: Double, val best: Double, val bestOn: Int?,
+                    val dayPulse: Double, val weekPulse: Double, val monthPulse: Double, val momentum: Double, val momentumWord: String,
+                    val consistency: Double, val days: Int, val weekday: DoubleArray, val bestWeekday: Int?, val change: Double)
+
+data class Law(val text: String, val strength: Double, val days: Int, val status: String, val value: String, val x: DoubleArray? = null, val y: DoubleArray? = null, val xl: String = "", val yl: String = "",
+               /** 1 goes with better results, -1 with worse, 0 neither. */ val good: Int = 0, /** Stats it is about, to file it under a category. */ val about: List<S> = emptyList())
+data class SweetSpot(val text: String, val title: String, val ranges: List<String>, val avgs: List<Double>, val counts: List<Int>, val best: Int?)
+data class RecipeRow(val s: S, val best: Double, val usual: Double, val worst: Double)
+data class TypeRow(val name: String, val days: Int, val life: Double, val mood: Double, val prod: Double, val diff: Double)
+data class Stability(val label: String, val avgChange: Double, val sd: Double, val swing: Double, val steady: Double, val word: String)
+data class Period(val start: Int, val label: String, val avgs: DoubleArray, val days: Int)
+
+/** Trends, Correlations and mood stability. */
+class Insights(val e: Engine) {
+    private val d = e.data
+
+    // ---------- Trends ----------
+    private fun pulse(a: Double, b: Double) = if (a.ok && b.ok && b != 0.0) a / b - 1 else NA
+    val trends: List<TrendRow> by lazy { S.entries.map { trend(it) } }
+    private fun trend(s: S): TrendRow {
+        val a = e[s]; val t = e.ti
+        val used = e.used(a); val vals = used.map { a[it] }
+        val d30 = e.mean(a, 30); val d7 = e.mean(a, 7); val p30 = e.mean(a, 30, 30)
+        val best = if (vals.isEmpty() || s.dir == 0) NA else if (s.dir > 0) vals.max() else vals.min()
+        val w = d.num("momentum").toInt()
+        val win = e.last(a, w); val sl = if (win.valid().size < 5) null else slope((0 until win.size).map { it.toDouble() }, win)?.first?.times(7)
+        val word = if (sl == null) "" else if (abs(sl * w / 7) <= .05 * abs(d30.orNull() ?: 0.0)) "steady" else if (sl > 0) "rising" else "falling"
+        val l30 = e.last(a, 30).valid()
+        val cons = if (l30.size < 5) NA else if (s == S.BED || s == S.WAKE) clamp(100 - 50 * (sd(l30) - .5)) else { val m = avg(l30); if (m == 0.0) NA else clamp(100 * (1 - sd(l30) / abs(m))) }
+        val wk = e.weekdayMeans[s.ordinal]
+        val bw = if (wk.count { it.ok } < 4) null else (0..6).filter { wk[it].ok }.let { l -> if (s.dir < 0) l.minBy { wk[it] } else l.maxBy { wk[it] } }
+        val change = if (used.size >= 20 && d30.ok && p30.ok && p30 != 0.0 && s.dir != 0) s.dir * (d30 / p30 - 1) else NA
+        return TrendRow(s, a[t], d7, d30, avg(vals), best, if (best.ok) e.date(used.first { a[it] == best }) else null,
+            if (t > 0) pulse(a[t], a[t - 1]) else NA, pulse(d7, e.mean(a, 7, 7)), pulse(d30, p30), sl.na(), word, cons, used.size, wk, bw, change)
+    }
+    val improved by lazy { trends.filter { it.change.ok && it.change > .02 }.sortedByDescending { it.change }.take(5) }
+    val slipping by lazy { trends.filter { it.change.ok && it.change < -.02 }.sortedBy { it.change }.take(5) }
+
+    private fun periods(key: (Int) -> Int, label: (Int) -> String): List<Period> = (0 until e.n).groupBy { key(e.date(it)) }.map { (k, ix) ->
+        Period(k, label(k), DoubleArray(S.entries.size) { s -> avg(ix.filter { e.use[it] }.map { e.stat[s][it] }) }, ix.count { e.logged[it] }) }.sortedBy { it.start }
+    val weeks by lazy { periods({ it - Fmt.wd(it) + 1 }, { "Week of ${Fmt.dm(it)}" }) }
+    val months by lazy { periods({ it.date().withDayOfMonth(1).ep() }, { Fmt.month(it) }) }
+    val years by lazy { periods({ it.date().withDayOfYear(1).ep() }, { it.date().year.toString() }) }
+
+    /** Average number of days the Life Score stays more than 10 points under its usual level. */
+    val bounceBack: Double by lazy { val runs = (0 until e.n).filter { e.recDays[it] > 0 && (it == e.n - 1 || e.recDays[it + 1] == 0) }.map { e.recDays[it].toDouble() }; avg(runs) }
+
+    // ---------- Correlations ----------
+    private val lawN = d.num("a_lawn").toInt(); private val lawR = d.num("a_lawr"); private val prov = d.num("a_prov").toInt()
+    private fun status(r: Double, n: Int) = if (abs(r) >= lawR) (if (n < prov) "Provisional law" else "Personal law") else "Weak link"
+
+    companion object {
+        val INPUTS = listOf(S.HABITC, S.SLEEP, S.BED, S.STEPS, S.EXER, S.KCAL, S.PROTEIN, S.WATER, S.STUDY, S.FOCUS, S.PROD, S.MOOD, S.SOCIAL, S.PARTNER, S.SCREEN, S.COUNTER, S.SPENT, S.IMPULSE)
+        val OUT = listOf(S.LIFE, S.MOOD, S.PROD, S.SLEEP, S.SOCIAL, S.STUDY, S.SCREEN)
+        val GRID = listOf(S.LIFE, S.HEALTH, S.NUTR, S.PRODC, S.MOODC, S.SCREENC, S.HABITC, S.FIN, S.SLEEP, S.BED, S.STEPS, S.EXER, S.KCAL, S.PROTEIN, S.WATER, S.STUDY, S.FOCUS, S.PROD, S.MOOD, S.SOCIAL, S.PARTNER, S.SCREEN, S.COUNTER, S.SPENT, S.IMPULSE)
+        private val SKIP = setOf(S.SLEEP to S.BED, S.STEPS to S.EXER, S.KCAL to S.PROTEIN, S.SPENT to S.IMPULSE)
+        fun more(s: S) = when (s) {
+            S.HABITC -> "a higher habits score"; S.SLEEP -> "more sleep"; S.BED -> "a later bedtime"; S.STEPS -> "more steps"; S.EXER -> "more exercise"; S.KCAL -> "more calories"
+            S.PROTEIN -> "more protein"; S.WATER -> "more water"; S.STUDY -> "more study"; S.FOCUS -> "higher focus"; S.PROD -> "a higher productivity rating"; S.MOOD -> "a better mood"
+            S.SOCIAL -> "higher sociability"; S.PARTNER -> "more partner time"; S.SCREEN -> "more screen time"; S.COUNTER -> "a higher addiction counter"; S.SPENT -> "more spending"; else -> "more impulse spending"
+        }
+        fun outcome(s: S, v: Double): String {
+            val hi = if (v >= 0) "higher" else "lower"; val a = abs(v)
+            return when (s) {
+                S.LIFE -> "the Life Score is ${Fmt.n1(a)} $hi"; S.SLEEP -> "sleep is ${Fmt.n1(a)} h ${if (v >= 0) "longer" else "shorter"}"; S.BED -> "bedtime is ${Fmt.n0(a * 60)} min ${if (v >= 0) "later" else "earlier"}"
+                S.STEPS -> "you walk ${Fmt.n0(a)} ${if (v >= 0) "more" else "fewer"} steps"; S.EXER -> "exercise is ${Fmt.n1(a)} h $hi"; S.KCAL -> "calories are ${Fmt.n0(a)} kcal $hi"; S.PROTEIN -> "protein is ${Fmt.n0(a)} g $hi"
+                S.WATER -> "water is ${Fmt.n0(a)} ml $hi"; S.STUDY -> "study time is ${Fmt.n1(a)} h $hi"; S.FOCUS -> "focus is ${Fmt.n1(a)} points $hi"; S.PROD -> "the productivity rating is ${Fmt.n1(a)} $hi"
+                S.MOOD -> "mood is ${Fmt.n1(a)} $hi"; S.SOCIAL -> "sociability is ${Fmt.n1(a)} $hi"; S.PARTNER -> "the chance of partner time is ${Fmt.n0(a * 100)} points $hi"
+                S.SCREEN -> "screen time is ${Fmt.n1(a)} h $hi"; S.COUNTER -> "the addiction counter is ${Fmt.n1(a)} $hi"; S.SPENT -> "spending is ${Fmt.n0(a)} lei $hi"; else -> "impulse spending is ${Fmt.n0(a)} lei $hi"
+            }
+        }
+    }
+
+    private fun link(x: S, y: S, lag: Int): Law? {
+        val a = e.adj(x); val b = e.adj(y); val (r, n) = corr(a, b, lag)
+        if (n < lawN || !r.ok || abs(r) < .15) return null
+        val hi = ArrayList<Double>(); val lo = ArrayList<Double>()
+        for (i in 0 until e.n - lag) if (a[i].ok && b[i + lag].ok) (if (a[i] >= 0) hi else lo).add(b[i + lag])
+        val diff = avg(hi) - avg(lo); if (!diff.ok) return null
+        val t = if (lag == 0) "On days with ${more(x)} than usual for that weekday, ${outcome(y, diff)}." else "After days with ${more(x)} than usual for that weekday, ${outcome(y, diff)} the next day."
+        val xs = e[x]; val ys = e[y]; val ok = (0 until e.n - lag).filter { a[it].ok && b[it + lag].ok }
+        return Law(t, abs(r), n, status(r, n), Fmt.signed2(r), DoubleArray(ok.size) { xs[ok[it]] }, DoubleArray(ok.size) { ys[ok[it] + lag] }, x.label, y.label + if (lag == 1) ", next day" else "", if (y.dir == 0) 0 else y.dir * (if (diff >= 0) 1 else -1), listOf(x, y))
+    }
+    val sameDay: List<Law> by lazy { buildList { for (i in INPUTS.indices) for (j in i + 1 until INPUTS.size) { val p = INPUTS[i] to INPUTS[j]; if (p !in SKIP) link(p.first, p.second, 0)?.let { add(it) } } }.sortedByDescending { it.strength } }
+    val nextDay: List<Law> by lazy { buildList { for (x in INPUTS) for (y in OUT) if (x != y && !(x == S.BED && y == S.SLEEP)) link(x, y, 1)?.let { add(it) } }.sortedByDescending { it.strength } }
+    val grid: Array<DoubleArray> by lazy { Array(GRID.size) { i -> DoubleArray(GRID.size) { j -> if (i == j) NA else { val (r, n) = corr(e.adj(GRID[i]), e.adj(GRID[j])); if (n >= lawN) r else NA } } } }
+    /** Next-day grid: rows are today's inputs, columns tomorrow's outcomes. */
+    val nextGrid: Array<DoubleArray> by lazy { Array(INPUTS.size) { i -> DoubleArray(OUT.size) { j -> val (r, n) = corr(e.adj(INPUTS[i]), e.adj(OUT[j]), 1); if (n >= lawN) r else NA } } }
+
+    // ---------- habits ----------
+    private val slots by lazy { (0 until HABIT_SLOTS).filter { e.habitNames[it][e.ti].isNotBlank() } }
+    fun habitName(h: Int) = "\u201C${e.habitNames[h][e.ti]}\u201D"
+    val habitLaws: List<Law> by lazy {
+        val outs = listOf(S.LIFE to "your Life Score is", S.MOOD to "your mood is", S.PROD to "your productivity rating is", S.SCREEN to "your screen time is", S.HEALTH to "your Health & Fitness score is")
+        buildList { for (h in slots) for ((s, t) in outs) {
+            val on = ArrayList<Double>(); val off = ArrayList<Double>()
+            for (i in 0 until e.n) if (e.use[i] && e.habitNames[h][i].isNotBlank() && e[s][i].ok) (if (e.habitDone[h][i]) on else off).add(e[s][i])
+            if (on.size < 5 || off.size < 5) continue
+            val diff = avg(on) - avg(off); val eff = diff / sd(e[s].asIterable()); if (!eff.ok || abs(eff) < .2) continue
+            val p = if (s == S.LIFE || s == S.HEALTH) Fmt.n0(abs(diff)) + " points" else if (s == S.SCREEN) Fmt.n1(abs(diff)) + " h" else Fmt.n1(abs(diff))
+            fun f(v: Double) = if (s == S.LIFE || s == S.HEALTH) Fmt.n0(v) else Fmt.n1(v)
+            add(Law("On days you tick ${habitName(h)}, $t $p ${if (diff >= 0) "higher" else "lower"} (${f(avg(on))} against ${f(avg(off))}).", abs(eff), on.size + off.size, if (abs(eff) >= .8) "Large" else if (abs(eff) >= .5) "Medium" else "Small", Fmt.signed2(eff), good = s.dir * (if (diff >= 0) 1 else -1), about = listOf(S.HABITC, s)))
+        } }.sortedByDescending { it.strength }.take(10)
+    }
+    private fun habitDays(vararg hs: Int) = (0 until e.n).filter { i -> (0 until HABIT_SLOTS).any { e.habitDone[it][i] } && hs.all { e.habitNames[it][i].isNotBlank() } }
+    val anchors: List<Law> by lazy { slots.mapNotNull { h ->
+        val ds = habitDays(h); val on = ds.filter { e.habitDone[h][it] }; val off = ds - on.toSet(); if (on.size < 5 || off.size < 5) return@mapNotNull null
+        fun others(l: List<Int>): Double { var a = 0; var b = 0; for (i in l) for (k in 0 until HABIT_SLOTS) if (k != h && e.habitNames[k][i].isNotBlank()) { b++; if (e.habitDone[k][i]) a++ }; return if (b == 0) NA else a.toDouble() / b }
+        val p = others(on); val q = others(off); val pull = p - q; if (!pull.ok || pull < .1) return@mapNotNull null
+        Law("${habitName(h)} pulls the rest along: on days you do it, you finish ${Fmt.pct(p)} of your other habits, against ${Fmt.pct(q)} on days you skip it.", pull, on.size, "Anchor", "+" + Fmt.pct(pull), good = 1, about = listOf(S.HABITC))
+    }.sortedByDescending { it.strength }.take(10) }
+    val habitPairs: List<Law> by lazy { buildList { for (ai in slots.indices) for (bi in ai + 1 until slots.size) {
+        val a = slots[ai]; val b = slots[bi]; val ds = habitDays(a, b); val na = ds.count { e.habitDone[a][it] }; val nb = ds.count { e.habitDone[b][it] }; val both = ds.count { e.habitDone[a][it] && e.habitDone[b][it] }
+        fun lift(x: Int, y: Int) = if (x < 5 || ds.size - x < 5) NA else both.toDouble() / x - (y - both).toDouble() / (ds.size - x)
+        val la = lift(na, nb); val lb = lift(nb, na); val m = listOf(la, lb).valid().maxOrNull() ?: continue; if (m < .15) continue
+        val (x, y, nx) = if (la == m) Triple(a, b, na) else Triple(b, a, nb); val ny = if (x == a) nb else na
+        add(Law("On days you do ${habitName(x)}, you also do ${habitName(y)} ${Fmt.pct(both.toDouble() / nx)} of the time, against ${Fmt.pct((ny - both).toDouble() / (ds.size - nx))} on days you skip it.", m, both, "Pair", "+" + Fmt.pct(m), good = 1, about = listOf(S.HABITC)))
+    } }.sortedByDescending { it.strength }.take(10) }
+
+    // ---------- sweet spots ----------
+    val sweetSpots: List<SweetSpot> by lazy {
+        val sl = listOf("under 6 h", "6 to 7 h", "7 to 8 h", "8 to 9 h", "9 h or more")
+        listOf(
+            spot(S.SLEEP, S.MOOD, "sleep of", "mood", doubleArrayOf(6.0, 7.0, 8.0, 9.0), sl), spot(S.SLEEP, S.LIFE, "sleep of", "Life Score", doubleArrayOf(6.0, 7.0, 8.0, 9.0), sl),
+            spot(S.BED, S.LIFE, "a bedtime of", "Life Score", doubleArrayOf(22.5, 23.5, 24.5, 25.5), listOf("before 22:30", "22:30 to 23:30", "23:30 to 00:30", "00:30 to 01:30", "after 01:30")),
+            spot(S.SCREEN, S.LIFE, "screen time of", "Life Score", doubleArrayOf(3.0, 5.0, 7.0, 9.0), listOf("under 3 h", "3 to 5 h", "5 to 7 h", "7 to 9 h", "9 h or more")),
+            spot(S.STEPS, S.MOOD, "steps of", "mood", doubleArrayOf(5000.0, 8000.0, 11000.0, 14000.0), listOf("under 5,000", "5,000 to 8,000", "8,000 to 11,000", "11,000 to 14,000", "14,000 or more")),
+            spot(S.STUDY, S.PROD, "study of", "productivity rating", doubleArrayOf(1.0, 3.0, 5.0, 7.0), listOf("under 1 h", "1 to 3 h", "3 to 5 h", "5 to 7 h", "7 h or more")),
+            spot(S.EXER, S.MOOD, "exercise of", "mood", doubleArrayOf(.5, 1.0, 1.5, 2.0), listOf("under 30 min", "30 to 60 min", "1 to 1.5 h", "1.5 to 2 h", "2 h or more")),
+            spot(S.PHONE, S.MOODC, "phone time of", "Mood & Social score", doubleArrayOf(2.0, 3.0, 4.0, 6.0), listOf("under 2 h", "2 to 3 h", "3 to 4 h", "4 to 6 h", "6 h or more")))
+    }
+    private fun spot(x: S, y: S, xt: String, yt: String, cut: DoubleArray, names: List<String>): SweetSpot {
+        val b = Array(5) { ArrayList<Double>() }
+        for (i in 0 until e.n) if (e.use[i] && e[x][i].ok && e[y][i].ok) b[cut.count { e[x][i] >= it - 1e-9 }].add(e[y][i])
+        val a = b.map { if (it.size < 5) NA else avg(it) }; val v = a.valid(); val f = { q: Double -> if (y == S.LIFE || y == S.MOODC) Fmt.n0(q) else Fmt.n1(q) }
+        val best = if (v.size < 2) null else a.indexOfFirst { it == v.max() }
+        return SweetSpot(if (best == null) "Needs at least 5 days in two ranges." else "Your best $yt goes with $xt ${names[best]} (average ${f(v.max())}, against ${f(v.min())} in your weakest range).",
+            "${x.label} and $yt", names, a, b.map { it.size }, best)
+    }
+
+    // ---------- best-day recipe ----------
+    val recipe: List<RecipeRow>? by lazy {
+        val ls = e[S.LIFE]; val u = e.used(ls); if (u.size < 20) return@lazy null
+        val v = u.map { ls[it] }; val hi = pctl(v, .9); val lo = pctl(v, .1); val top = u.filter { ls[it] >= hi }; val bot = u.filter { ls[it] <= lo }
+        listOf(S.SLEEP, S.BED, S.WAKE, S.STEPS, S.EXER, S.WORKOUT, S.KCAL, S.PROTEIN, S.WATER, S.STUDY, S.FOCUS, S.SCREEN, S.PHONE, S.COUNTER, S.HABITN, S.PARTNER, S.SOCIAL, S.SPENT)
+            .map { s -> RecipeRow(s, avg(top.map { e[s][it] }), avg((0 until e.n).filter { e.use[it] }.map { e[s][it] }), avg(bot.map { e[s][it] })) }
+    }
+    /** The inputs that set your best and worst days apart most, in standard deviations. */
+    private fun apart(f: (RecipeRow) -> Double) = recipe?.map { it to f(it) / sd(e[it.s].asIterable()) }?.filter { it.second.ok && abs(it.second) >= .3 }?.sortedByDescending { abs(it.second) }?.take(3)
+    val recipeText: String? by lazy { apart { it.best - it.usual }?.takeIf { it.isNotEmpty() }?.joinToString(", ", "On your best days: ", ".") { (r, _) -> "${r.s.label.lowercase()} ${Fmt.stat(r.s, r.best)} (usual ${Fmt.stat(r.s, r.usual)})" } }
+    val warningText: String? by lazy { apart { it.worst - it.usual }?.takeIf { it.isNotEmpty() }?.joinToString(", ", "Before and on your worst days: ", ".") { (r, _) -> "${r.s.label.lowercase()} ${Fmt.stat(r.s, r.worst)} (usual ${Fmt.stat(r.s, r.usual)})" } }
+
+    val workoutTypes: List<TypeRow> by lazy {
+        val none = (0 until e.n).filter { e.use[it] && !e.trained[it] && e[S.WORKOUT][it].ok }; val base = avg(none.map { e[S.LIFE][it] })
+        val by = HashMap<String, ArrayList<Int>>(); for (k in 0 until e.n) if (e.use[k]) d.days[e.date(k)]?.workouts?.forEach { by.getOrPut(it) { ArrayList() } += k }
+        // a type taken off the list still counts on the days that have it
+        (d.workoutTypes + by.keys.filter { it !in d.workoutTypes }).mapNotNull { t -> val ix = by[t] ?: emptyList(); if (ix.isEmpty()) null else {
+            val l = if (ix.size >= 3) avg(ix.map { e[S.LIFE][it] }) else NA
+            TypeRow(t, ix.size, l, if (ix.size >= 3) avg(ix.map { e[S.MOOD][it] }) else NA, if (ix.size >= 3) avg(ix.map { e[S.PROD][it] }) else NA, l - base) } }
+    }
+
+    // ---------- two-factor laws ----------
+    private class Side(val factor: Int, val text: String, val on: (Int) -> Boolean) { var effect = NA }
+    private val pairsAll: List<Pair<Law, Double>> by lazy {
+        val ls = e[S.LIFE]; val days = e.used(ls); if (days.size < 16) return@lazy emptyList()
+        fun med(s: S, step: Double) = median(e[s].toList()).let { if (it.ok) round(it / step) * step else NA }
+        val out = ArrayList<Side>()
+        fun two(s: S, m: Double, lo: String, hi: String) { if (m.ok) { val k = out.size; val a = e[s]; out += Side(k, lo) { a[it].ok && a[it] < m - 1e-9 }; out += Side(k, hi) { a[it].ok && a[it] >= m - 1e-9 } } }
+        med(S.SLEEP, .5).let { two(S.SLEEP, it, "you sleep under ${Fmt.n1(it)} h", "you sleep ${Fmt.n1(it)} h or more") }
+        med(S.BED, .5).let { two(S.BED, it, "you go to bed before ${Fmt.clock(it)}", "you go to bed at ${Fmt.clock(it)} or later") }
+        med(S.STEPS, 1000.0).let { two(S.STEPS, it, "you walk under ${Fmt.n0(it)} steps", "you walk ${Fmt.n0(it)} steps or more") }
+        two(S.WORKOUT, 1.0, "you skip training", "you train or take an earned rest day")
+        max(.5, med(S.STUDY, .5).orNull() ?: .5).let { two(S.STUDY, it, "you study under ${Fmt.n1(it)} h", "you study ${Fmt.n1(it)} h or more") }
+        med(S.SCREEN, .5).let { two(S.SCREEN, it, "screen time stays under ${Fmt.n1(it)} h", "screen time is ${Fmt.n1(it)} h or more") }
+        med(S.HABITC, 10.0).let { two(S.HABITC, it, "you do under ${Fmt.n0(it)}% of your habits", "you do ${Fmt.n0(it)}% or more of your habits") }
+        two(S.PARTNER, 1.0, "you have no partner time", "you have partner time")
+        two(S.COUNTER, 1.0, "the addiction counter stays at 0", "the addiction counter is 1 or more")
+        val tot = days.sumOf { ls[it] }; val nn = days.size
+        fun eff(on: List<Int>) = if (on.size < 8 || nn - on.size < 8) NA else { val s = on.sumOf { ls[it] }; s / on.size - (tot - s) / (nn - on.size) }
+        for (s in out) s.effect = eff(days.filter(s.on))
+        val v = days.map { ls[it] }; val q1 = pctl(v, .25); val q3 = pctl(v, .75)
+        buildList { for (i in out.indices) for (j in i + 1 until out.size) { val a = out[i]; val b = out[j]; if (a.factor == b.factor) continue
+            val on = days.filter { a.on(it) && b.on(it) }; val ef = eff(on); if (!ef.ok) continue
+            val ea = a.effect.orNull() ?: 0.0; val eb = b.effect.orNull() ?: 0.0
+            val extra = if (ef >= 0) ef - max(0.0, max(ea, eb)) else min(0.0, min(ea, eb)) - ef
+            if (abs(ef) < 3 || extra < 1.5) continue
+            val m = avg(on.map { ls[it] }); val rest = (tot - m * on.size) / (nn - on.size); val q = on.count { if (ef >= 0) ls[it] >= q3 else ls[it] <= q1 } * 10.0 / on.size
+            add(Law("When ${a.text} and ${b.text}, your Life Score averages ${Fmt.n0(m)}, against ${Fmt.n0(rest)} on other days. ${q.roundToInt()} in 10 of these days are among your ${if (ef >= 0) "best" else "worst"} quarter. Alone, neither factor moves it by more than ${Fmt.n0(max(abs(ea), abs(eb)))} points.",
+                abs(ef), on.size, if (ef >= 0) "Winning" else "Danger", Fmt.signed(ef), good = if (ef >= 0) 1 else -1, about = listOf(S.LIFE)) to ef)
+        } }
+    }
+    val winning by lazy { pairsAll.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(8) }
+    val danger by lazy { pairsAll.filter { it.second < 0 }.sortedBy { it.second }.map { it.first }.take(8) }
+
+    // ---------- mood stability ----------
+    val stability: List<Stability> by lazy {
+        fun row(l: String, r: IntRange): Stability {
+            val c = r.filter { it >= 0 }.map { e.moodChg[it] }.valid(); val m = r.filter { it >= 0 }.map { e[S.MOOD][it] }.valid(); val a = if (c.size < 5) NA else avg(c)
+            return Stability(l, a, if (m.size < 5) NA else sd(m), c.maxOrNull() ?: NA, if (c.isEmpty()) NA else c.count { it <= 1 }.toDouble() / c.size, if (!a.ok) "Not enough data" else if (a <= .75) "Very steady" else if (a <= 1.25) "Steady" else if (a <= 2) "Up and down" else "Big swings")
+        }
+        listOf(row("Last 30 days", e.ti - 29..e.ti), row("The 30 days before", e.ti - 59..e.ti - 30), row("All days", 0..e.ti))
+    }
+    /** What goes with a steadier mood: average mood change on days with a condition against other days. */
+    val steadier: List<Law> by lazy {
+        val c = listOf<Pair<String, (Int) -> Double>>(
+            "nights in your sleep range" to { i -> e.subDur[i].let { if (it.ok) (if (it >= 100) 1.0 else 0.0) else NA } }, "an on-time bedtime" to { i -> e.subBed[i].let { if (it.ok) (if (it >= 100) 1.0 else 0.0) else NA } },
+            "a workout or earned rest day" to { i -> e[S.WORKOUT][i] }, "your step goal met" to { i -> e[M.STEPS][i].let { if (it.ok) (if (it >= 100) 1.0 else 0.0) else NA } },
+            "partner time" to { i -> e[S.PARTNER][i] }, "sociability of 7 or higher" to { i -> e[S.SOCIAL][i].let { if (it.ok) (if (it >= 7) 1.0 else 0.0) else NA } },
+            "screen time under your limit" to { i -> e[M.SCREEN][i].let { if (it.ok) (if (it >= 100) 1.0 else 0.0) else NA } }, "the addiction counter at 0" to { i -> e[S.COUNTER][i].let { if (it.ok) (if (it == 0.0) 1.0 else 0.0) else NA } },
+            "80% or more of your habits done" to { i -> e[S.HABITC][i].let { if (it.ok) (if (it >= 80) 1.0 else 0.0) else NA } })
+        c.mapNotNull { (t, f) -> val on = ArrayList<Double>(); val off = ArrayList<Double>(); for (i in 0 until e.n) if (e.use[i] && e.moodChg[i].ok) { val x = f(i); if (x.ok) (if (x == 1.0) on else off).add(e.moodChg[i]) }
+            if (on.size < 5 || off.size < 5) null else { val diff = avg(on) - avg(off)
+                Law("On days with $t, your mood moves ${Fmt.n1(avg(on))} points from the day before, against ${Fmt.n1(avg(off))} on other days.", abs(diff), on.size + off.size, if (abs(diff) < .1) "No difference" else if (diff < 0) "Steadier" else "Less steady", Fmt.signed(diff), good = if (abs(diff) < .1) 0 else if (diff < 0) 1 else -1, about = listOf(S.MOOD)) } }.sortedByDescending { it.strength }
+    }
+
+    /** The strongest three laws of any kind for the dashboard. */
+    val topLaws: List<Law> by lazy { (sameDay + nextDay).filter { it.strength >= lawR }.sortedByDescending { it.strength }.take(3) }
+    val newLaw: Law? by lazy { sameDay.firstOrNull { it.strength >= lawR && it.days in lawN until lawN + 7 } }
+}
+
+fun Fmt.signed2(v: Double): String = if (v.isNaN()) "–" else String.format(java.util.Locale.US, "%+.2f", v)

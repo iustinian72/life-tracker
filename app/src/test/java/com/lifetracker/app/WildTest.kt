@@ -1,0 +1,31 @@
+package com.lifetracker.app
+
+import com.lifetracker.app.engine.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The third batch of achievements, and what of them a friend may see in Versus. */
+class WildTest {
+    private val d0 = LOCK + 10
+    private fun got(days: Map<Int, DayLog>, txs: List<Tx> = emptyList(), marks: Map<String, Int> = emptyMap(), rivals: List<Rival> = emptyList(), feats: Map<String, Int> = emptyMap(), only: List<Cat> = Cat.entries): Set<String> { val a = AppData(start = LOCK, days = days, txs = txs, marks = marks, rivals = rivals, feats = feats, nums = Cat.entries.filter { it !in only }.associate { "off_${it.name}" to 1.0 }); return earned(Deeds(Snap(a, (days.keys + txs.map { it.date } + d0).max()))).map { it.id }.toSet() }
+    private fun need(id: String, s: Set<String>) = assertTrue("$id not in $s", id in s)
+    private fun one(id: String, l: DayLog, d: Int = d0) = need(id, got(mapOf(d to l)))
+    private fun next(w: Int) = (d0..d0 + 7).first { it.date().dayOfWeek.value == w }
+    private fun buy(x: Double, d: Int = d0) = Tx(date = d, amount = x, category = "Food", kind = "Need", type = "Expense")
+
+    @Test fun calendar() { one("martie", DayLog(mood = 5.0), day(2027, 3, 1)); one("cupid", DayLog(mood = 9.0), day(2027, 2, 14)); one("sarmale", DayLog(kcal = 4200.0), day(2027, 12, 25)); one("witch", DayLog(bed = 150, wake = 600), day(2027, 11, 1)); one("jan1", DayLog(bed = 200, wake = 660), LOCK); one("june21", DayLog(steps = 15500.0), day(2027, 6, 21))
+        val v = day(2027, 2, 14); need("roses", got((0..3).associate { v - it to DayLog(mood = 6.0) }, listOf(buy(5.0, v - 2)))); assertFalse("roses" in got((0..3).associate { v - it to DayLog(mood = 6.0) }, listOf(buy(5.0, v)))) }
+    @Test fun numbers() { one("s3141", DayLog(steps = 3141.0)); one("s10001", DayLog(steps = 10001.0)); one("s9999", DayLog(steps = 9950.0)); one("ten", DayLog(run = true, runMin = 55.0, runKm = 10.0)); one("scr404", DayLog(phone = 244)); need("samelegs", got(mapOf(d0 to DayLog(steps = 8123.0), d0 + 1 to DayLog(steps = 8123.0)))); assertFalse("samelegs" in got(mapOf(d0 to DayLog(steps = 8000.0), d0 + 1 to DayLog(steps = 8000.0))))
+        val l = mapOf(d0 to DayLog(mood = 6.0)); need("hundred", got(l, listOf(buy(100.0)))); need("devil", got(l, listOf(buy(66.6)))); need("usual", got(l, List(5) { buy(12.5) })); assertFalse("usual" in got(l, List(4) { buy(12.5) }))
+        assertTrue("piano", (60..100).any { m -> (60..100 step 5).any { s -> "piano" in got(mapOf(d0 to DayLog(mood = m / 10.0, social = s / 10.0)), only = listOf(Cat.MOOD)) } }) }
+    @Test fun sleepAndMood() { need("jetlag", got(mapOf(d0 to DayLog(bed = 1320, wake = 420), d0 + 1 to DayLog(bed = 200, wake = 600)))); assertFalse("jetlag" in got(mapOf(d0 to DayLog(bed = 1430, wake = 420), d0 + 1 to DayLog(bed = 10, wake = 480)))); need("debt", got(mapOf(d0 to DayLog(bed = 180, wake = 420), d0 + 1 to DayLog(bed = 1320, wake = 510)))); one("friday", DayLog(bed = 1290, wake = 420), next(5))
+        one("shrug", DayLog(mood = 5.0, social = 5.0, prod = 5.0)); one("straight", DayLog(mood = 6.0, social = 7.0, prod = 8.0)); one("tens", DayLog(mood = 10.0, social = 10.0, prod = 10.0)); need("back", got(mapOf(d0 to DayLog(mood = 5.0), d0 + 16 to DayLog(mood = 5.0)))); assertFalse("back" in got(mapOf(d0 to DayLog(mood = 5.0), d0 + 9 to DayLog(mood = 5.0)))) }
+    @Test fun notesAndApp() { need("coffee10", got((0..9).associate { d0 + it to DayLog(note = "Coffee first") })); one("bday", DayLog(note = "Mom's birthday")); one("snow", DayLog(note = "It snowed")); need("editions", got(emptyMap(), marks = mapOf("edPICO" to 1, "edLITE" to 2, "edCORE" to 1, "edACE" to 1))); assertFalse("editions" in got(emptyMap(), marks = mapOf("edPICO" to 9))); need("mchanges", got(emptyMap(), marks = mapOf("changes" to 1))); need("mdiscard", got(emptyMap(), marks = mapOf("discard" to 5))); need("own200", got(emptyMap(), feats = FEATS.take(200).associate { it.id to LOCK })) }
+    @Test fun longRoads() { val a = (LOCK..LOCK + 380).associateWith { DayLog(bed = 1380, wake = 400, mood = 8.0, focus = 95.0, workout = true, workoutMin = 40, run = true, runMin = 70.0, runKm = 12.5) }; val g = got(a); listOf("wk1", "wk4", "wk12", "wk26", "wk52", "mon5", "mon45", "ww150", "up80", "joy100", "fo90", "far3", "far8", "far12").forEach { need(it, g) }; assertFalse("wk1" in got((LOCK..LOCK + 5).associateWith { DayLog(mood = 5.0) })); val m = (0..6).map { next(1) + it }; need("wk1", got(m.associateWith { DayLog(mood = 5.0) })); need("ns5", got((0..9).associate { d0 + it to DayLog(mood = 5.0) }, listOf(buy(5.0)))) }
+    private fun side(c: Char, f: Map<String, Int> = emptyMap(), off: Boolean = false) = sideOf(Snap(AppData(start = LOCK, days = (LOCK..LOCK + 9).associateWith { DayLog(mood = 7.0) }, feats = f, nums = if (off) mapOf("feats_off" to 1.0) else emptyMap()), LOCK + 9), "$c".repeat(16), VERSUS)
+    @Test fun versusComparesThem() { val top = FEATS.filter { it.rarity == Rarity.LEGENDARY && it.cat == null }.take(3); val a = side('a', (top + FEATS.first { it.id == "days1" } + FEATS.filter { it.quiet }).associate { it.id to LOCK }); val z = side('b', mapOf("days1" to LOCK)); val f = fight(a, z).associateBy { it.b.key }; assertEquals(1, f.getValue("feats").win); assertEquals(1, f.getValue("featsTop").win); assertEquals(top.map { it.id }.toSet(), a.feats.take(3).toSet()); assertTrue(a.feats.none { id -> FEATS.first { it.id == id }.quiet })
+        val b = unpack(pack(a)); assertEquals(a.feats, b.feats); assertEquals(a.v["feats"], b.v["feats"]); val o = side('c', mapOf("days1" to LOCK), true); assertTrue(o.feats.isEmpty() && "feats" !in o.v); assertTrue(fight(a, o).none { it.b.key.startsWith("feats") })
+        val bad = a.json().put("feats", org.json.JSONArray(listOf("nonsense", "p99", "days1", "days1"))); assertEquals(listOf("days1"), Side.of(bad).feats); assertTrue(Side.of(a.json().also { it.remove("feats") }).feats.isEmpty()) }
+    @Test fun draws() { val a = side('a'); val z = side('b'); fun r(n: Int, w: Int, l: Int) = Rival(a, z, (1..n).map { Meet(LOCK + it, w, l, 50) })
+        need("photo", got(emptyMap(), rivals = listOf(r(1, 4, 4)))); need("rematch", got(emptyMap(), rivals = listOf(r(5, 4, 3)))); assertFalse("rematch" in got(emptyMap(), rivals = listOf(r(4, 4, 3)))) }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_log">Log today</string>
+    <string name="sc_expense">Add expense</string>
+    <string name="sc_mood">Rate mood</string>
+    <string name="sc_water">Add 250 ml water</string>
+    <string name="versus_about">Life Tracker Versus</string>
+</resources>

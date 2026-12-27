@@ -1,0 +1,67 @@
+package com.lifetracker.app.engine
+
+import java.util.Random
+import kotlin.math.*
+
+/** Made-up sample data for the demo mode and the tests. Never mixed with real data. */
+object Demo {
+    fun make(today: Int, days: Int = 200, seed: Long = 7, start: Int = today - days + 1): AppData {
+        val r = Random(seed); val n = today - start + 1
+        fun g(m: Double, s: Double) = m + r.nextGaussian() * s
+        fun clampI(v: Double, a: Int, b: Int) = v.roundToInt().coerceIn(a, b)
+        val base = AppData()
+        val m0 = start.date().withDayOfMonth(1).ep()
+        val names = listOf("Read 10 pages", "Stretch", "No sugar", "Plan tomorrow", "Cold shower", "Journal")
+        var mood = 6.5; var weight = 78.5; var counter = 1.0
+        val exam = start + 60..start + 72; val trip = start + 110..start + 116
+        val map = HashMap<Int, DayLog>(); val tx = ArrayList<Tx>(); var id = 0
+        fun t(d: Int, type: String, a: Double, pay: String, cat: String = "", src: String = "", pot: String = "", kind: String = "", joy: Int? = null, worth: Boolean? = null, note: String = "") { tx += Tx("d${id++}", d, type, round(a), pay, cat, src, pot, kind, joy, worth, note) }
+        for (i in 0 until n) {
+            val d = start + i; val wd = Fmt.wd(d); val dt = d.date(); val prog = i.toDouble() / n
+            if (i in setOf(17, 41, 42, 88, 131) && i < n - 8) continue
+            val isExam = d in exam; val isTrip = d in trip
+            val late = (if (wd >= 5) .9 else 0.0) - prog * .4 + (if (isTrip) 1.0 else 0.0)
+            val bed = 23.3 + late + g(0.0, .55); val sleep = (7.6 - (if (isExam) .8 else 0.0) + (if (wd >= 6) .7 else 0.0) + g(0.0, .7)).coerceIn(4.0, 11.0)
+            val bm = Math.floorMod((bed * 12).roundToInt() * 5, 1440); val wake = Math.floorMod(bm + (sleep * 12).roundToInt() * 5, 1440)
+            val gym = wd in listOf(1, 3, 5) && r.nextDouble() < .85 && !isTrip; val volley = wd == 6 && r.nextDouble() < .6; val run = wd in listOf(2, 7) && r.nextDouble() < .6
+            val steps = clampI(g(8600 + prog * 1800 + (if (isTrip) 6000 else 0) + (if (gym) 900 else 0), 2300.0), 1500, 28000)
+            val school = if (wd <= 5 && !isTrip) clampI(g(300.0, 35.0) / 5, 20, 80) * 5 else 0
+            val out = clampI(g(if (isExam) 190.0 else if (wd == 6) 40.0 else 85.0, 40.0) / 5, 0, 70) * 5
+            val screen = (6.8 - prog * 1.2 - (sleep - 7.5) * .5 + (if (wd >= 6) 1.0 else 0.0) - (if (isTrip) 2.0 else 0.0) + g(0.0, 1.2)).coerceIn(1.0, 14.0)
+            val partner = r.nextDouble() < (if (wd >= 5) .75 else .35)
+            mood = (.45 * mood + .55 * (6.4 + (sleep - 7.5) * .7 + (if (gym || volley || run) .5 else 0.0) + (if (partner) .7 else 0.0) - (screen - 6) * .25 + (if (isTrip) 1.2 else 0.0) - (if (isExam) .7 else 0.0)) + g(0.0, .7)).coerceIn(2.0, 10.0)
+            counter = (.5 * counter + .5 * (1.2 - prog - (mood - 6.5) * .35) + g(0.0, .5)).coerceIn(0.0, 3.0)
+            val prod = (5.6 + (sleep - 7.5) * .5 + (school + out - 300) / 160.0 - (screen - 6) * .3 + prog + g(0.0, .8)).coerceIn(1.0, 10.0)
+            weight += g(-.012, .16)
+            val km = if (run) (g(5.0, 1.2).coerceIn(2.5, 9.0) * 10).roundToInt() / 10.0 else null
+            val prot = g(142.0, 18.0); val carb = g(265.0, 35.0); val fat = g(76.0, 11.0)
+            val done = names.indices.filter { r.nextDouble() < .5 + prog * .3 + (mood - 6.5) * .06 - it * .04 + (if (it == 5 && gym) .2 else 0.0) }.toSet()
+            map[d] = DayLog(bm, wake, steps.toDouble(), if (r.nextDouble() < .7) (weight * 10).roundToInt() / 10.0 else null, gym || volley, if (gym) listOf("", "Gym Push", "", "Gym Pull", "", "Gym Legs")[wd] else if (volley) "Volleyball" else "",
+                if (gym) clampI(g(75.0, 10.0) / 5, 8, 24) * 5 else if (volley) 100 else null, run, km?.let { (it * g(5.8, .3)).roundToInt().toDouble() }, km, null,
+                round((4 * (prot + carb) + 9 * fat) / 10) * 10, round(carb), round(fat), round(prot), clampI(g(2350.0 + (if (gym) 350 else 0), 420.0) / 50, 16, 90) * 50.0, school, out, clampI(g(70 + prog * 10 + (prod - 6) * 3, 7.0), 20, 100).toDouble(),
+                round(prod), round(mood), clampI(g(5.6 + (if (partner) 1.2 else 0.0) + (if (wd >= 5) .7 else 0.0), 1.1), 1, 10).toDouble(), partner, clampI(screen * .56 * 12, 0, 140) * 5, clampI(screen * .44 * 12, 0, 140) * 5, counter.roundToInt(),
+                if (isTrip && d == trip.first) "First day of the trip" else "", done)
+            // money
+            val dom = dt.dayOfMonth
+            if (dom == 1) { t(d, "Income", 1500.0, "Card", src = "Allowance"); t(d, "Expense", 45.0, "Card", "Subscriptions", kind = "Planned want", joy = 4, worth = true, note = "Music") }
+            if (dom == 12) t(d, "Income", 900 + g(0.0, 150.0), "Cash", src = "Freelance")
+            if (dom == 13) { t(d, "Saving", 350.0, "Card", pot = "Laptop"); t(d, "Saving", 150.0, "Card", pot = "Summer trip") }
+            if (wd in listOf(1, 4, 6)) t(d, "Expense", g(75.0, 22.0).coerceAtLeast(15.0), if (r.nextDouble() < .7) "Card" else "Cash", "Food & groceries", kind = "Need", joy = 3, worth = true)
+            if (r.nextDouble() < .22 + (if (mood < 6) .15 else 0.0)) t(d, "Expense", g(45.0, 18.0).coerceAtLeast(8.0), if (r.nextDouble() < .6) "Card" else "Cash", if (r.nextDouble() < .6) "Eating out" else "Fun & going out", kind = "Impulse", joy = 2 + r.nextInt(3), worth = r.nextDouble() < .6)
+            if (wd == 6 && r.nextDouble() < .7) t(d, "Expense", g(85.0, 30.0).coerceAtLeast(20.0), "Card", "Fun & going out", kind = "Planned want", joy = 3 + r.nextInt(3), worth = if (d == today - 1) null else true)
+            if (wd == 2) t(d, "Expense", 20.0, "Cash", "Transport", kind = "Need", joy = 3, worth = true)
+            if (r.nextDouble() < .035) t(d, "Expense", g(260.0, 80.0).coerceAtLeast(90.0), "Card", listOf("Clothes", "Tech", "Health & sport")[r.nextInt(3)], kind = "Planned want", joy = 3 + r.nextInt(3), worth = r.nextDouble() < .8)
+        }
+        fun c(v: Double) = listOf(Change(BASE, v))
+        return base.copy(days = map, txs = tx, start = start, balanceDate = start,
+            goals = mapOf(G.KCAL to c(2400.0), G.CARBS to c(270.0), G.FATS to c(75.0), G.PROTEIN to c(145.0), G.SCHOOL to c(5.0), G.OUTSIDE to c(1.0), G.RUN to c(30.0), G.WEIGHT to c(76.0), G.STEPS to listOf(Change(start + 90, 9000.0, "Exam term"))),
+            budgets = mapOf("Food & groceries" to listOf(Change(m0, 1000.0)), "Eating out" to listOf(Change(m0, 250.0)), "Transport" to listOf(Change(m0, 120.0)), "Fun & going out" to listOf(Change(m0, 450.0)), "Clothes" to listOf(Change(m0, 150.0)), "Subscriptions" to listOf(Change(m0, 60.0))),
+            habitNames = names.mapIndexed { i, s -> NameChange(BASE, i, s) },
+            events = listOf(Event("e1", "Exams", "Winter exam session", false, exam.first, exam.last), Event("e2", "Travel", "Trip to the mountains", false, trip.first, trip.last),
+                Event("e3", "Other", "No phone after 22:00", true, start + 130, start + 150, true, S.PHONE.name), Event("e4", "Vacation", "Weekend away", false, today + 3, today + 6)),
+            pots = listOf(Pot("p1", "Laptop", 5000.0, today + 240), Pot("p2", "Summer trip", 2000.0, today + 120)),
+            subs = listOf(Sub("s1", "Music", 45.0, "Monthly", start, "Card"), Sub("s2", "Cloud storage", 90.0, "Yearly", start + 20, "Card"), Sub("s3", "Gym", 150.0, "Monthly", today + 2 - 28, "Card")),
+            snaps = listOf(1, 2, 3).map { k -> val m = today.date().withDayOfMonth(1).minusMonths((3 - k).toLong()).ep(); Snapshot(m, 180.0, 2500.0 + 350 * k, 900.0 + 500 * k, null) },
+            nums = mapOf("startCash" to 400.0, "startCard" to 2600.0))
+    }
+}

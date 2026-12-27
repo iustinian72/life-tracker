@@ -1,0 +1,95 @@
+package com.lifetracker.app.ui
+
+import android.app.*
+import android.content.*
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.lifetracker.app.*
+import com.lifetracker.app.R
+import com.lifetracker.app.data.*
+import com.lifetracker.app.engine.*
+
+// What Android does in its own way. The iPhone app has its own version of this file (ios/); every other screen is the same on both.
+
+/** How many dark screens are open. The clock turns dark again only when the last one is gone. */
+private var nights = 0
+/** White clock and battery while a dark or coloured screen is open. */
+@Composable fun LightBars(on: Boolean = true) { val v = androidx.compose.ui.platform.LocalView.current; val dark = pal.dark; val k = remember(v) { (v.context as? Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, v) } }
+    DisposableEffect(v, dark, on) { if (on) nights++; k?.isAppearanceLightStatusBars = nights == 0 && !dark; onDispose { if (on) nights--; k?.isAppearanceLightStatusBars = nights == 0 && !dark } }
+    LaunchedEffect(v, dark, on) { withFrameNanos {}; k?.isAppearanceLightStatusBars = nights == 0 && !dark } } // once more after the window has set its own colours at the start
+
+/** The hour of the day, looked up again each time the app comes back, so an evening never starts with "Good morning". */
+@Composable fun rememberHour(): Int { var h by remember { mutableIntStateOf(java.time.LocalTime.now().hour) }; LifecycleResumeEffect(Unit) { h = java.time.LocalTime.now().hour; onPauseOrDispose {} }; return h }
+
+/** A picture ready for a file. */
+typealias Pic = android.graphics.Bitmap
+fun ImageBitmap.pic(): Pic = asAndroidBitmap()
+fun shareText(c: Context, text: String, title: String) { runCatching { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title)) } }
+
+/** The time in the notification shade. Android counts it by itself, so nothing runs in the background. */
+fun shade(c: Context, k: Clock?, from: Long) { val nm = c.getSystemService(NotificationManager::class.java); if (k == null) { nm.cancel(7); return }; if (!Reminder.allowed(c)) return
+    nm.createNotificationChannel(NotificationChannel("timer", "Running timer", NotificationManager.IMPORTANCE_LOW))
+    nm.notify(7, Notification.Builder(c, "timer").setSmallIcon(R.drawable.ic_fg).setColor(k.cat.color.toInt()).setContentTitle(tr(k.label)).setUsesChronometer(true).setWhen(from).setShowWhen(true).setOngoing(true).setContentIntent(PendingIntent.getActivity(c, 7, Intent(c, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)).build()) }
+
+/** Connects steps and sleep. The same card is used in the setup and in Settings. */
+@Composable fun AskPhone(store: Store, say: (String) -> Unit) { val c = LocalContext.current; val st = remember { Phone.state(c) }; var ok by remember { mutableStateOf(store.phoneOn) }
+    val l = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { g -> if (g.any { it in Phone.WANT }) { store.setPref("hc", "1"); ok = true; store.phoneSync() } else say("Not connected. You can do it later in Settings") }
+    if (st == Phone.State.NONE) AskCard(Icons.AutoMirrored.Rounded.DirectionsWalk, Cat.HEALTH.c, "Steps and sleep", "This phone doesn't support Health Connect, so you'll slide them in yourself.", false, "OK") {}
+    else AskCard(Icons.AutoMirrored.Rounded.DirectionsWalk, Cat.HEALTH.c, "Steps and sleep", if (ok) "Connected. They fill in by themselves when your phone has them." else if (st == Phone.State.INSTALL) "Your phone needs Google's free Health Connect app first." else "Let the app read them from Health Connect, so you type less. Only these two, and they never leave the phone.", ok, if (st == Phone.State.INSTALL) "Get Health Connect" else "Connect") { runCatching { if (st == Phone.State.INSTALL) c.startActivity(Phone.installIntent()) else l.launch(Phone.WANT) }.onFailure { say("Health Connect could not be opened") } } }
+
+/** Turns on only after the phone has checked that it is you. */
+@Composable fun LockToggle(ctx: Ctx) { val c = LocalContext.current; val a = c as? Activity; Panel { Toggle("Lock the app", ctx.store.pref("lock") == "1", sub = "Your fingerprint, face or PIN opens it. Widgets stay visible", icon = Icons.Rounded.Fingerprint) { on -> if (!Lock.can(c)) ctx.say(if (Build.VERSION.SDK_INT < 29) "This needs Android 10 or newer" else "Set a screen lock on your phone first") else if (a != null) Lock.ask(a, if (on) "Turn the lock on" else "Turn the lock off", { ctx.say("The phone didn't answer. Try again") }) { ctx.store.setPref("lock", if (on) "1" else "") } } } }
+
+// ---------- Versus ----------
+/** Whether phones can find each other right now, and what is missing if not. */
+class AirGate(val has: Boolean, val ready: Boolean, val why: String, val button: String, val unlock: () -> Unit)
+@Composable fun rememberAirGate(blocked: Boolean, say: (String) -> Unit): AirGate { val c = LocalContext.current; var seen by remember { mutableIntStateOf(0) }; LifecycleResumeEffect(Unit) { seen++; onPauseOrDispose {} }
+    val has = remember { Versus.has(c) }; val may = remember(seen) { Versus.allowed(c) }; val on = remember(seen) { may && Versus.enabled(c) }; val placed = remember(seen) { Versus.placed(c) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { g -> seen++; if (!g.values.all { it }) say("Without it phones can't find each other. You can still swap a card file") }; val sys = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { seen++ }
+    return AirGate(has, has && may && on && placed && !blocked, if (!may) "Phones find each other over Bluetooth, only while this page is open." else if (!on) "Bluetooth is off." else "On this Android version phones only see each other while location is on.", if (!may) "Allow" else if (!on) "Turn on Bluetooth" else "Turn on location") {
+        if (!may) perm.launch(Versus.needs) else runCatching { sys.launch(Intent(if (!on) android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE else Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } } }
+private var front: java.lang.ref.WeakReference<Activity>? = null
+/** Keeps the display on while phones look for each other. */
+fun awake(on: Boolean) { front?.get()?.window?.let { val f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (on) it.addFlags(f) else it.clearFlags(f) } }
+fun openAir(me: Side) { front?.get()?.let { Versus.open(it, me) } }
+/** The activity in front, for the few calls that need one. */
+fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
+
+/** What each version brought, newest first. Every release adds its own entry. */
+val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "1.12.4" to listOf(News(Icons.Rounded.SportsHandball, Cat.HEALTH, "Your sports", "Every sport has its own details: days, hours, usual length, longest session and how those days went. Under Health, Numbers."), News(Icons.Rounded.Timer, Cat.HEALTH, "It knows how long football takes", "Pick a sport and its usual length is one tap away. The sports you do most come first."), News(Icons.Rounded.Mail, Cat.MOOD, "Letters to yourself", "Write one in the Journal and choose when it opens. Home tells you when it arrives."), News(Icons.Rounded.Shuffle, Cat.MOOD, "A random page", "Open any old note from the Journal and see what you were thinking."), News(Icons.Rounded.Share, Cat.MOOD, "Your journal as text", "Save all your notes, or only the ones you searched for, as a text file."), News(Icons.Rounded.AutoStories, Cat.MOOD, "Your journal in numbers", "Words, the longest note, the longest run and the day you write most."), News(Icons.Rounded.Search, Cat.PROD, "Find an achievement", "Search all of them by name or by what they ask for, or see only the ones you can still get."), News(Icons.Rounded.Grade, Cat.FIN, "What makes your money score", "Budgets now shows the score of each part: spending pace, savings, impulse buys and no-spend days."), News(Icons.Rounded.SwapVert, Cat.PROD, "Compare any two months", "Or weeks, or years. Tap one under Insights, Trends, Over time and pick the other."), News(Icons.Rounded.Bedtime, Cat.HEALTH, "Workdays and weekends", "How far your weekend nights drift from the rest. Under Health, Numbers.")),
+    "1.12.3" to listOf(News(Icons.Rounded.SportsHandball, Cat.HEALTH, "80 achievements for sport", "For every kind of sport, for trying new ones and for a few things nobody plans."), News(Icons.Rounded.AutoStories, Cat.MOOD, "And 61 for your journal", "For writing often, writing a lot and writing odd things. Nobody else ever sees these, not even in Versus."), News(Icons.Rounded.EmojiEvents, Cat.PROD, "Rare ones sooner", "A rare achievement no longer waits behind the easy ones.")),
+    "1.12.2" to listOf(News(Icons.AutoMirrored.Rounded.MenuBook, Cat.PROD, "A guide you can read", "Five minutes instead of an hour. How scores work, when results show up and how to read them."), News(Icons.Rounded.Flag, Cat.HEALTH, "Goals that tell you", "A goal you keep meeting says it is ready to go up. Tap it to raise it."), News(Icons.Rounded.Settings, Cat.HABITS, "Shorter settings", "Only settings. Everything else is under More.")),
+    "1.12.1" to listOf(News(Icons.Rounded.AccountBalanceWallet, Cat.FIN, "Finances on one page", "What you can spend, four numbers and the calendar. A new purchase is one tap away."), News(Icons.Rounded.PieChart, Cat.PROD, "The rest under Budgets", "Forecast, income, impulse buys, records and each category next to last month.")),
+    "1.12" to listOf(News(Icons.Rounded.Home, Cat.PROD, "A calmer Home", "Your score, today's log and one tip at a time. Tap Next tip for another."), News(Icons.Rounded.Insights, Cat.HEALTH, "Insights in four tabs", "Summary, Trends, Connections and Alerts. Every number now has one place."), News(Icons.Rounded.EmojiEvents, Cat.HABITS, "Records and top 10", "They moved to Streaks."), News(Icons.Rounded.TableChart, Cat.FIN, "Tables in each category", "Open Side by side at the end of Numbers.")),
+    "1.11.10" to listOf(News(Icons.Rounded.SportsTennis, Cat.HEALTH, "More than 100 sports", "Each has its own symbol, and a day can have several. Add and remove them right on the log page."), News(Icons.Rounded.EditNote, Cat.MOOD, "A better journal", "A full page to write on, questions when you're stuck, #tags, filters and a look back."), News(Icons.Rounded.Insights, Cat.PROD, "Conclusions in Lite and Pico", "Averages of your week and what they mean, in plain words."), News(Icons.Rounded.Flag, Cat.HABITS, "Goals for mood, sociability and productivity", "Choose what counts as a good rating. It was always 7."), News(Icons.Rounded.Balance, Cat.FIN, "Weights always add up to 100", "Move one and the others make room."), News(Icons.Rounded.Favorite, Cat.SCREEN, "Partner time is optional", "It's off now. Switch it on in Settings and everything you logged is back.")),
+    "1.11.9" to listOf(News(Icons.Rounded.TextIncrease, Cat.HEALTH, "Logging with large text", "Field names stay readable, and suggestions move to their own line.")),
+    "1.11.8" to listOf(News(Icons.Rounded.FormatSize, Cat.PROD, "Easier to read with large text", "Buttons and names shrink to fit instead of getting cut off.")),
+    "1.11.7" to listOf(News(Icons.Rounded.Spa, Cat.HEALTH, "Simpler pages in Lite and Pico", "Goals, notifications and backup show only what you need.")),
+    "1.11.6" to listOf(News(Icons.Rounded.Celebration, Cat.SCREEN, "Six more themes", "New Year, Valentine, Martisor, Midsummer, Halloween and November. Follow the seasons picks them by itself."), News(Icons.Rounded.EmojiEvents, Cat.HABITS, "New achievements", "Dozens more. Most of them hide."), News(Icons.Rounded.Bolt, Cat.MOOD, "Versus hits harder", "Health bars, combos and your trophy cabinets side by side.")),
+    "1.11.5" to listOf(News(Icons.Rounded.TouchApp, Cat.HEALTH, "Apply before it counts", "Goals, weights, thresholds and other important sliders change only when you press Apply."), News(Icons.Rounded.History, Cat.PROD, "Changelog", "Every version in one list, in Settings. After an update you see everything since the version you had."), News(Icons.Rounded.NotificationImportant, Cat.MOOD, "Important alerts", "The evening notification can tell you about one. The red number on Insights goes away once you've seen it."), News(Icons.Rounded.SdCardAlert, Cat.FIN, "Backup reminder", "A clear warning while automatic backup is off.")),
+    "1.11.4" to listOf(News(Icons.Rounded.Layers, Cat.PROD, "Four versions of the app", "Pico is one page. Lite is calm. Core is the one you know. Ace shows everything, with statistics. Pick one at the top of Settings."), News(Icons.Rounded.MonitorHeart, Cat.SCREEN, "New default icon", "A rainbow pulse on black. The old one is still under App icon.")),
+    "1.11.3" to listOf(News(Icons.AutoMirrored.Rounded.Undo, Cat.HABITS, "Undo in more places", "Removed an event, habit, rival or list entry by mistake? Tap Undo."), News(Icons.Rounded.SettingsBackupRestore, Cat.FIN, "Safer restore", "It shows which days a backup covers, and you can take it back.")),
+    "1.11.2" to listOf(News(Icons.Rounded.DarkMode, Cat.HEALTH, "Logging after midnight", "The app asks if you mean the day that just ended."), News(Icons.Rounded.SwapVert, Cat.HABITS, "Habits in your order", "Move them up or down under Habits. Streaks stay.")),
+    "1.11.1" to listOf(News(Icons.Rounded.RecordVoiceOver, Cat.PROD, "Better with a screen reader", "Every switch, table and heading now has a name.")),
+    "1.11" to listOf(News(Icons.Rounded.Spa, Cat.HEALTH, "Lite version", "Simple pages, number boxes instead of sliders and larger text."), News(Icons.Rounded.EventBusy, Cat.SCREEN, "Forgot yesterday?", "Home tells you when yesterday is empty and opens it with one tap."), News(Icons.Rounded.ShoppingBag, Cat.FIN, "What you often buy", "Fills in a new purchase with one tap.")),
+    "1.10" to listOf(News(Icons.Rounded.Bolt, Cat.MOOD, "Versus with a code", "Everyone has six digits. Type a friend's and battle over Bluetooth. iPhones too, once their app is out."), News(Icons.Rounded.Restaurant, Cat.NUTR, "Saved meals", "Save what you eat often and add it with one tap."), News(Icons.Rounded.LocalDrink, Cat.PROD, "Your own glass", "Choose how much one tap of water adds."), News(Icons.Rounded.Fingerprint, Cat.FIN, "Lock the app", "With your fingerprint, face or PIN. It's in Settings."), News(Icons.Rounded.EmojiEvents, Cat.HABITS, "Start achievements over", "Clear them in Settings and earn them again."), News(Icons.Rounded.Vibration, Cat.SCREEN, "Vibration switch", "Turn off the small taps under your finger.")),
+    "1.9" to listOf(News(Icons.Rounded.Flag, Cat.HEALTH, "Pick every goal", "One category at a time, while you wait for January."), News(Icons.Rounded.QuestionMark, Cat.HABITS, "73 new achievements", "Very odd ones. The rarest only tell you their name."), News(Icons.Rounded.Tune, Cat.PROD, "Tidier settings", "Sorted by what matters most.")),
+    "1.8" to listOf(News(Icons.Rounded.Share, Cat.SCREEN, "Share your recaps", "As a picture, for stories, chats or posts.")),
+    "1.7" to listOf(News(Icons.Rounded.EmojiEvents, Cat.HABITS, "Achievements", "250 of them, in five rarities."), News(Icons.Rounded.Palette, Cat.SCREEN, "Themes", "Seven colours and six seasons, light and dark."), News(Icons.Rounded.Bolt, Cat.MOOD, "Versus", "Compare your life with a friend's."), News(Icons.Rounded.Widgets, Cat.PROD, "Widgets and tiles", "15 kinds for the home screen."), News(Icons.Rounded.Translate, Cat.FIN, "Romanian", "The whole app in two languages.")),
+    "1.5" to listOf(News(Icons.Rounded.Timer, Cat.PROD, "Timer", "For study, workouts and runs."), News(Icons.Rounded.SelfImprovement, Cat.HEALTH, "Breathe", "One calm minute."), News(Icons.Rounded.Search, Cat.SCREEN, "Find anything", "Search at the top of More.")),
+    "1.4" to listOf(News(Icons.Rounded.DirectionsRun, Cat.HEALTH, "Runs to the second", "Time, distance and pace fill each other in."), News(Icons.Rounded.Sensors, Cat.NUTR, "Food and screen time", "Read from the phone if you allow it."), News(Icons.Rounded.Apps, Cat.SCREEN, "App icons", "Seven designs in four colourings.")),
+    "1.3" to listOf(News(Icons.Rounded.AutoAwesome, Cat.HABITS, "Recaps and Wrapped", "Weeks, months and years as cards."), News(Icons.Rounded.LockClock, Cat.PROD, "Countdown to 2027", "Logging opens on 1 January."), News(Icons.Rounded.NotificationsActive, Cat.MOOD, "One notification a day", "Never more than that.")),
+    "1.2" to listOf(News(Icons.Rounded.Tune, Cat.HEALTH, "Sliders", "Log a day without typing."), News(Icons.Rounded.Lightbulb, Cat.PROD, "Plain conclusions", "Every page starts in short."), News(Icons.Rounded.SaveAlt, Cat.FIN, "Automatic backup", "A daily copy in a folder you choose.")),
+    "1.1" to listOf(News(Icons.Rounded.Palette, Cat.MOOD, "Colours with a meaning", "Green helps, red hurts."), News(Icons.Rounded.ToggleOn, Cat.HABITS, "Hide a category", "Follow only what you care about.")),
+    "1.0" to listOf(News(Icons.Rounded.RocketLaunch, Cat.HEALTH, "The first version", "Seven categories, one Life Score."))) }
