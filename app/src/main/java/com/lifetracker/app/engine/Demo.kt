@@ -35,7 +35,7 @@ object Demo {
             weight += g(-.012, .16)
             val km = if (run) (g(5.0, 1.2).coerceIn(2.5, 9.0) * 10).roundToInt() / 10.0 else null
             val prot = g(142.0, 18.0); val carb = g(265.0, 35.0); val fat = g(76.0, 11.0)
-            val done = names.indices.filter { r.nextDouble() < .5 + prog * .3 + (mood - 6.5) * .06 - it * .04 + (if (it == 5 && gym) .2 else 0.0) }.toSet()
+            val done = names.indices.filter { r.nextDouble() < .5 + prog * .3 + (mood - 6.5) * .06 - it * .04 + (if (it == 5 && gym) .2 else 0.0) }.toSet().let { s -> if (Math.floorMod(d * 7919, 10) >= 6) s else if (0 in s) s + setOf(1, 5) else s - setOf(1, 5) } // reading, stretching and the journal go together, so the sample has a group to show
             map[d] = DayLog(bm, wake, steps.toDouble(), if (r.nextDouble() < .7) (weight * 10).roundToInt() / 10.0 else null, gym || volley, if (gym) listOf("", "Gym Push", "", "Gym Pull", "", "Gym Legs")[wd] else if (volley) "Volleyball" else "",
                 if (gym) clampI(g(75.0, 10.0) / 5, 8, 24) * 5 else if (volley) 100 else null, run, km?.let { (it * g(5.8, .3)).roundToInt().toDouble() }, km, null,
                 round((4 * (prot + carb) + 9 * fat) / 10) * 10, round(carb), round(fat), round(prot), clampI(g(2350.0 + (if (gym) 350 else 0), 420.0) / 50, 16, 90) * 50.0, school, out, clampI(g(70 + prog * 10 + (prod - 6) * 3, 7.0), 20, 100).toDouble(),

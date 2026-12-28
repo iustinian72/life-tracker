@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-159-D46E00" alt="159 tests">
+<img src="https://img.shields.io/badge/tests-167-D46E00" alt="167 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -36,7 +36,7 @@ A simple way to start:
 
 1. **Pick two or three categories** you're curious about and turn off the rest.
 2. **Log for 30 days.** It takes a minute or two each evening. Blank fields are fine.
-3. **Open Insights > Connections.** After 30 days the app can start to show which habits go with your better days.
+3. **Open Insights > Connections.** After two or three months the app can start to show what goes with your better days.
 4. **Change one thing** and see what happens to the numbers.
 
 **Why it may help.** Across 138 experiments, people who were prompted to monitor their progress were more likely to reach their goals ([Harkin et al., 2016](https://doi.org/10.1037/bul0000025)). In a study of new habits, missing a single day made no real difference ([Lally et al., 2010](https://doi.org/10.1002/ejsp.674)). The app includes 36 studies in plain words, with their sources.
@@ -131,10 +131,19 @@ People who start in Lite or Pico get a simpler rule: whatever they log counts, e
 |---|---|
 | Remove the weekly rhythm | Subtract the average for that weekday, so "Saturdays are different" isn't mistaken for a pattern |
 | Measure the link | Pearson correlation, for the same day and for the next day |
-| Decide if it's worth showing as a "personal law" | At least 30 days of data and \|r\| ≥ 0.30. Provisional until day 44 |
+| Count independent days | Neighbouring days resemble each other, so $T$ days are worth $T_{\text{eff}} = T\,\frac{1-ab}{1+ab}$, where $a$ and $b$ are the day-to-day correlations of the two values |
+| Filter out chance | $z = \sqrt{T_{\text{eff}}-9}\;\operatorname{artanh}(r)$ gives a p-value, and the Benjamini-Hochberg rule at 5% decides, given how many links were checked |
+| Call it a "personal law" | It passes the filter, from at least 30 days, and \|r\| ≥ 0.30 |
 | Show the uncertainty (Ace) | 95% confidence interval by Fisher transformation, and a two-sided p-value |
 
-**Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". It checks many pairs, so some links will appear by chance. Neighbouring days also resemble each other, which makes p-values look a little better than they are.
+Most people see no personal law in the first two months. That's on purpose: the app stays quiet instead of guessing.
+
+- **Habit groups** (Core and Ace) are habits joined by positive links that pass the same filter, from 60 days.
+- **Behind the ups and downs** splits the Life Score $L$ into one part per category and one for the weakest category. The share of a part $A$ is $\operatorname{Cov}(A, L) / \operatorname{Var}(L)$, and the shares add up to 100%.
+
+In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false pair. The method follows a proposal by Andrei Pana.
+
+**Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". About 1 in 20 links shown can still be chance. The numbers above come from simulated people, not real ones.
 
 ### Forecasting tomorrow
 
@@ -192,10 +201,10 @@ flowchart LR
 
 | Path | Contents |
 |---|---|
-| [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
+| [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` and `Covariance.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 159 unit tests |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 167 unit tests |
 | [`desktop/`](desktop) | First files of a Windows version |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
@@ -230,7 +239,7 @@ The tests cover scoring rules, budgets and bank statements, a full simulated yea
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.14.1 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **Android** | 1.15 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
 | **Windows** | | Just started, nothing to install yet |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.

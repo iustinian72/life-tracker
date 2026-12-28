@@ -7,7 +7,7 @@ data class TrendRow(val s: S, val today: Double, val d7: Double, val d30: Double
                     val consistency: Double, val days: Int, val weekday: DoubleArray, val bestWeekday: Int?, val change: Double)
 
 data class Law(val text: String, val strength: Double, val days: Int, val status: String, val value: String, val x: DoubleArray? = null, val y: DoubleArray? = null, val xl: String = "", val yl: String = "",
-               /** 1 goes with better results, -1 with worse, 0 neither. */ val good: Int = 0, /** Stats it is about, to file it under a category. */ val about: List<S> = emptyList())
+               /** 1 goes with better results, -1 with worse, 0 neither. */ val good: Int = 0, /** Stats it is about, to file it under a category. */ val about: List<S> = emptyList(), /** The test it passed, for links between days. */ val test: Tested? = null)
 data class SweetSpot(val text: String, val title: String, val ranges: List<String>, val avgs: List<Double>, val counts: List<Int>, val best: Int?)
 data class RecipeRow(val s: S, val best: Double, val usual: Double, val worst: Double)
 data class TypeRow(val name: String, val days: Int, val life: Double, val mood: Double, val prod: Double, val diff: Double)
@@ -50,8 +50,10 @@ class Insights(val e: Engine) {
     val bounceBack: Double by lazy { val runs = (0 until e.n).filter { e.recDays[it] > 0 && (it == e.n - 1 || e.recDays[it + 1] == 0) }.map { e.recDays[it].toDouble() }; avg(runs) }
 
     // ---------- Correlations ----------
-    private val lawN = d.num("a_lawn").toInt(); private val lawR = d.num("a_lawr"); private val prov = d.num("a_prov").toInt()
-    private fun status(r: Double, n: Int) = if (abs(r) >= lawR) (if (n < prov) "Provisional law" else "Personal law") else "Weak link"
+    private val lawN = d.num("a_lawn").toInt(); private val lawR = d.num("a_lawr")
+    private fun status(r: Double) = if (abs(r) >= lawR) "Personal law" else "Weak link"
+    /** Keeps what passes the chance filter, given how many were checked together. */
+    private fun List<Pair<Law, Tested>>.real(checked: List<Double> = map { it.second.p }): List<Law> { val c = cutoff(checked); return filter { it.second.p <= c }.map { it.first.copy(test = it.second) } }
 
     companion object {
         val INPUTS = listOf(S.HABITC, S.SLEEP, S.BED, S.STEPS, S.EXER, S.KCAL, S.PROTEIN, S.WATER, S.STUDY, S.FOCUS, S.PROD, S.MOOD, S.SOCIAL, S.PARTNER, S.SCREEN, S.COUNTER, S.SPENT, S.IMPULSE)
@@ -75,18 +77,24 @@ class Insights(val e: Engine) {
         }
     }
 
-    private fun link(x: S, y: S, lag: Int): Law? {
-        val a = e.adj(x); val b = e.adj(y); val (r, n) = corr(a, b, lag)
-        if (n < lawN || !r.ok || abs(r) < .15) return null
+    private val like = HashMap<S, Double>()
+    private fun like(s: S) = like.getOrPut(s) { dayToDay(e.adj(s)) }
+    /** Same-day and next-day links are checked together, so a long list of questions doesn't produce answers by itself. */
+    private val checked: Map<Triple<S, S, Int>, Tested> by lazy { buildMap { fun put(x: S, y: S, lag: Int) { linkOf(e.adj(x), e.adj(y), lag, like(x), like(y))?.takeIf { it.n >= lawN }?.let { put(Triple(x, y, lag), it) } }
+        for (i in INPUTS.indices) for (j in i + 1 until INPUTS.size) if (INPUTS[i] to INPUTS[j] !in SKIP) put(INPUTS[i], INPUTS[j], 0)
+        for (x in INPUTS) for (y in OUT) if (x != y && !(x == S.BED && y == S.SLEEP)) put(x, y, 1) } }
+    private val bar by lazy { cutoff(checked.values.map { it.p }) }
+    private fun law(k: Triple<S, S, Int>): Law? { val (x, y, lag) = k; val q = checked.getValue(k); val r = q.r; val n = q.n
+        if (q.p > bar || abs(r) < .15) return null; val a = e.adj(x); val b = e.adj(y)
         val hi = ArrayList<Double>(); val lo = ArrayList<Double>()
         for (i in 0 until e.n - lag) if (a[i].ok && b[i + lag].ok) (if (a[i] >= 0) hi else lo).add(b[i + lag])
         val diff = avg(hi) - avg(lo); if (!diff.ok) return null
         val t = if (lag == 0) "On days with ${more(x)} than usual for that weekday, ${outcome(y, diff)}." else "After days with ${more(x)} than usual for that weekday, ${outcome(y, diff)} the next day."
         val xs = e[x]; val ys = e[y]; val ok = (0 until e.n - lag).filter { a[it].ok && b[it + lag].ok }
-        return Law(t, abs(r), n, status(r, n), Fmt.signed2(r), DoubleArray(ok.size) { xs[ok[it]] }, DoubleArray(ok.size) { ys[ok[it] + lag] }, x.label, y.label + if (lag == 1) ", next day" else "", if (y.dir == 0) 0 else y.dir * (if (diff >= 0) 1 else -1), listOf(x, y))
+        return Law(t, abs(r), n, status(r), Fmt.signed2(r), DoubleArray(ok.size) { xs[ok[it]] }, DoubleArray(ok.size) { ys[ok[it] + lag] }, x.label, y.label + if (lag == 1) ", next day" else "", if (y.dir == 0) 0 else y.dir * (if (diff >= 0) 1 else -1), listOf(x, y), q)
     }
-    val sameDay: List<Law> by lazy { buildList { for (i in INPUTS.indices) for (j in i + 1 until INPUTS.size) { val p = INPUTS[i] to INPUTS[j]; if (p !in SKIP) link(p.first, p.second, 0)?.let { add(it) } } }.sortedByDescending { it.strength } }
-    val nextDay: List<Law> by lazy { buildList { for (x in INPUTS) for (y in OUT) if (x != y && !(x == S.BED && y == S.SLEEP)) link(x, y, 1)?.let { add(it) } }.sortedByDescending { it.strength } }
+    val sameDay: List<Law> by lazy { checked.keys.filter { it.third == 0 }.mapNotNull(::law).sortedByDescending { it.strength } }
+    val nextDay: List<Law> by lazy { checked.keys.filter { it.third == 1 }.mapNotNull(::law).sortedByDescending { it.strength } }
     val grid: Array<DoubleArray> by lazy { Array(GRID.size) { i -> DoubleArray(GRID.size) { j -> if (i == j) NA else { val (r, n) = corr(e.adj(GRID[i]), e.adj(GRID[j])); if (n >= lawN) r else NA } } } }
     /** Next-day grid: rows are today's inputs, columns tomorrow's outcomes. */
     val nextGrid: Array<DoubleArray> by lazy { Array(INPUTS.size) { i -> DoubleArray(OUT.size) { j -> val (r, n) = corr(e.adj(INPUTS[i]), e.adj(OUT[j]), 1); if (n >= lawN) r else NA } } }
@@ -96,29 +104,37 @@ class Insights(val e: Engine) {
     fun habitName(h: Int) = "\u201C${e.habitNames[h][e.ti]}\u201D"
     val habitLaws: List<Law> by lazy {
         val outs = listOf(S.LIFE to "your Life Score is", S.MOOD to "your mood is", S.PROD to "your productivity rating is", S.SCREEN to "your screen time is", S.HEALTH to "your Health & Fitness score is")
+        val ps = ArrayList<Double>(); val hd = slots.associateWith { e.flat(e.habitDays(it)) }
         buildList { for (h in slots) for ((s, t) in outs) {
+            val q = linkOf(hd.getValue(h), e.adj(s))?.takeIf { it.n >= lawN } ?: continue; ps += q.p
             val on = ArrayList<Double>(); val off = ArrayList<Double>()
             for (i in 0 until e.n) if (e.use[i] && e.habitNames[h][i].isNotBlank() && e[s][i].ok) (if (e.habitDone[h][i]) on else off).add(e[s][i])
             if (on.size < 5 || off.size < 5) continue
             val diff = avg(on) - avg(off); val eff = diff / sd(e[s].asIterable()); if (!eff.ok || abs(eff) < .2) continue
             val p = if (s == S.LIFE || s == S.HEALTH) Fmt.n0(abs(diff)) + " points" else if (s == S.SCREEN) Fmt.n1(abs(diff)) + " h" else Fmt.n1(abs(diff))
             fun f(v: Double) = if (s == S.LIFE || s == S.HEALTH) Fmt.n0(v) else Fmt.n1(v)
-            add(Law("On days you tick ${habitName(h)}, $t $p ${if (diff >= 0) "higher" else "lower"} (${f(avg(on))} against ${f(avg(off))}).", abs(eff), on.size + off.size, if (abs(eff) >= .8) "Large" else if (abs(eff) >= .5) "Medium" else "Small", Fmt.signed2(eff), good = s.dir * (if (diff >= 0) 1 else -1), about = listOf(S.HABITC, s)))
-        } }.sortedByDescending { it.strength }.take(10)
+            add(Law("On days you tick ${habitName(h)}, $t $p ${if (diff >= 0) "higher" else "lower"} (${f(avg(on))} against ${f(avg(off))}).", abs(eff), on.size + off.size, if (abs(eff) >= .8) "Large" else if (abs(eff) >= .5) "Medium" else "Small", Fmt.signed2(eff), good = s.dir * (if (diff >= 0) 1 else -1), about = listOf(S.HABITC, s)) to q)
+        } }.real(ps).sortedByDescending { it.strength }.take(10)
     }
-    private fun habitDays(vararg hs: Int) = (0 until e.n).filter { i -> (0 until HABIT_SLOTS).any { e.habitDone[it][i] } && hs.all { e.habitNames[it][i].isNotBlank() } }
-    val anchors: List<Law> by lazy { slots.mapNotNull { h ->
+    /** Logged days on which these habits existed. A day without any tick is a day they weren't done. */
+    private fun habitDays(vararg hs: Int) = (0 until e.n).filter { i -> e.use[i] && e.logged[i] && hs.all { e.habitNames[it][i].isNotBlank() } }
+    val anchors: List<Law> by lazy { val ps = ArrayList<Double>(); slots.mapNotNull { h ->
+        val rest = DoubleArray(e.n) { i -> val o = (0 until HABIT_SLOTS).filter { it != h && e.habitNames[it][i].isNotBlank() }; if (o.isEmpty() || !e.use[i] || !e.logged[i]) NA else o.count { e.habitDone[it][i] }.toDouble() / o.size }
+        val z = linkOf(e.flat(e.habitDays(h)), e.flat(rest))?.takeIf { it.n >= lawN } ?: return@mapNotNull null; ps += z.p
         val ds = habitDays(h); val on = ds.filter { e.habitDone[h][it] }; val off = ds - on.toSet(); if (on.size < 5 || off.size < 5) return@mapNotNull null
         fun others(l: List<Int>): Double { var a = 0; var b = 0; for (i in l) for (k in 0 until HABIT_SLOTS) if (k != h && e.habitNames[k][i].isNotBlank()) { b++; if (e.habitDone[k][i]) a++ }; return if (b == 0) NA else a.toDouble() / b }
         val p = others(on); val q = others(off); val pull = p - q; if (!pull.ok || pull < .1) return@mapNotNull null
-        Law("${habitName(h)} pulls the rest along: on days you do it, you finish ${Fmt.pct(p)} of your other habits, against ${Fmt.pct(q)} on days you skip it.", pull, on.size, "Anchor", "+" + Fmt.pct(pull), good = 1, about = listOf(S.HABITC))
-    }.sortedByDescending { it.strength }.take(10) }
-    val habitPairs: List<Law> by lazy { buildList { for (ai in slots.indices) for (bi in ai + 1 until slots.size) {
-        val a = slots[ai]; val b = slots[bi]; val ds = habitDays(a, b); val na = ds.count { e.habitDone[a][it] }; val nb = ds.count { e.habitDone[b][it] }; val both = ds.count { e.habitDone[a][it] && e.habitDone[b][it] }
+        Law("${habitName(h)} pulls the rest along: on days you do it, you finish ${Fmt.pct(p)} of your other habits, against ${Fmt.pct(q)} on days you skip it.", pull, on.size, "Anchor", "+" + Fmt.pct(pull), good = 1, about = listOf(S.HABITC)) to z
+    }.real(ps).sortedByDescending { it.strength }.take(10) }
+    /** Habits that come and go together, from 60 days. */
+    val groups: List<HabitGroup> by lazy { habitGroups(e) }
+    val split by lazy { ScoreSplit(e) }
+    val habitPairs: List<Law> by lazy { buildList { for ((k, q) in HabitLinks(e, lawN).real) { val (a, b) = k; if (q.r <= 0) continue
+        val ds = habitDays(a, b); val na = ds.count { e.habitDone[a][it] }; val nb = ds.count { e.habitDone[b][it] }; val both = ds.count { e.habitDone[a][it] && e.habitDone[b][it] }
         fun lift(x: Int, y: Int) = if (x < 5 || ds.size - x < 5) NA else both.toDouble() / x - (y - both).toDouble() / (ds.size - x)
         val la = lift(na, nb); val lb = lift(nb, na); val m = listOf(la, lb).valid().maxOrNull() ?: continue; if (m < .15) continue
         val (x, y, nx) = if (la == m) Triple(a, b, na) else Triple(b, a, nb); val ny = if (x == a) nb else na
-        add(Law("On days you do ${habitName(x)}, you also do ${habitName(y)} ${Fmt.pct(both.toDouble() / nx)} of the time, against ${Fmt.pct((ny - both).toDouble() / (ds.size - nx))} on days you skip it.", m, both, "Pair", "+" + Fmt.pct(m), good = 1, about = listOf(S.HABITC)))
+        add(Law("On days you do ${habitName(x)}, you also do ${habitName(y)} ${Fmt.pct(both.toDouble() / nx)} of the time, against ${Fmt.pct((ny - both).toDouble() / (ds.size - nx))} on days you skip it.", m, both, "Pair", "+" + Fmt.pct(m), good = 1, about = listOf(S.HABITC), test = q))
     } }.sortedByDescending { it.strength }.take(10) }
 
     // ---------- sweet spots ----------
@@ -183,15 +199,17 @@ class Insights(val e: Engine) {
         fun eff(on: List<Int>) = if (on.size < 8 || nn - on.size < 8) NA else { val s = on.sumOf { ls[it] }; s / on.size - (tot - s) / (nn - on.size) }
         for (s in out) s.effect = eff(days.filter(s.on))
         val v = days.map { ls[it] }; val q1 = pctl(v, .25); val q3 = pctl(v, .75)
-        buildList { for (i in out.indices) for (j in i + 1 until out.size) { val a = out[i]; val b = out[j]; if (a.factor == b.factor) continue
+        val ps = ArrayList<Double>(); val found = buildList { for (i in out.indices) for (j in i + 1 until out.size) { val a = out[i]; val b = out[j]; if (a.factor == b.factor) continue
             val on = days.filter { a.on(it) && b.on(it) }; val ef = eff(on); if (!ef.ok) continue
+            val here = on.toSet(); val q = linkOf(e.flat(DoubleArray(e.n) { k -> if (e.use[k] && ls[k].ok) (if (k in here) 1.0 else 0.0) else NA }), e.adj(S.LIFE)) ?: continue; ps += q.p
             val ea = a.effect.orNull() ?: 0.0; val eb = b.effect.orNull() ?: 0.0
             val extra = if (ef >= 0) ef - max(0.0, max(ea, eb)) else min(0.0, min(ea, eb)) - ef
             if (abs(ef) < 3 || extra < 1.5) continue
-            val m = avg(on.map { ls[it] }); val rest = (tot - m * on.size) / (nn - on.size); val q = on.count { if (ef >= 0) ls[it] >= q3 else ls[it] <= q1 } * 10.0 / on.size
-            add(Law("When ${a.text} and ${b.text}, your Life Score averages ${Fmt.n0(m)}, against ${Fmt.n0(rest)} on other days. ${q.roundToInt()} in 10 of these days are among your ${if (ef >= 0) "best" else "worst"} quarter. Alone, neither factor moves it by more than ${Fmt.n0(max(abs(ea), abs(eb)))} points.",
-                abs(ef), on.size, if (ef >= 0) "Winning" else "Danger", Fmt.signed(ef), good = if (ef >= 0) 1 else -1, about = listOf(S.LIFE)) to ef)
+            val m = avg(on.map { ls[it] }); val rest = (tot - m * on.size) / (nn - on.size); val top = on.count { if (ef >= 0) ls[it] >= q3 else ls[it] <= q1 } * 10.0 / on.size
+            add(Law("When ${a.text} and ${b.text}, your Life Score averages ${Fmt.n0(m)}, against ${Fmt.n0(rest)} on other days. ${top.roundToInt()} in 10 of these days are among your ${if (ef >= 0) "best" else "worst"} quarter. Alone, neither factor moves it by more than ${Fmt.n0(max(abs(ea), abs(eb)))} points.",
+                abs(ef), on.size, if (ef >= 0) "Winning" else "Danger", Fmt.signed(ef), good = if (ef >= 0) 1 else -1, about = listOf(S.LIFE), test = q) to ef)
         } }
+        val c = cutoff(ps); found.filter { it.first.test!!.p <= c }
     }
     val winning by lazy { pairsAll.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(8) }
     val danger by lazy { pairsAll.filter { it.second < 0 }.sortedBy { it.second }.map { it.first }.take(8) }
@@ -212,14 +230,18 @@ class Insights(val e: Engine) {
             "partner time" to { i -> e[S.PARTNER][i] }, "sociability of 7 or higher" to { i -> e[S.SOCIAL][i].let { if (it.ok) (if (it >= 7) 1.0 else 0.0) else NA } },
             "screen time under your limit" to { i -> e[M.SCREEN][i].let { if (it.ok) (if (it >= 100) 1.0 else 0.0) else NA } }, "the addiction counter at 0" to { i -> e[S.COUNTER][i].let { if (it.ok) (if (it == 0.0) 1.0 else 0.0) else NA } },
             "80% or more of your habits done" to { i -> e[S.HABITC][i].let { if (it.ok) (if (it >= 80) 1.0 else 0.0) else NA } })
+        val ps = ArrayList<Double>(); val mood = e.flat(DoubleArray(e.n) { if (e.use[it]) e.moodChg[it] else NA })
         c.mapNotNull { (t, f) -> val on = ArrayList<Double>(); val off = ArrayList<Double>(); for (i in 0 until e.n) if (e.use[i] && e.moodChg[i].ok) { val x = f(i); if (x.ok) (if (x == 1.0) on else off).add(e.moodChg[i]) }
-            if (on.size < 5 || off.size < 5) null else { val diff = avg(on) - avg(off)
-                Law("On days with $t, your mood moves ${Fmt.n1(avg(on))} points from the day before, against ${Fmt.n1(avg(off))} on other days.", abs(diff), on.size + off.size, if (abs(diff) < .1) "No difference" else if (diff < 0) "Steadier" else "Less steady", Fmt.signed(diff), good = if (abs(diff) < .1) 0 else if (diff < 0) 1 else -1, about = listOf(S.MOOD)) } }.sortedByDescending { it.strength }
+            val q = linkOf(e.flat(DoubleArray(e.n) { if (mood[it].ok) f(it) else NA }), mood)?.takeIf { it.n >= lawN }; if (q != null) ps += q.p
+            if (on.size < 5 || off.size < 5 || q == null) null else { val diff = avg(on) - avg(off)
+                Law("On days with $t, your mood moves ${Fmt.n1(avg(on))} points from the day before, against ${Fmt.n1(avg(off))} on other days.", abs(diff), on.size + off.size, if (abs(diff) < .1) "No difference" else if (diff < 0) "Steadier" else "Less steady", Fmt.signed(diff), good = if (abs(diff) < .1) 0 else if (diff < 0) 1 else -1, about = listOf(S.MOOD)) to q } }.real(ps).sortedByDescending { it.strength }
     }
 
     /** The strongest three laws of any kind for the dashboard. */
     val topLaws: List<Law> by lazy { (sameDay + nextDay).filter { it.strength >= lawR }.sortedByDescending { it.strength }.take(3) }
-    val newLaw: Law? by lazy { sameDay.firstOrNull { it.strength >= lawR && it.days in lawN until lawN + 7 } }
+    /** The strongest law that would not have passed a week ago. */
+    val newLaw: Law? by lazy { val end = e.ti - 7; if (end < lawN) sameDay.firstOrNull { it.strength >= lawR } else sameDay.firstOrNull { l -> l.strength >= lawR && l.about.let { (x, y) -> fun cut(s: S) = e.adj(s).copyOf(end + 1)
+        val q = linkOf(cut(x), cut(y)); q == null || q.n < lawN || q.p > bar } } }
 }
 
 fun Fmt.signed2(v: Double): String = if (v.isNaN()) "–" else String.format(java.util.Locale.US, "%+.2f", v)

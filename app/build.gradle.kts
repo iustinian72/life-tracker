@@ -17,8 +17,8 @@ android {
         applicationId = "com.lifetracker.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "1.14.1"
+        versionCode = 34
+        versionName = "1.15"
     }
     signingConfigs {
         if (keyFile.exists()) create("release") {
@@ -59,4 +59,5 @@ dependencies {
     testImplementation("org.json:json:20240303")
 }
 
-tasks.withType<Test>().configureEach { maxParallelForks = 3; (project.findProperty("ltExport") as String?)?.let { systemProperty("ltExport", it) } }
+// the compiler of JDK 21.0.8 crashes on one achievement (C2, SportyKt); the tests run that file uncompiled
+tasks.withType<Test>().configureEach { maxParallelForks = 3; jvmArgs("-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,com.lifetracker.app.engine.SportyKt::*"); (project.findProperty("ltExport") as String?)?.let { systemProperty("ltExport", it) } }

@@ -11,7 +11,7 @@ data class CatStat(val cat: String, val count: Int, val total: Double, val joy: 
 data class NetRow(val month: Int, val real: Double, val calc: Double) { val untracked get() = real - calc }
 /** A payment or income that is on its way. */
 data class Due(val date: Int, val name: String, val amount: Double, val income: Boolean, val cat: String, val sub: Sub)
-data class Cond(val name: String, val on: Double, val off: Double, val gap: Double, val days: Int)
+data class Cond(val name: String, val on: Double, val off: Double, val gap: Double, val days: Int, /** More than chance, given how many conditions were checked. */ val real: Boolean = true)
 data class Rec(val label: String, val value: String, val detail: String)
 
 /** Port of the Finances and Money Dashboard tabs. */
@@ -109,19 +109,22 @@ class Money(val e: Engine) {
     private fun DoubleArray.t(i: Int, f: (Double) -> Boolean): Boolean? = this[i].let { if (it.isNaN()) null else f(it) }
 
     /** Impulse radar: impulse spending per logged day under 12 conditions. */
+    /** A condition as 1 and 0 next to a stat, tested. Weekday averages stay in, because some of the conditions are weekdays. */
+    private fun test(a: DoubleArray, lag: Int = 0, f: (Int) -> Boolean?): Tested? = linkOf(DoubleArray(e.n) { i -> if (e.logged[i]) f(i)?.let { if (it) 1.0 else 0.0 }.na() else NA }, DoubleArray(e.n) { if (e.use[it] && e.logged[it]) a[it] else NA }, lag, lost = LOST_RAW)?.takeIf { it.n >= lawN }
     val radar: List<Cond> by lazy {
+        val ps = HashMap<String, Double>()
         val c = listOf<Pair<String, (Int) -> Boolean?>>("Mood 4 or lower" to { i -> e[S.MOOD].t(i) { it <= 4 } }, "Sleep under goal" to { i -> e.sleepDebt.t(i) { it > 0 } }, "Screen time over limit" to { i -> e[M.SCREEN].t(i) { it < 100 } },
             "Addiction counter 2 or more" to { i -> e[S.COUNTER].t(i) { it >= 2 } }, "Event days" to { i -> e.event[i] }) + Fmt.WDL.mapIndexed { w, s -> (s + "s") to { i: Int -> e.wd[i] == w + 1 } }
-        c.map { (n, f) -> val on = ArrayList<Double>(); val off = ArrayList<Double>(); for (i in 0 until e.n) if (e.logged[i] && e[S.IMPULSE][i].ok) { val x = f(i) ?: continue; (if (x) on else off).add(e[S.IMPULSE][i]) }
-            val p = avg(on); val q = avg(off); Cond(n, p, q, if (p.ok && q.ok && q > 0) p / q - 1 else NA, on.size) }
+        c.map { (n, f) -> val on = ArrayList<Double>(); val off = ArrayList<Double>(); for (i in 0 until e.n) if (e.logged[i] && e[S.IMPULSE][i].ok) { val x = f(i) ?: continue; (if (x) on else off).add(e[S.IMPULSE][i]) }; test(e[S.IMPULSE], 0, f)?.let { ps[n] = it.p }
+            val p = avg(on); val q = avg(off); Cond(n, p, q, if (p.ok && q.ok && q > 0) p / q - 1 else NA, on.size) }.let { l -> val k = cutoff(ps.values.toList()); l.map { it.copy(real = (ps[it.name] ?: 1.0) <= k) } }
     }
-    val radarText: String by lazy { val g = radar.filter { it.gap.ok }.maxByOrNull { it.gap }
-        if (e.daysLogged < 30) "The impulse radar names your biggest trigger after 30 logged days." else if (g == null) "No impulse purchases logged yet." else if (g.gap <= .2) "No clear impulse trigger yet." else {
+    val radarText: String by lazy { val g = radar.filter { it.gap.ok && it.real }.maxByOrNull { it.gap }
+        if (e.daysLogged < 30) "The impulse radar names your biggest trigger once it is more than chance. It starts looking after 30 logged days." else if (exp.none { it.kind == "Impulse" }) "No impulse purchases logged yet." else if (g == null || g.gap <= .2) "No clear impulse trigger yet." else {
             val nm = if (g.name in Fmt.WDL.map { it + "s" }) "on " + g.name else "on days with " + g.name.replaceFirstChar { it.lowercase() }.replace("event days", "an event"); "You spend ${Fmt.pct(g.gap)} more on impulse buys $nm (${Fmt.n0(g.on)} against ${Fmt.n0(g.off)} lei a day)." } }
 
     /** Twice the average spending day. */
     private val bigDay by lazy { avg(e.used(e[S.SPENT]).map { e[S.SPENT][it] }.filter { it > 0 }).orNull()?.times(2) ?: Double.MAX_VALUE }
-    private val lawN = d.num("a_lawn").toInt(); private val prov = d.num("a_prov").toInt(); private val minDiff = d.num("moneyMin")
+    private val lawN by lazy { d.num("a_lawn").toInt() }; private val minDiff = d.num("moneyMin")
     val laws: List<Law> by lazy {
         fun s(s: S, f: (Double) -> Boolean): (Int) -> Boolean? = { i -> e[s].t(i, f) }
         val same = listOf<Pair<String, (Int) -> Boolean?>>("On days when your mood is 4 or lower" to s(S.MOOD) { it <= 4 }, "On days when your mood is 8 or higher" to s(S.MOOD) { it >= 8 }, "After a night under your sleep goal" to { i -> e.sleepDebt.t(i) { it > 0 } },
@@ -130,18 +133,18 @@ class Money(val e: Engine) {
             "On weekends" to { i -> e.wd[i] >= 6 }, "In the week after income arrives" to { i -> e.sinceIncome.t(i) { it <= 6 } }, "In the first week of the month" to { i -> e.date(i).date().dayOfMonth <= 7 }, "From the 22nd to the end of the month" to { i -> e.date(i).date().dayOfMonth >= 22 })
         val next = listOf<Pair<String, (Int) -> Boolean?>>("The day after a low-mood day (4 or lower)" to s(S.MOOD) { it <= 4 }, "The day after a no-spend day" to { i -> e.nospend.t(i) { it == 1.0 } }, "The day after a big spending day" to s(S.SPENT) { it > bigDay }, "The day after a workout" to { i -> e.trained[i] },
             "The day after the addiction counter hit 2 or more" to s(S.COUNTER) { it >= 2 }, "The day after a productive day (7 or higher)" to s(S.PROD) { it >= 7 }, "The day after a night under your sleep goal" to { i -> e.sleepDebt.t(i) { it > 0 } })
-        (same.map { Triple(it.first, it.second, 0) } + next.map { Triple(it.first, it.second, 1) }).mapNotNull { (t, f, lag) ->
-            val (on, off) = split(e[S.SPENT], lag, f); if (on.size < 5 || off.size < 5 || on.size + off.size < lawN) return@mapNotNull null
+        val ps = ArrayList<Double>(); (same.map { Triple(it.first, it.second, 0) } + next.map { Triple(it.first, it.second, 1) }).mapNotNull { (t, f, lag) ->
+            val q = test(e[S.SPENT], lag, f) ?: return@mapNotNull null; ps += q.p; val (on, off) = split(e[S.SPENT], lag, f); if (on.size < 5 || off.size < 5 || on.size + off.size < lawN) return@mapNotNull null
             val a = avg(on); val b = avg(off); if (b <= 0) return@mapNotNull null; val x = a / b - 1
             val (io, inn) = split(e[S.IMPULSE], lag, f); val (no, nn) = split(e.nospend, lag, f); val i1 = avg(io); val i2 = avg(inn)
             val imp = if (i1.ok && i2.ok && i2 > 0) "; impulse spending ${if (i1 >= i2) "rises" else "falls"} ${Fmt.pct(abs(i1 / i2 - 1))}" else if (i1.ok && i1 > 0) "; impulse buys appear only on these days" else ""
             Law("$t, you spend ${Fmt.pct(abs(x))} ${if (x > 0) "more" else "less"} (${Fmt.n0(a)} against ${Fmt.n0(b)} lei a day)$imp; no-spend chance ${Fmt.pct(avg(no))} against ${Fmt.pct(avg(nn))}.", abs(x), on.size + off.size,
-                if (abs(x) < minDiff) "Weak link" else if (on.size + off.size < prov) "Provisional law" else "Personal law", (if (x > 0) "+" else "-") + Fmt.pct(abs(x)), good = if (abs(x) < minDiff) 0 else if (x > 0) -1 else 1, about = listOf(S.SPENT))
-        }.sortedByDescending { it.strength }
+                if (abs(x) < minDiff) "Weak link" else "Personal law", (if (x > 0) "+" else "-") + Fmt.pct(abs(x)), good = if (abs(x) < minDiff) 0 else if (x > 0) -1 else 1, about = listOf(S.SPENT), test = q)
+        }.let { l -> val c = cutoff(ps); l.filter { it.test!!.p <= c } }.sortedByDescending { it.strength }
     }
     val purchaseLaws: List<Law> by lazy {
         fun row(a: List<Double>, b: List<Double>, f: (Double, Double) -> String): Law { val ok = a.size >= 10 && b.size >= 10; val x = if (ok && avg(b) > 0) avg(a) / avg(b) - 1 else NA
-            return Law(if (ok) f(avg(a), avg(b)) else "Needs 10 purchases on each side (now ${a.size} and ${b.size}).", abs(x.orNull() ?: 0.0), a.size + b.size, if (!x.ok) "" else if (abs(x) < minDiff) "Weak link" else "Personal law", if (x.ok) (if (x >= 0) "+" else "-") + Fmt.pct(abs(x)) else "–") }
+            return Law(if (ok) f(avg(a), avg(b)) else "Needs 10 purchases on each side (now ${a.size} and ${b.size}).", abs(x.orNull() ?: 0.0), a.size + b.size, if (!x.ok) "" else if (abs(x) < minDiff) "Weak link" else "Personal law", if (x.ok) (if (x >= 0) "+" else "-") + Fmt.pct(abs(x)) else "–", test = if (!x.ok) null else pearson(a.map { 1.0 } + b.map { 0.0 }, a + b).let { r -> if (!r.ok) null else (a.size + b.size).let { n -> Tested(r, n, n.toDouble(), chanceOf(r, n.toDouble(), LOST_RAW)) } }) }
         val c = exp.filter { it.pay == "Card" }; val k = exp.filter { it.pay == "Cash" }; val im = exp.filter { it.kind == "Impulse" }; val w = exp.filter { it.kind == "Planned want" }
         fun joy(l: List<Tx>) = l.mapNotNull { it.joy?.toDouble() }
  fun bad(l: List<Tx>) = l.filter { it.worth != null }.map { if (it.worth == false) 1.0 else 0.0 }
@@ -151,7 +154,7 @@ class Money(val e: Engine) {
             row(joy(im), joy(w)) { a, b -> "Impulse buys bring an average joy of ${Fmt.n1(a)} out of 5, against ${Fmt.n1(b)} for planned wants." },
             row(bad(im), bad(w)) { a, b -> "${Fmt.pct(a)} of impulse buys were not worth it, against ${Fmt.pct(b)} of planned wants." },
             row(joy(exp.filter { it.amount >= 200 }), joy(exp.filter { it.amount < 200 })) { a, b -> "Purchases of 200 lei or more bring an average joy of ${Fmt.n1(a)}, against ${Fmt.n1(b)} for smaller ones." },
-            row(exp.filter { Fmt.wd(it.date) > 5 }.map { it.amount }, exp.filter { Fmt.wd(it.date) <= 5 }.map { it.amount }) { a, b -> "Weekend purchases average ${Fmt.n0(a)} lei against ${Fmt.n0(b)} lei on weekdays." })
+            row(exp.filter { Fmt.wd(it.date) > 5 }.map { it.amount }, exp.filter { Fmt.wd(it.date) <= 5 }.map { it.amount }) { a, b -> "Weekend purchases average ${Fmt.n0(a)} lei against ${Fmt.n0(b)} lei on weekdays." }).let { l -> val c = cutoff(l.mapNotNull { it.test?.p }); l.map { if (it.test == null && it.value == "–" || (it.test?.p ?: 1.0) <= c) it else it.copy(status = "Could be chance") } }
     }
     val records: List<Rec> by lazy {
         val full = months.dropLast(1).filter { it.count > 0 }; val big = exp.maxByOrNull { it.amount }; val bv = bestValue.firstOrNull(); val ns = e.streakBest(Streak.NOSPEND)

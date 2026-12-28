@@ -211,7 +211,7 @@ val SETTINGS: List<Triple<String, String, Double>> = listOf(
     Triple("a_lawr", "Personal law: r of at least", 0.3), Triple("a_lawn", "Personal law: days of data", 30.0),
     Triple("a_ladder", "Goal ladder: share of days met over 30 days", 0.9), Triple("a_impulse", "Impulse spike: above the 30-day average by", 0.5),
     Triple("a_risk", "Risk radar: chance of a red day tomorrow", 0.5), Triple("a_red", "Red run: metric score under", 40.0),
-    Triple("a_sub", "Subscription renewal: days ahead", 3.0), Triple("a_prov", "Personal law: provisional until this many days", 44.0),
+    Triple("a_sub", "Subscription renewal: days ahead", 3.0),
     Triple("moneyMin", "Money laws: minimum difference", 0.25), Triple("momentum", "Momentum window (days)", 14.0),
     Triple("startCash", "Starting cash balance", 0.0), Triple("startCard", "Starting card balance", 0.0),
 )

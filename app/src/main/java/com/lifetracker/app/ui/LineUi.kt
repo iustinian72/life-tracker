@@ -121,11 +121,17 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
 // ---------- habits ----------
 private fun LazyListScope.habitTabs(ctx: Ctx, tab: String) { val e = ctx.e; val c = Cat.HABITS; val hs = ctx.data.habitSlots(ctx.today)
     if (tab == "Today") { item { Panel { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { HabitTicks(ctx.today) } } }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
+        if (!ctx.store.lite && ctx.snap.ins.groups.isNotEmpty()) item { GroupCard(ctx) }
         if (hs.isNotEmpty()) item { HabitGrid(ctx, hs) } }
     else { if (hs.isEmpty()) item { Empty("Add habits to see their streaks.") }
         items(hs) { h -> val now = e.habitNow(h); val ds = (max(0, e.ti - 29)..e.ti).filter { e.logged[it] && e.habitNames[h][it] == e.habitNames[h][e.ti] }; val rate = if (ds.isEmpty()) NA else ds.count { e.habitDone[h][it] }.toDouble() / ds.size
             val all = e.habitDone[h].indices.count { e.habitDone[h][it] && e.habitNames[h][it] == e.habitNames[h][e.ti] }
             Panel(pad = 16.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(iconFor(e.habitNames[h][e.ti]) ?: Icons.Rounded.Grade, c.mark, 44.dp); Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt(e.habitNames[h][e.ti], T.h2, max = 1); Txt("Best ${e.habitBest(h)}, done $all times", T.small, pal.dim); Spacer(Modifier.height(4.dp)); LevelTag("${Fmt.pct(rate)} in 30 days", Level.higher(rate, 1.0), T.small) }; Flame(now, 30.dp); Count(now.toDouble(), T.huge) }; Spacer(Modifier.height(10.dp)); Bar(now / 66.0, c.c); Txt(if (now >= 66) "Day $now. About as long as a habit takes to stick" else "Day $now of 66", T.small, pal.dim) } } } }
+
+/** Habits that come and go together. Only in Core and Ace. */
+@Composable private fun GroupCard(ctx: Ctx) { val c = Cat.HABITS; val ace = LocalEdition.current == Edition.ACE; Panel { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.JoinInner, c.mark); Txt("Habits that go together", T.h2, m = Modifier.padding(start = 10.dp)) }
+    ctx.snap.ins.groups.forEach { g -> Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(R20).background(pal.sunk).padding(14.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { g.names.take(6).forEachIndexed { i, n -> if (i > 0) Icon(Icons.Rounded.Link, null, Modifier.size(16.dp), tint = pal.dim); Sym(iconFor(n) ?: Icons.Rounded.Grade, c.mark, 38.dp) } }; Txt(g.text, T.body, m = Modifier.padding(top = 8.dp)); if (ace) Txt((if (g.names.size > 2) "r ${Fmt.signed2(g.low)} to ${Fmt.signed2(g.high)}" else "r ${Fmt.signed2(g.low)}") + ", n = ${g.days}", T.small, pal.dim, Modifier.padding(top = 4.dp)) } }
+    Txt("If one of them is hard to keep, start with the easiest in its group. They come together, but one doesn't cause the other.", T.small, pal.dim, Modifier.padding(top = 10.dp)) } }
 
 /** Six weeks of ticks per habit. */
 @Composable fun HabitGrid(ctx: Ctx, hs: List<Int>) { val e = ctx.e; val k = min(42, e.n); val scroll = rememberScrollState(Int.MAX_VALUE); Panel(pad = 14.dp) { Txt("Last ${k} days", T.h3); Spacer(Modifier.height(8.dp)); Row { Column(Modifier.width(96.dp)) { Spacer(Modifier.height(18.dp)); hs.forEach { Box(Modifier.height(28.dp), Alignment.CenterStart) { Txt(e.habitNames[it][e.ti], T.tiny, max = 2) } } }

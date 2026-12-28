@@ -142,7 +142,7 @@ private val INFO = listOf(
     "life in short|in short" to "Short conclusions from your own numbers. They only say what the data shows, and they change as you log.",
     "biggest win|what if" to "The app recalculates today's Life Score as if you had already done each thing, and shows the ones that add the most points.",
     "sleep debt" to "Hours you slept less than your goal, added up over the last nights. It grows quietly, because most people get used to feeling tired.",
-    "law" to "Two things that move together in your own data, with the usual weekday pattern removed. Green goes with better days, red with worse ones. A law never proves that one causes the other. An experiment can test it.",
+    "behind the ups" to "How much of the change in your Life Score comes from each category. Together they make up all of it.", "law" to "Two things that move together in your own data, with the usual weekday pattern removed. It is shown only when chance alone would hardly ever produce it. Green goes with better days, red with worse ones. A law never proves that one causes the other. An experiment can test it.",
     "sweet spot" to "Too little and too much can both be bad. This groups your days into ranges and shows which one goes with your best average.",
     "forecast|tomorrow|ahead|next seven|accurate" to "Four simple models compete on your last 60 days, and the most accurate one makes the forecast. The range covers about 8 in 10 outcomes.",
     "challenge" to "One tiny thing to try today. Tap it when it's done, or draw another one.",

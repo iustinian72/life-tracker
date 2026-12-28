@@ -277,3 +277,12 @@ Money. `engine/Plan.kt` holds the plan, the balance ahead, "Can I afford it?" an
 
 ### 1.14.1
 Compared with what banks offer (Revolut: category budgets, safe to spend with upcoming payments; George: budgets, round-ups). Closed the gaps: purchases noticed from payment notifications (`data/Catch.kt`, reading in `engine/Caught.kt`), spare change, shops, a warning at 80% of a budget, categories from the note. The listener is off until the user turns it on and allows it in Android; it keeps only sum, shop and app in its own small file (`caught`), never in backups or sync, and nothing enters the log without a yes. Notification texts were guessed, not taken from real bank apps. ING statements: the shop is on the lines under each payment ("Terminal:", "Beneficiar:"), as two open-source readers of that export show.
+
+### 1.15
+Implements "Covariance maths for Life Tracker" by Andrei Pana (28 December 2026) in `engine/Covariance.kt`.
+- **Chance filter.** T days count as T(1-ab)/(1+ab) independent ones, z = sqrt(Teff - 9) artanh(r), and Benjamini-Hochberg at 5% decides over everything that was checked together. Same-day and next-day links are one family.
+- **Decided by the owner:** no early hints, so "Provisional law" and its threshold are gone, and it is fine to have no law in the first two months. Habit groups only in Core and Ace.
+- **Wider than the proposal,** which names personal laws and habit pairs: habit laws, anchors, combinations, steadier moods, money laws and the impulse radar pass the same filter. Weekday averages stay in for money, because some of its conditions are weekdays. Purchase comparisons that fail stay visible as "Could be chance". Sweet spots, best-day recipe and weekday averages only describe and aren't tested.
+- **Habit pairs use every logged day,** as in the proposal. A logged day without any tick counts as a day the habits weren't done; before, such days were left out.
+- **Behind the ups and downs:** exact split of the Life Score's variance, from 30 complete days. **Habit groups** from 60 days.
+- Simulated in `ChanceTest`: false habit pair shown to 0.7 to 4.3% of 300 people, false law to 0.5 to 1% of 200; both planted groups exactly right for 83.5% (strong, 90 days) and 78% (moderate, 180 days). Not done yet: step 4, asking 5 to 10 real people.

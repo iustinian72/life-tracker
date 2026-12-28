@@ -163,7 +163,7 @@ private fun LazyListScope.worth(ctx: Ctx) {
 private fun LazyListScope.moneyLaws(ctx: Ctx) {
     val m = ctx.snap.money
     item { Head("What moves your spending", "Average spending on days with a condition against all other days") }
-    if (m.laws.isEmpty()) item { Empty("Money laws appear after 30 days with money logged, once a condition has 5 or more days on each side.") } else items(m.laws) { LawCard(it, FC.mark) }
+    if (m.laws.isEmpty()) item { Empty("No money law has passed the test yet. Spending jumps around, so this can take a few months.") } else items(m.laws) { LawCard(it, FC.mark) }
     item { Head("Impulse radar", "Impulse spending per logged day") }; item { Panel { Txt(m.radarText, T.h3) } }
     item { HBars("On those days (tick: other days)", m.radar.filter { it.on.ok }.map { Triple("${it.name} (${it.days})", it.on, KIND.getValue("Impulse")) }, marks = m.radar.filter { it.on.ok }.map { it.off }, fmt = { Fmt.n1(it) + " lei" }) }
     item { Head("Purchase laws", "What you buy and how it feels") }; items(m.purchaseLaws) { LawCard(it, FC.mark) }
