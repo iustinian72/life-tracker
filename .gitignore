@@ -8,3 +8,5 @@ keystore/
 # the iPhone version is kept on the PC only
 /ios/
 /LifeTracker-iPhone-*.zip
+# the first sketch for Windows; the real one is its own project
+/desktop/

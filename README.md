@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-196-D46E00" alt="196 tests">
+<img src="https://img.shields.io/badge/tests-201-D46E00" alt="201 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -224,8 +224,7 @@ flowchart LR
 | [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` and `Covariance.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 196 unit tests |
-| [`desktop/`](desktop) | The first sketch of a Windows version. The real one has [its own project](https://github.com/iustinian72/life-tracker-studio) |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 201 unit tests |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
 
@@ -262,7 +261,7 @@ GitHub runs the same two commands after every push. The tests cover scoring rule
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.16 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **Android** | 1.16.1 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
 | **Windows** | [Life Tracker Studio 3.3](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.16 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.

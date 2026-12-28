@@ -18,7 +18,7 @@ class AppActivity : ComponentActivity() {
     /** Phones with little memory or few cores start with lighter effects. Settings can change it. */
     private val weak by lazy { getSystemService(android.app.ActivityManager::class.java).let { m -> val i = android.app.ActivityManager.MemoryInfo(); m.getMemoryInfo(i); m.isLowRamDevice || i.totalMem < 2_600_000_000L || Runtime.getRuntime().availableProcessors() <= 4 && i.totalMem < 3_600_000_000L } }
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b); inFront(this); Words.ready(this); if (b == null) read(intent); Reminder.schedule(this)
+        super.onCreate(b); Trouble.watch(this); inFront(this); Words.ready(this); if (b == null) read(intent); Reminder.schedule(this)
         setContent {
             val motion = vm.store.pref("motion").ifEmpty { if (weak) "light" else "full" }; val mode = vm.store.pref("theme").ifEmpty { "system" }; val dark = mode == "dark" || mode == "system" && isSystemInDarkTheme()
             LaunchedEffect(dark) { val s = if (dark) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0); enableEdgeToEdge(s, s) }

@@ -67,6 +67,10 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "1.16.1" to listOf(
+        News(Icons.Rounded.Update, Cat.HEALTH, "Help and versions", "Look for a new version, report a problem and see whose work is inside. At the end of Settings. The app still never goes online by itself."),
+        News(Icons.Rounded.Event, Cat.FIN, "Safe from a wrong clock", "After a long gap the app asks if the date is right before it writes down subscriptions and bills."),
+        News(Icons.Rounded.Computer, Cat.PROD, "Get it on your computer", "Connect a computer now has a link to Life Tracker Studio for Windows that you can send yourself.")),
     "1.16" to listOf(
         News(Icons.Rounded.Home, Cat.PROD, "A new Home", "Your score, today and every category fit on the first screen. Put them in your own order under Edit Home."),
         News(Icons.Rounded.PlaylistAdd, Cat.NUTR, "Your own trackers", "Coffee, headaches, pages, whatever you're curious about. The app looks for what goes with them. Tap Trackers on Home."),

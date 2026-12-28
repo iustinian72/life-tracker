@@ -27,6 +27,7 @@
     <queries><package android:name="com.google.android.apps.healthdata" /><!-- Apps a recap picture can be sent to. --><intent><action android:name="android.intent.action.SEND" /><data android:mimeType="image/*" /></intent><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent></queries>
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_rules"
         android:icon="@mipmap/i_pulse_rainbow"
         android:roundIcon="@mipmap/i_pulse_rainbow"
         android:label="Life Tracker"

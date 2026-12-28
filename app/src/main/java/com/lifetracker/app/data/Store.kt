@@ -257,8 +257,13 @@ class Store(private val app: Context) {
     fun finishOnboarding() { flags.edit().putBoolean("onboarded", true).apply(); onboarded = true }
     /** Called on resume so the app follows midnight. */
     fun tick() { val t = LocalDate.now().ep(); if (t != today) { today = t; recompute(); renew() } }
+    /** The last day the app was used, when so much time went by that the phone's clock may be wrong. Payments wait for an answer. */
+    var jump by mutableStateOf<Int?>(null); private set
+    fun rightDate() { setPref("daySeen", "$today"); jump = null; renew() }
+    fun wrongDate() { jump = null }
     /** Subscriptions that log themselves. */
-    fun renew() { if (demo || !onboarded || today < LOCK) return; val (t, s) = data.renew(today); if (t.isEmpty() && s == data.subs) return; all { it.copy(subs = s, txs = it.txs + t) } }
+    fun renew() { if (demo || !onboarded || today < LOCK) return; val last = pref("daySeen").toIntOrNull()
+        if (last != null && today - last > 60 && data.subs.any { it.active && it.auto }) { jump = last; return }; jump = null; if (last != today) setPref("daySeen", "$today"); val (t, s) = data.renew(today); if (t.isEmpty() && s == data.subs) return; all { it.copy(subs = s, txs = it.txs + t) } }
     /** Several rows at once, such as a check-in: one calculation, one write. */
     fun all(f: (AppData) -> AppData) { val was = data; val a = f(was); if (a == was) return; data = a; recompute(); write(was) { it.change(was, a) } }
 
