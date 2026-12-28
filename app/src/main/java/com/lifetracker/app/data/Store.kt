@@ -187,7 +187,7 @@ class Store(private val app: Context) {
     /** Empties one day: values, habit ticks and note, and its purchases when [money] is on. */
     fun clearDay(d: Int, money: Boolean) { if (!demo) setPref("hcSkip", (pref("hcSkip").split(",").filter { it.isNotEmpty() } + "$d").takeLast(60).joinToString(",")); setDay(d, DayLog()); if (money) data.txs.filter { it.date == d }.forEach { deleteTx(it.id) } }
     /** Back to a fresh install: every day, purchase, goal, habit and preference. */
-    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
+    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); Catch.set(app, false); Catch.unmute(app); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
 
     fun switchDemo(on: Boolean) {
         if (on == demo) return

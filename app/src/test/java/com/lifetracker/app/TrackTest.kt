@@ -19,7 +19,7 @@ class TrackTest {
 
     @Test fun counterIsOffUntilAsked() { assertFalse(demo.counterOn); val a = Engine(demo, today); assertTrue(a[S.COUNTER].all { it.isNaN() }); assertTrue(a[M.COUNTER].all { it.isNaN() }); val on = demo.copy(nums = demo.nums + ("counter" to 1.0)); val b = Engine(on, today); assertTrue(b[S.COUNTER].any { it.ok })
         for (i in 0 until a.n) if (a[M.SCREEN][i].ok) assertEquals("screen time is the whole score", a[M.SCREEN][i], a[S.SCREENC][i], 1e-9)
-        val s = Snap(demo, today); assertTrue(s.w.alerts.none { "counter" in it.name.lowercase() }); val texts = (s.ins.sameDay + s.ins.nextDay + s.ins.winning + s.ins.danger + s.money.laws).map { it.text } + s.say.home.map { it.text } + listOfNotNull(s.ins.recipeText, s.ins.warningText); assertTrue(texts.none { "counter" in it.lowercase() }); assertEquals(27, Snap(on, today).w.alerts.size)
+        val s = Snap(demo, today); assertTrue(s.w.alerts.none { "counter" in it.name.lowercase() }); val texts = (s.ins.sameDay + s.ins.nextDay + s.ins.winning + s.ins.danger + s.money.laws).map { it.text } + s.say.home.map { it.text } + listOfNotNull(s.ins.recipeText, s.ins.warningText); assertTrue(texts.none { "counter" in it.lowercase() }); assertEquals(28, Snap(on, today).w.alerts.size)
         assertEquals("nothing is lost", demo.days, AppData.restore(AppData.backup(demo)).days) }
 
     @Test fun foodAndPhoneRespectYou() { val p = PhoneDay(kcal = 2100.0, protein = 120.0, carbs = 210.0, fats = 80.0, water = 1500.0, phone = 95); val a = merge(DayLog(), p); assertEquals(setOf("food", "water", "phone"), a.auto); assertTrue(a.isEmpty); assertEquals(a, DayLog.of(a.json()))

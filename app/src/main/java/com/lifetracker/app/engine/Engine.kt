@@ -46,6 +46,8 @@ object Fmt {
     fun n0(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%,.0f", v)
     fun n1(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%,.1f", v)
     fun trim(v: Double): String = if (v.isNaN()) "–" else if (abs(v - v.roundToLong()) < .05) n0(v) else n1(v)
+    /** Money to the last ban: 24, 23.99, 45.50. */
+    fun sum(v: Double): String = if (v.isNaN()) "–" else if (abs(v - v.roundToLong()) < .005) n0(v) else String.format(Locale.US, "%,.2f", v)
     fun pct(v: Double): String = if (v.isNaN()) "–" else "${(v * 100).roundToInt()}%"
     fun signed(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%+.1f", v)
     fun clock(h: Double): String { if (h.isNaN()) return "–"; val m = Math.floorMod((h * 60).roundToInt(), 1440); return "%02d:%02d".format(m / 60, m % 60) }

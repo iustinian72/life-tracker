@@ -272,3 +272,6 @@ Money. `engine/Plan.kt` holds the plan, the balance ahead, "Can I afford it?" an
 - **Safe to spend** = the tighter of budget and wallet, minus bills on their way and saving still to do.
 - New rows in the Money Log: Transfer, Withdraw, Adjust. None is spending or income. Loans change the balance, not the net worth.
 - `SYNC` is 2: Life Tracker Studio 1.0 refuses to sync until it is rebuilt from this engine, because it would drop the new fields.
+
+### 1.14.1
+Compared with what banks offer (Revolut: category budgets, safe to spend with upcoming payments; George: budgets, round-ups). Closed the gaps: purchases noticed from payment notifications (`data/Catch.kt`, reading in `engine/Caught.kt`), spare change, shops, a warning at 80% of a budget, categories from the note. The listener is off until the user turns it on and allows it in Android; it keeps only sum, shop and app in its own small file (`caught`), never in backups or sync, and nothing enters the log without a yes. Notification texts were guessed, not taken from real bank apps. ING statements: the shop is on the lines under each payment ("Terminal:", "Beneficiar:"), as two open-source readers of that export show.

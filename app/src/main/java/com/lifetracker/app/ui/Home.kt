@@ -94,7 +94,7 @@ fun HomeScreen() {
         if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
         item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (!e.logged[e.ti]) Panel(color = pal.btn, on = Color.White, onClick = { nav.go(Page.Log(ctx.today)) }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.EditNote, null, Modifier.size(34.dp)); Column(Modifier.weight(1f).padding(start = 14.dp)) { Txt("Log today", T.h1); Txt("About two minutes. Blank fields are skipped.", T.small) }; Icon(Icons.Rounded.ChevronRight, null, Modifier.size(36.dp)) } }
-            LetterHere(ctx); CheckinCard(ctx); Missed(ctx)
+            LetterHere(ctx); CheckinCard(ctx); CaughtCard(ctx); Missed(ctx)
             val rl = remember(sn) { RecapList(sn, ctx.store.demo) }; rl.onHome?.let { WrappedCard(ctx, it, "Play your year") }
             if (ctx.home("quick")) NowCard(ctx); BackupWarn(ctx)
             rl.months.firstOrNull()?.takeIf { ctx.today.date().dayOfMonth <= 3 && it == ctx.today.date().withDayOfMonth(1).minusMonths(1).ep() && rl.onHome == null }?.let { m -> RecapHint("Your month is ready", "A few quick cards about the last one", Cat.PROD.c) { nav.go(Page.Sub("recap:month:$m")) } }

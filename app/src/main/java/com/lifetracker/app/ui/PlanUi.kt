@@ -88,7 +88,7 @@ fun healthLevel(h: String) = when (h) { "Over" -> 1; "Ahead of pace" -> 2; "Watc
 @Composable fun SafeSheet(ctx: Ctx, close: () -> Unit) { val m = ctx.snap.money; val w = m.cash + m.card - m.saveLeft; val byBudget = m.totalBudget.ok && (!m.walletSet || m.totalBudget - m.now.spent <= w)
     Sheet("Safe to spend", close, Icons.Rounded.VerifiedUser) { Txt(if (byBudget) "Your budget is the tighter limit right now, so it decides." else "Your balance is the tighter limit right now, so it decides.", T.body, pal.dim)
         Panel(color = pal.sunk, pad = 14.dp) { if (byBudget) { KV("Budget for the month", lei(m.totalBudget)); KV("Spent already", "-" + lei(m.now.spent)) } else { KV("Card and cash", lei(m.cash + m.card), if (m.walletSet) null else "Type your balances to make this right"); if (m.saveLeft > 0) KV("Still to put aside", "-" + lei(m.saveLeft)) }; if (m.billsLeft > 0) KV("Bills still to come", "-" + lei(m.billsLeft), m.dueNow.filter { !it.income }.take(4).joinToString(", ") { it.name }, icon = Icons.Rounded.Autorenew)
-            KV("Free until the month ends", lei(max(0.0, m.pool)), level = if (m.pool > 0) 5 else 1); KV("Days left, with today", "${m.daysLeft + 1}"); KV("A day", lei(m.safeToSpend), level = if (m.safeToSpend > 0) 5 else 1, icon = Icons.Rounded.VerifiedUser) }
+            KV("Free until the month ends", lei(max(0.0, m.pool)), level = if (m.pool > 0) 5 else 1); KV("Days left, with today", "${m.daysLeft + 1}"); KV("A day", lei(m.safeToSpend), level = if (m.safeToSpend > 0) 5 else 1, icon = Icons.Rounded.VerifiedUser); (8 - Fmt.wd(ctx.today)).coerceAtMost(m.daysLeft + 1).let { if (it > 1) KV("Until Sunday", lei(m.safeToSpend * it), icon = Icons.Rounded.DateRange) } }
         BigButton("Can I afford something?", F.c, F.on, icon = Icons.Rounded.QuestionAnswer) { close(); ctx.quick("Afford") } } }
 
 /** The next payments and where the balance is heading. */
@@ -117,6 +117,19 @@ fun healthLevel(h: String) = when (h) { "Over" -> 1; "Ahead of pace" -> 2; "Watc
         Txt("What for?", T.h3); Choice(ctx.data.categories, cat, F.c, F.on) { cat = if (cat == it) "" else it }
         if (a.points.isNotEmpty()) Panel(color = pal.sunk, pad = 14.dp) { a.points.forEach { KV(it.label, it.value, level = it.level) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BigButton("Wish list", pal.sunk, pal.ink, Modifier.weight(1f), Icons.Rounded.StarOutline) { wish = true }; BigButton("I bought it", F.c, F.on, Modifier.weight(1f), Icons.Rounded.ShoppingBag) { buy = true } } } }
+
+// ---------- spare change ----------
+@Composable fun SpareCard(ctx: Ctx) { val r = ctx.data.nums["round"]?.takeIf { it > 0 }; val v = ctx.data.change(ctx.today); var pick by remember { mutableStateOf(false) }; val pots = ctx.data.pots
+    fun set(x: Double) = ctx.store.edit { a -> a.copy(nums = a.nums + mapOf("round" to x, "round_from" to (if (r == null) ctx.today.toDouble() else a.nums["round_from"] ?: ctx.today.toDouble()))) }
+    Panel { Toggle("Spare change", r != null, F.c, if (r == null) "Round every card purchase up and save the difference" else "Each card purchase is rounded up to the next ${Fmt.n0(r)} lei", Icons.Rounded.Savings) { on -> set(if (on) 5.0 else 0.0) }
+        if (r != null) { Spacer(Modifier.height(10.dp)); Choice(listOf(1.0, 5.0, 10.0), r, F.c, F.on, { "To ${Fmt.n0(it)} lei" }) { set(it) }; Spacer(Modifier.height(12.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("${"%.2f".format(java.util.Locale.US, v ?: 0.0)} lei", T.h1); Txt("collected so far", T.small, pal.dim) }; Pill("Put it aside", (v ?: 0.0) >= 1, F.c, F.on, Icons.Rounded.Savings) { if ((v ?: 0.0) < 1) ctx.say("It adds up with every purchase") else if (pots.isEmpty()) ctx.say("Make a savings pot first") else if (pots.size == 1) { ctx.undoable("Saved in ${pots[0].name}") { ctx.store.all { it.collect(ctx.today, pots[0].name) } }; ctx.store.mark("spare") } else pick = true } }
+            Txt("Move the same sum in your bank app. This one only keeps count.", T.small, pal.dim, Modifier.padding(top = 8.dp)) } }
+    if (pick) Sheet("Which pot?", { pick = false }, Icons.Rounded.Savings) { pots.forEach { x -> BigButton(x.name, pal.sunk, pal.ink, icon = Icons.Rounded.Savings) { pick = false; ctx.undoable("Saved in ${x.name}") { ctx.store.all { it.collect(ctx.today, x.name) } }; ctx.store.mark("spare") } } } }
+
+/** Where the money went, by shop. */
+@Composable fun ShopsBlock(ctx: Ctx) { val l = remember(ctx.snap) { ctx.snap.money.shops() }; if (l.size < 3) return; var all by remember { mutableStateOf(false) }; val top = l.maxOf { it.total }
+    Panel { Txt("Where it goes", T.h2); Txt("The last 30 days, by shop or note", T.small, pal.dim); l.take(if (all) 20 else 5).forEach { s -> val x = if (s.before > 0) s.total / s.before - 1 else NA; Column(Modifier.padding(top = 12.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(iconFor(s.cat) ?: Icons.Rounded.ShoppingBag, null, Modifier.size(20.dp), tint = F.mark); Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Txt(s.name, T.h3, max = 1, raw = true); Txt(if (s.count == 1) "Once, on ${Fmt.dm(s.last)}" else "${s.count} times, ${lei(s.total / s.count)} on average", T.small, pal.dim) }; Column(horizontalAlignment = Alignment.End) { Txt(lei(s.total), T.h3); if (x.ok && abs(x) > .05) Txt((if (x > 0) "+" else "-") + Fmt.pct(abs(x)), T.small, tone(if (x > 0) 2 else 5).text) } }; Spacer(Modifier.height(5.dp)); Bar(s.total / top, F.c, h = 6.dp) } }
+        if (l.size > 5) TextButton({ all = !all }) { Txt(if (all) "Show less" else "Show all", T.h3, F.mark) } } }
 
 // ---------- wish list ----------
 /** The more it costs, the longer it waits. */
