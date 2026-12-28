@@ -66,6 +66,21 @@ A simple way to start:
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
 
+### Plan your money
+
+<img src="docs/money.png" alt="Safe to spend today, the plan for the month, subscriptions and bills, and the answer to Can I afford it">
+
+| | |
+|---|---|
+| **On the 1st of the month** | Type your balances, look at your bills and plan the month. You see how much money went missing. Can be turned off |
+| **Subscriptions and bills** | Log themselves on their day, with a warning before a free trial ends, price rises and the cost per use |
+| **Budgets** | Every leu gets a job. Leftovers can carry over, and money can move between budgets |
+| **Looking ahead** | Safe to spend today, "Can I afford it?" and your expected balance for the next five weeks |
+| **Your bank** | Import a CSV statement, or let the app notice purchases from your bank's notifications. You confirm each one |
+| **Also** | Savings pots, round-ups, a wish list with a waiting time, split bills and who owes whom |
+
+The app doesn't connect to your bank account and can't move money. Bank notifications and statements were tested with made-up examples, not yet with real ones. How this compares with five bank apps: [docs/money-compared.md](docs/money-compared.md).
+
 ### Four editions, one set of data
 
 <img src="docs/editions.png" alt="The Pico, Lite, Core and Ace editions">
@@ -83,7 +98,6 @@ You can switch at any time. Nothing is deleted.
 
 <img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
 
-- **Money**: a balance check-in on the 1st of each month, subscriptions and bills that log themselves, a plan for every leu, "Can I afford it?", the balance over the next five weeks, a wish list with a waiting time, split bills, round-ups, import of bank statements (CSV), and purchases noticed from your bank's notifications if you allow it.
 - **555 achievements** in five rarities, many of them secret.
 - **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth.
 - **Recaps** of every week, month and year, which you can share as pictures.
@@ -143,6 +157,7 @@ flowchart LR
         L["Log page and widgets"]
         H["Health Connect"]
         U["Android screen time"]
+        N["Bank statements and notifications"]
     end
     subgraph Storage["data/"]
         S[("SQLite on the phone")]
@@ -158,6 +173,7 @@ flowchart LR
     L --> S
     H --> S
     U --> S
+    N --> S
     S <--> B
     S --> E
     E --> I
@@ -169,18 +185,17 @@ flowchart LR
     E --> UI
 ```
 
-- **The engine has no Android code.** It takes the logged data and a date, and returns everything the screens show. That makes it testable on any computer, and the iPhone version is generated from it.
+- **The engine has no Android code.** It takes the logged data and a date, and returns everything the screens show. That makes it testable on any computer.
 - **One immutable snapshot.** After each edit the engine calculates a new `Snap`, and every screen reads from it, so two pages can't disagree.
 - **Simple storage.** Three SQLite tables (`days`, `tx`, `docs`) hold JSON, so new fields rarely need a database change.
 - **Few dependencies.** Jetpack Compose, Material 3, Activity and Health Connect. No analytics, network or chart libraries: the charts are drawn in Compose.
 
 | Path | Contents |
 |---|---|
-| [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` (correlations) and `Forecast.kt` |
-| [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time and Bluetooth |
+| [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
+| [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
 | [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 159 unit tests |
-| [`ios/`](ios) | The iPhone version |
 | [`desktop/`](desktop) | First files of a Windows version |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
@@ -190,6 +205,7 @@ flowchart LR
 ## Privacy
 
 - **The Android app contacts one thing only: a computer you connect yourself.** Since 1.13 it can share its data with Life Tracker Studio on your PC, encrypted, over the home Wi-Fi. Android asks for the internet permission even for that. Without a connected computer the app contacts nothing. The code is in [`data/Computer.kt`](app/src/main/java/com/lifetracker/app/data/Computer.kt) and [`sync/`](app/src/main/java/com/lifetracker/app/sync).
+- **Reading notifications is off** until you turn it on and allow it in Android's settings. Android then lets the app see every notification. It looks only for payments, keeps the sum, the shop and the app's name on the phone, and adds nothing to your log until you say yes. The code is in [`data/Catch.kt`](app/src/main/java/com/lifetracker/app/data/Catch.kt).
 - **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose.
 - **Data leaves the app only when you do it:** by sharing or exporting, saving a backup elsewhere, or accepting a Versus battle.
 - **Versus never sends** notes, purchases, weight, partner time or the addiction counter.
@@ -208,14 +224,13 @@ gradle :app:assembleDebug       # build the app
 
 Set `ANDROID_HOME` to your Android SDK folder first. The app appears in `app/build/outputs/apk/debug/`. A version you build has a different signature, so it can't install over the one from Releases.
 
-The tests cover scoring rules, a full simulated year, the pace of achievements, the Versus exchange, recaps, both languages and backups.
+The tests cover scoring rules, budgets and bank statements, a full simulated year, the pace of achievements, the Versus exchange, recaps, both languages and backups.
 
 ## Project status
 
 | Platform | Version | Status |
 |---|---|---|
 | **Android** | 1.14.1 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
-| **iPhone** | 1.0 | Source only, with fewer features. Needs a Mac to build and hasn't been tested on an iPhone. [Instructions](ios/README.md) |
 | **Windows** | | Just started, nothing to install yet |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.

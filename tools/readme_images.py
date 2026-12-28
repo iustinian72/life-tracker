@@ -36,7 +36,7 @@ def hero():
             d.line(q, fill=c, width=wd * s, joint="curve")
         for x, y in [(xs[j], y0 + order[j].index(k) * gap) for j in (1, 2, 3, 4)]: d.ellipse([(x - 4) * s, (y - 4) * s, (x + 4) * s, (y + 4) * s], fill="white")
     im = im.resize((W, H), Image.LANCZOS).convert("RGBA"); d = ImageDraw.Draw(im)
-    ic = Image.open(f"{OUT}/../ios/App/LifeTracker/Assets.xcassets/PulseSpectrum.appiconset/icon.png").convert("RGBA").resize((104, 104), Image.LANCZOS); m = Image.new("L", (416, 416), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 415, 415), 96, fill=255); ic.putalpha(m.resize((104, 104), Image.LANCZOS)); im.alpha_composite(ic, (80, 88))
+    ic = Image.open(f"{OUT}/../tools/icon.png").convert("RGBA").resize((104, 104), Image.LANCZOS); m = Image.new("L", (416, 416), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 415, 415), 96, fill=255); ic.putalpha(m.resize((104, 104), Image.LANCZOS)); im.alpha_composite(ic, (80, 88))
     d.text((80, 216), "Life Tracker", font=font(96), fill="white"); d.text((82, 330), "See what your good days\nhave in common.", font=font(38, b"SemiBold"), fill="#A9BDB8", spacing=10)
     for n, x, y, w in (("d_tr2", 1230, 92, 300), ("h_ace", 730, 92, 300), ("d_home", 960, 40, 340)):
         p = phone(n, w); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x, y + 14, x + w, y + p.height + 14), 40, fill=(0, 0, 0, 150)); im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20))); im.alpha_composite(p, (x, y)) 
@@ -46,3 +46,4 @@ row("daily.png", ["d_lines", "d_log2", "d_tr", "h_jour"], ["Seven categories", "
 row("editions.png", ["e_pico", "e_lite", "d_home", "h_ace"], ["Pico", "Lite", "Core", "Ace"])
 row("themes.png", ["t_dark", "t_purple", "t_hall", "t_xmas", "t_fall", "t_spring"], w=230, gap=20)
 row("play.png", ["g_streak", "h_w1", "g_v3", "i_w1"], ["Streaks", "Achievements", "Versus", "Wrapped"])
+row("money.png", ["m_over", "m_bud", "m_subs", "m_aff"], ["Safe to spend", "Plan the month", "Subscriptions", "Can I afford it?"])

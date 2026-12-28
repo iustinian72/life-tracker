@@ -5,3 +5,5 @@ local.properties
 keystore/
 *.apk
 .kotlin/
+# the iPhone version is kept on the PC only
+/ios/

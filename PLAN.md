@@ -199,6 +199,8 @@ The 12 "version 2" ideas in section 14.2 of the document (CUSUM shift detector, 
 
 ## 17. iPhone 1.0 (`ios/`)
 
+Not part of this repository since 28 December 2026.
+
 - Kotlin Multiplatform and Compose Multiplatform. `port.py` copies the engine and 31 screens and swaps the few Java and Android names; `os/Shims.kt` has stand-ins with the same names. Apple's side is in `iosMain` (files, notifications, Face ID, Apple Health, CoreBluetooth, sharing).
 - Compiles for iPhone on Windows. `:shared:desktopTest` opens the real screens on a computer and taps through them. Linking and signing need a Mac with Xcode.
 - One JSON file holds the data, the same format as an Android backup, so a backup moves between both.
