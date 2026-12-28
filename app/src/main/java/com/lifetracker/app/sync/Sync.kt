@@ -57,10 +57,14 @@ fun whole(m: Map<String, String>, like: AppData = AppData()): AppData {
     return a.copy(txs = a.txs.as_(like.txs) { it.id }.sortedBy { it.date }, events = a.events.as_(like.events) { it.id }, pots = a.pots.as_(like.pots) { it.id }, subs = a.subs.as_(like.subs) { it.id }, rivals = a.rivals.as_(like.rivals) { it.id }, days = a.days.mapValues { (d, x) -> like.days[d]?.takeIf { it == x } ?: x })
 }
 
+/** Changes some pieces and leaves the rest untouched. Only the days that are named get rebuilt. */
+fun patch(a: AppData, c: Map<String, String?>): AppData { if (c.isEmpty()) return a; val ds = c.keys.filter { it.startsWith("day/") }.mapTo(HashSet()) { it.split("/", limit = 3)[1].toInt() }; val m = HashMap<String, String>(); ds.forEach { d -> a.days[d]?.let { pieces(d, it) { k, v -> m[k] = v } } }; val other = c.keys.any { !it.startsWith("day/") }; if (other) { a.txs.forEach { m["tx/${it.id}"] = canon(it.json()) }; rest(a) { k, v -> m[k] = v } }
+    c.forEach { (k, v) -> if (v == null) m.remove(k) else m[k] = v }; val w = whole(m, a); val days = if (ds.isEmpty()) a.days else (a.days - ds) + w.days; return if (other) w.copy(days = days) else a.copy(days = days) }
+
 /** One device's side: its data and what it remembers about every piece. Data and stamps are saved by whoever owns this. */
 class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long, val me: String) {
-    /** After an edit here. Returns the stamps to save. */
-    fun edited(new: AppData, now: Long): Map<String, Stamp> { val c = changes(data, new); data = new; if (c.isEmpty()) return emptyMap(); val out = c.keys.associateWith { Stamp(now, me, ++seq) }; stamps.putAll(out); return out }
+    /** After an edit here, which turned [old] into [new]. Something may have arrived from the other device since [old]; that stays. Returns the stamps to save. */
+    fun edited(new: AppData, now: Long, old: AppData = data): Map<String, Stamp> { val c = changes(old, new); data = if (old === data) new else patch(data, c); if (c.isEmpty()) return emptyMap(); val out = c.keys.associateWith { Stamp(now, me, ++seq) }; stamps.putAll(out); return out }
     /** What the other side hasn't seen: changes made here after [acked]. Everything, old pieces too, when it is the first time. */
     fun news(acked: Long, first: Boolean): JSONArray { val f = flat(data); val out = JSONArray(); if (first) f.forEach { (k, v) -> out.put(JSONArray().put(k).put(v).put(stamps[k]?.at ?: 0L)) }; stamps.forEach { (k, s) -> if (if (first) k !in f else s.seq > acked && s.dev == me) out.put(JSONArray().put(k).put(f[k] ?: JSONObject.NULL).put(s.at)) }; return out }
 
