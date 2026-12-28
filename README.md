@@ -131,15 +131,15 @@ People who start in Lite or Pico get a simpler rule: whatever they log counts, e
 |---|---|
 | Remove the weekly rhythm | Subtract the average for that weekday, so "Saturdays are different" isn't mistaken for a pattern |
 | Measure the link | Pearson correlation, for the same day and for the next day |
-| Count independent days | Neighbouring days resemble each other, so $T$ days are worth $T_{\text{eff}} = T\,\frac{1-ab}{1+ab}$, where $a$ and $b$ are the day-to-day correlations of the two values |
-| Filter out chance | $z = \sqrt{T_{\text{eff}}-9}\;\operatorname{artanh}(r)$ gives a p-value, and the Benjamini-Hochberg rule at 5% decides, given how many links were checked |
+| Count independent days | Neighbouring days resemble each other, so $T$ days are worth $T_e = T \cdot \frac{1-ab}{1+ab}$, where $a$ and $b$ are the day-to-day correlations of the two values |
+| Filter out chance | $z = \sqrt{T_e - 9} \cdot \mathrm{artanh}(r)$ gives a p-value, and the Benjamini-Hochberg rule at 5% decides, given how many links were checked |
 | Call it a "personal law" | It passes the filter, from at least 30 days, and \|r\| ≥ 0.30 |
 | Show the uncertainty (Ace) | 95% confidence interval by Fisher transformation, and a two-sided p-value |
 
 Most people see no personal law in the first two months. That's on purpose: the app stays quiet instead of guessing.
 
 - **Habit groups** (Core and Ace) are habits joined by positive links that pass the same filter, from 60 days.
-- **Behind the ups and downs** splits the Life Score $L$ into one part per category and one for the weakest category. The share of a part $A$ is $\operatorname{Cov}(A, L) / \operatorname{Var}(L)$, and the shares add up to 100%.
+- **Behind the ups and downs** splits the Life Score $L$ into one part per category and one for the weakest category. The share of a part $A$ is $\mathrm{Cov}(A, L) / \mathrm{Var}(L)$, and the shares add up to 100%.
 
 In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false pair. The method follows a proposal by Andrei Pana.
 

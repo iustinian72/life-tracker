@@ -7,3 +7,4 @@ keystore/
 .kotlin/
 # the iPhone version is kept on the PC only
 /ios/
+/LifeTracker-iPhone-*.zip
