@@ -1,6 +1,6 @@
 # Privacy policy of Life Tracker
 
-Last changed: 28 December 2026, for version 1.16.
+Last changed: 28 December 2026, for version 1.16.1.
 
 Life Tracker is a free personal project. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
 
@@ -10,6 +10,7 @@ Everything you type (sleep, food, mood, money, notes, habits, your own trackers 
 
 - **Backups** are files that you save where you choose. Without a password they are plain text, so anyone who has the file can read it. With a password they are encrypted (AES-256-GCM, key from PBKDF2). A forgotten password can't be recovered.
 - **Automatic copies** stay inside the app's private storage.
+- **Errors** are written to a small file in the same place: the time, the version and where in the code it happened. Nothing sends it.
 
 ## What leaves the phone
 
@@ -17,6 +18,7 @@ Nothing, unless you do it yourself:
 
 - **Sharing or exporting** a picture, a file or a backup.
 - **A computer you connect.** If you pair Life Tracker Studio on your own PC, both keep the same data over your home network, encrypted. This is what the internet permission is for.
+- **Help and versions.** *Look for a new version*, *Report a problem* and *Life Tracker on Windows* open a GitHub page in your browser. The report is shown to you first and only goes there if you paste it. The page is public.
 - **Versus.** When you and a friend both accept a battle, the phones swap averages, records and streaks over Bluetooth, encrypted, with a new code each time. Notes, purchases, weight, partner time, the addiction counter and your own trackers are never part of it.
 
 ## Permissions, all optional

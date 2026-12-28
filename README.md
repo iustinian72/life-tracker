@@ -14,7 +14,11 @@ Life Tracker is an Android app for logging your days: sleep, food, study, mood, 
 **It is 100% free:** no ads, no subscription and no account. It's a personal project by a student, made with [Claude](https://claude.com/claude-code).
 
 > [!IMPORTANT]
-> **Logging opens on 1 January 2027.** Until then you can set goals, choose a theme and explore the app with sample data.
+> **Days count from 1 January 2027.** If you install it earlier, you can set goals, choose a theme and explore the app with sample data.
+
+**On Windows too:** [Life Tracker Studio](https://github.com/iustinian72/life-tracker-studio) shows the same days on a big screen and keeps in step with your phone over your own Wi-Fi.
+
+<a href="https://github.com/iustinian72/life-tracker-studio"><img src="https://raw.githubusercontent.com/iustinian72/life-tracker-studio/main/docs/today.png" alt="Life Tracker Studio on Windows: a year as a wheel of days and today's conclusion as a dot chart" width="720"></a>
 
 ## Contents
 
@@ -50,7 +54,11 @@ A simple way to start:
 2. If Android asks, allow your browser to install apps.
 3. Open the app and turn on automatic backup in Settings. Your data exists only on your phone, so nobody else can restore it.
 
-**To update,** install the new version over the old one. Don't uninstall first, because that deletes your data.
+Android may warn you, because the app doesn't come from Google Play. Each release lists the SHA-256 of its file, so you can check that it's the one from here.
+
+**To update,** install the new version over the old one. Don't uninstall first, because that deletes your data. *Settings, Help and versions* has a button that opens the page with new versions. The app doesn't look by itself, because it never goes online.
+
+**Something doesn't work?** *Settings, Help and versions, Report a problem* shows a text without anything you logged. Paste it into a [new issue](https://github.com/iustinian72/life-tracker/issues/new/choose).
 
 ## Features
 
@@ -239,6 +247,7 @@ flowchart LR
 - **Versus never sends** notes, purchases, weight, partner time, the addiction counter or your own trackers.
 - **Backups can have a password.** Without one they are plain text.
 - **App lock** with fingerprint or PIN is available.
+- **Errors** are noted in one small file on the phone. Nothing sends it; you can read it and decide.
 
 The whole policy, with every permission: [PRIVACY.md](PRIVACY.md).
 
@@ -261,8 +270,8 @@ GitHub runs the same two commands after every push. The tests cover scoring rule
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.16.1 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
-| **Windows** | [Life Tracker Studio 3.3](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.16 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
+| **Android** | 1.16.1 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
+| **Windows** | [Life Tracker Studio 3.4](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.16 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
 
