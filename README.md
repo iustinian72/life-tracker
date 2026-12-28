@@ -1,72 +1,230 @@
-<img src="ios/App/LifeTracker/Assets.xcassets/PulseSpectrum.appiconset/icon.png" width="96" alt="Life Tracker icon">
+<p align="center"><img src="docs/hero.png" alt="Life Tracker: See what your good days have in common"></p>
 
-# Life Tracker
-
-A private Android app for logging your days: sleep, food, study, mood, screen time, habits and money. It scores each day from 0 to 100 and shows what your good days have in common.
-
-**[Download the latest version](https://github.com/iustinian72/life-tracker/releases/latest)** for Android 8.0 or newer, in English and Romanian.
-
-> **Logging opens on 1 January 2027.** Until then you can set your goals, pick a theme and look around with sample data.
-
-<p>
-<img src="docs/home.png" width="19%" alt="Home with the score map">
-<img src="docs/log.png" width="19%" alt="Logging a workout">
-<img src="docs/compare.png" width="19%" alt="Two months compared">
-<img src="docs/achievements.png" width="19%" alt="Achievements">
-<img src="docs/pico.png" width="19%" alt="The Pico edition">
+<p align="center">
+<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="https://img.shields.io/github/v/release/iustinian72/life-tracker?label=download&color=0B8A4D" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
+<img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
+<img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
+<img src="https://img.shields.io/badge/tests-140-D46E00" alt="140 tests">
+<img src="https://img.shields.io/badge/internet%20permission-none-CC1F42" alt="No internet permission">
 </p>
 
-The screenshots show made-up sample data.
+Life Tracker is an Android app for logging your days: sleep, food, study, mood, screen time, habits and money. It turns each day into a score from 0 to 100, then looks for patterns in your own data. Everything is calculated on your phone.
 
-## Install it
+**It is 100% free:** no ads, no subscription and no account. It's a personal project by a student, made with [Claude](https://claude.com/claude-code).
 
-1. On your phone, open the [latest release](https://github.com/iustinian72/life-tracker/releases/latest) and tap the `.apk` file.
+> [!IMPORTANT]
+> **Logging opens on 1 January 2027.** Until then you can set goals, choose a theme and explore the app with sample data.
+
+## Contents
+
+- [Try it on yourself](#try-it-on-yourself)
+- [Install](#install)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Privacy](#privacy)
+- [Build and test](#build-and-test)
+- [Project status](#project-status)
+- [About](#about)
+
+## Try it on yourself
+
+Anyone is welcome to use this app to understand themselves a little better. You don't need to be sporty, organised or good with numbers.
+
+A simple way to start:
+
+1. **Pick two or three categories** you're curious about and turn off the rest.
+2. **Log for 30 days.** It takes a minute or two each evening. Blank fields are fine.
+3. **Open Insights > Connections.** After 30 days the app can start to show which habits go with your better days.
+4. **Change one thing** and see what happens to the numbers.
+
+**Why it may help.** Across 138 experiments, people who were prompted to monitor their progress were more likely to reach their goals ([Harkin et al., 2016](https://doi.org/10.1037/bul0000025)). In a study of new habits, missing a single day made no real difference ([Lally et al., 2010](https://doi.org/10.1002/ejsp.674)). The app includes 36 studies in plain words, with their sources.
+
+> [!NOTE]
+> Life Tracker is for self-reflection. It isn't a medical or psychological tool, it can't diagnose anything, and it hasn't been tested in a study itself. If tracking makes you feel worse, hide that category or take a break. If you're struggling, please talk to someone you trust or a professional.
+
+## Install
+
+1. On your Android phone, open the [latest release](https://github.com/iustinian72/life-tracker/releases/latest) and tap the `.apk` file.
 2. If Android asks, allow your browser to install apps.
-3. Open the app and turn on automatic backup in Settings. Your data is only on your phone, so nobody else can restore it for you.
+3. Open the app and turn on automatic backup in Settings. Your data exists only on your phone, so nobody else can restore it.
 
-**Updating:** install the new version over the old one. Don't uninstall first, because that deletes your data.
+**To update,** install the new version over the old one. Don't uninstall first, because that deletes your data.
 
-## What it does
+## Features
 
-- **Four editions, same data:** Pico (one page), Lite (large text, no sliders), Core (the standard app) and Ace (every number). Switch whenever you like.
-- **Seven categories:** health, nutrition, productivity, mood, screen time, habits and finances. Turn off the ones you don't need.
-- **Insights:** trends, forecasts, alerts, and which habits go with your better days.
-- **Journal:** notes with tags and search, and letters to yourself that open on a day you choose.
-- **Over 100 sports,** each with its own history.
-- **524 achievements,** some of them secret.
-- **Versus:** compare stats with a friend in the same room, over Bluetooth, using a 6-digit code.
-- **Recaps:** weekly, monthly and yearly, which you can share as pictures.
-- **Look:** 7 one-colour themes and 12 seasonal ones in light and dark, 28 app icons and 15 kinds of widget.
+### Log, look back and write
 
-It can also read steps, sleep and food from Health Connect, and screen time from Android, if you allow it.
+<img src="docs/daily.png" alt="The seven categories, logging a workout, the last seven days as a table, and the journal">
+
+| | |
+|---|---|
+| **Categories** | Health, nutrition, productivity, mood, screen time, habits and finances. Each can be turned off |
+| **Logging** | Sliders, number boxes, saved meals, a timer, and over 100 sports |
+| **Insights** | Trends, correlations, forecasts, alerts, and any two weeks, months or years side by side |
+| **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
+| **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
+
+### Four editions, one set of data
+
+<img src="docs/editions.png" alt="The Pico, Lite, Core and Ace editions">
+
+| Edition | For | What you see |
+|---|---|---|
+| **Pico** | The bare minimum | One page with a few numbers |
+| **Lite** | Calm and simple | Large text, number boxes, no animations |
+| **Core** | Most people | The standard app |
+| **Ace** | Curious people | Every number, with confidence intervals and p-values |
+
+You can switch at any time. Nothing is deleted.
+
+### Reasons to come back
+
+<img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
+
+- **524 achievements** in five rarities, many of them secret.
+- **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth.
+- **Recaps** of every week, month and year, which you can share as pictures.
+- **15 home screen widgets** and 28 app icons.
+
+### Themes
+
+<img src="docs/themes.png" alt="Classic dark, Purple, Halloween, Christmas, Fall and Spring themes">
+
+Classic, 7 one-colour and 12 seasonal themes, all in light and dark. The app is in English and Romanian.
+
+## How it works
+
+These are the default settings. Goals, weights and most limits can be changed in the app.
+
+### From a day to a score
+
+1. **Each value is scored from 0 to 100** against the goal you had on that day. Steps, for example, score `min(100, 100 × steps / goal)`. Calories and macros score 100 within 5% of the target and fall to 0 at 50% off.
+2. **Each category is a weighted average** of its values. At least half of the category's weight has to be logged, otherwise it stays blank instead of guessing.
+3. **The Life Score** combines the categories and gives the weakest one extra influence, so one strong area can't hide a neglected one:
+
+$$\text{Life Score} = 0.8 \cdot \frac{\sum_c w_c\, s_c}{\sum_c w_c} + 0.2 \cdot \min_c s_c$$
+
+Here $s_c$ is the score of a category and $w_c$ its weight. A blank value is skipped, and a 0 counts as a real zero. A new goal applies from its own date, so earlier days keep the goal they had.
+
+People who start in Lite or Pico get a simpler rule: whatever they log counts, even if it's less than half.
+
+### Finding patterns
+
+| Step | Method |
+|---|---|
+| Remove the weekly rhythm | Subtract the average for that weekday, so "Saturdays are different" isn't mistaken for a pattern |
+| Measure the link | Pearson correlation, for the same day and for the next day |
+| Decide if it's worth showing as a "personal law" | At least 30 days of data and \|r\| ≥ 0.30. Provisional until day 44 |
+| Show the uncertainty (Ace) | 95% confidence interval by Fisher transformation, and a two-sided p-value |
+
+**Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". It checks many pairs, so some links will appear by chance. Neighbouring days also resemble each other, which makes p-values look a little better than they are.
+
+### Forecasting tomorrow
+
+Four models compete on your last 60 days, and the one with the smallest error (RMSE) makes the forecast:
+
+| Model | Idea |
+|---|---|
+| Weekday baseline | The average of recent days with the same weekday |
+| Trend line | Least squares over the last 28 days |
+| Smoothing | Holt's method with a damped trend |
+| Regression | Yesterday's value plus sleep or screen time |
+
+Forecasts are shown with an 80% range and a confidence level.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph In[What goes in]
+        L[Log page and widgets]
+        H[Health Connect]
+        U[Android screen time]
+    end
+    subgraph Data[data/]
+        S[(SQLite on the phone)]
+        B[Backup file, JSON]
+    end
+    subgraph Engine[engine/ pure Kotlin]
+        E[Scores and streaks]
+        I[Correlations]
+        F[Forecasts]
+        A[Alerts and achievements]
+    end
+    UI[ui/ Jetpack Compose]
+    L --> S
+    H --> S
+    U --> S
+    S <--> B
+    S --> E
+    E --> I
+    E --> F
+    E --> A
+    I --> UI
+    F --> UI
+    A --> UI
+    E --> UI
+```
+
+- **The engine has no Android code.** It takes the logged data and a date, and returns everything the screens show. That makes it testable on any computer, and the iPhone version is generated from it.
+- **One immutable snapshot.** After each edit the engine calculates a new `Snap`, and every screen reads from it, so two pages can't disagree.
+- **Simple storage.** Three SQLite tables (`days`, `tx`, `docs`) hold JSON, so new fields rarely need a database change.
+- **Few dependencies.** Jetpack Compose, Material 3, Activity and Health Connect. No analytics, network or chart libraries: the charts are drawn in Compose.
+
+| Path | Contents |
+|---|---|
+| [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` (correlations) and `Forecast.kt` |
+| [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time and Bluetooth |
+| [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 140 unit tests |
+| [`ios/`](ios) | The iPhone version |
+| [`desktop/`](desktop) | First files of a Windows version |
+| [`tools/`](tools) | Scripts that draw the app icons and these pictures |
+| [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
+
+**Built with:** Kotlin 2.2.21, Compose BOM 2025.10.01, Health Connect 1.1.0, Gradle 8.14.3. Minimum SDK 26, target SDK 36.
 
 ## Privacy
 
-There is no account, no ads and no tracking. The Android app doesn't have permission to use the internet. Data leaves your phone only when you share or export it, save a backup somewhere else, or accept a Versus battle.
+- **The Android app has no internet permission,** so it can't upload anything by itself. You can check this in the [manifest](app/src/main/AndroidManifest.xml).
+- **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose.
+- **Data leaves the app only when you do it:** by sharing or exporting, saving a backup elsewhere, or accepting a Versus battle.
+- **Versus never sends** notes, purchases, weight, partner time or the addiction counter.
+- **App lock** with fingerprint or PIN is available.
 
-## Other versions
-
-- **iPhone:** version 1.0 is in [`ios/`](ios/README.md). It has fewer features than the Android app, and you need a Mac to build it. It hasn't been tested on an iPhone yet.
-- **Windows:** just started in `desktop/`. There is nothing to install yet.
-
-## Build it yourself
+## Build and test
 
 You need JDK 21, the Android SDK (platform 36) and Gradle 8.14.3.
 
+```sh
+git clone https://github.com/iustinian72/life-tracker.git
+cd life-tracker
+gradle :app:testDebugUnitTest   # run the tests
+gradle :app:assembleDebug       # build the app
 ```
-gradle :app:testDebugUnitTest :app:assembleDebug
-```
 
-The app appears in `app/build/outputs/apk/debug/`. A version you build has a different signature, so it can't install over the one from Releases.
+Set `ANDROID_HOME` to your Android SDK folder first. The app appears in `app/build/outputs/apk/debug/`. A version you build has a different signature, so it can't install over the one from Releases.
 
-| Folder | What's in it |
-|---|---|
-| `app/` | The Android app. `engine/` holds all the calculations, `ui/` the screens |
-| `ios/` | The iPhone app, made from the same code |
-| `desktop/` | The Windows app, in progress |
-| `tools/` | Draws the app icons |
-| `PLAN.md` | Design notes and what changed in each version |
+The tests cover scoring rules, a full simulated year, the pace of achievements, the Versus exchange, recaps, both languages and backups.
 
-## Copyright
+## Project status
 
-© 2026 Iustinian Stefanescu. All rights reserved. You're welcome to read the code and use the app. Please ask before copying or redistributing either.
+| Platform | Version | Status |
+|---|---|---|
+| **Android** | 1.12.4 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **iPhone** | 1.0 | Source only, with fewer features. Needs a Mac to build and hasn't been tested on an iPhone. [Instructions](ios/README.md) |
+| **Windows** | | Just started, nothing to install yet |
+
+Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
+
+## About
+
+I'm a student, and this is a personal project. It began as a spreadsheet that outgrew itself. I decide what the app should be, and [Claude](https://claude.com/claude-code), an AI assistant by Anthropic, writes the code with me. This isn't an Anthropic product.
+
+If the idea speaks to you, use the app, read how it works, or build a tracker of your own.
+
+© 2026 Iustinian Stefanescu. All rights reserved. The app is free to download and use. Please ask before republishing the app or reusing its code.
+
+<sub>All screenshots show made-up data. Ana and Mia aren't real people.</sub>
