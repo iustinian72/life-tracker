@@ -29,17 +29,19 @@ data class DayLog(
     val pc: Int? = null, val phone: Int? = null, val counter: Int? = null, val note: String = "",
     val habits: Set<Int> = emptySet(),
     /** What the phone filled in by itself: "steps", "sleep", "food", "water", "phone". It counts in the numbers but not as a day you logged. */ val auto: Set<String> = emptySet(),
+    /** Your own trackers: id to value. */ val own: Map<String, Double> = emptyMap(),
+    /** The one thing for this day, and whether it got done. Neither makes it a logged day. */ val plan: String = "", val planDone: Boolean? = null,
 ) {
     /** Ticks only count when on, matching the workbook. */
     /** Every workout of the day; more than one is joined with " + ". */ val workouts: List<String> get() = workoutType.split(" + ").filter { it.isNotBlank() }
     /** Adds a workout to the day, or takes it off. */ fun flip(t: String): DayLog { val l = if (t in workouts) workouts - t else workouts + t; return copy(workoutType = l.joinToString(" + "), workout = workout || l.isNotEmpty()) }
     val hasDaily: Boolean get() = "sleep" !in auto && (bed != null || wake != null) || "steps" !in auto && steps != null || "food" !in auto && (kcal != null || carbs != null || fats != null || protein != null) || "water" !in auto && water != null || "phone" !in auto && phone != null || weight != null || workout || workoutType.isNotBlank() ||
         workoutMin != null || run || runMin != null || runKm != null || runSpeed != null || school != null || outside != null || focus != null || prod != null || mood != null ||
-        social != null || partner != null || pc != null || counter != null || note.isNotBlank()
+        social != null || partner != null || pc != null || counter != null || note.isNotBlank() || own.isNotEmpty()
     /** Nothing logged by hand. */
     val isEmpty get() = !hasDaily && habits.isEmpty()
     /** Nothing at all, not even from the phone. */
-    val blank get() = isEmpty && auto.isEmpty()
+    val blank get() = isEmpty && auto.isEmpty() && plan.isEmpty()
     /** After an edit: a value you changed yourself is yours, and the phone no longer overwrites it. */
     fun owned(old: DayLog): DayLog { var a = auto; if (steps != old.steps) a = a - "steps"; if (bed != old.bed || wake != old.wake) a = a - "sleep"
         if (kcal != old.kcal || carbs != old.carbs || fats != old.fats || protein != old.protein) a = a - "food"; if (water != old.water) a = a - "water"; if (phone != old.phone) a = a - "phone"; return if (a == auto) this else copy(auto = a) }
@@ -57,13 +59,15 @@ data class DayLog(
         if (partner != null) put("partner", partner)
         p("pc", pc); p("phone", phone); p("cnt", counter); p("note", note)
         if (habits.isNotEmpty()) put("hab", JSONArray(habits.sorted())); if (auto.isNotEmpty()) put("auto", JSONArray(auto.sorted()))
+        if (own.isNotEmpty()) put("own", JSONObject().apply { own.forEach { (k, v) -> put(k, v) } }); p("plan", plan); if (planDone != null) put("pd", planDone)
     }
     companion object {
         fun of(o: JSONObject) = DayLog(o.int("bed"), o.int("wake"), o.num("steps"), o.num("weight"), o.bool("wo") == true, o.str("wt"), o.int("wm"),
             o.bool("run") == true, o.num("rm"), o.num("rk"), o.num("rs"), o.num("kcal"), o.num("carb"), o.num("fat"), o.num("prot"), o.num("water"),
             o.int("ss"), o.int("os"), o.num("focus"), o.num("prod"), o.num("mood"), o.num("soc"), o.bool("partner"),
             o.int("pc"), o.int("phone"), o.int("cnt"), o.str("note"),
-            o.optJSONArray("hab")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet(), o.optJSONArray("auto")?.strs()?.toSet() ?: emptySet())
+            o.optJSONArray("hab")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet(), o.optJSONArray("auto")?.strs()?.toSet() ?: emptySet(),
+            o.optJSONObject("own")?.let { x -> x.keys().asSequence().associateWith { x.getDouble(it) } } ?: emptyMap(), o.str("plan"), o.bool("pd"))
     }
 }
 
@@ -83,9 +87,10 @@ data class Tx(
 }
 
 data class Event(val id: String = newId(), val type: String = "Vacation", val name: String = "", val experiment: Boolean = false,
-                 val start: Int, val end: Int? = null, val include: Boolean = false, val metric: String = "") {
-    fun json() = JSONObject().put("id", id).put("t", type).put("n", name).put("x", experiment).put("s", start).put("e", end ?: JSONObject.NULL).put("i", include).put("m", metric)
-    companion object { fun of(o: JSONObject) = Event(o.str("id"), o.str("t"), o.str("n"), o.bool("x") == true, o.getInt("s"), o.int("e"), o.bool("i") == true, o.str("m")) }
+                 val start: Int, val end: Int? = null, val include: Boolean = false, val metric: String = "",
+                 /** Whether it pauses streaks. Null: as usual for its type. */ val pause: Boolean? = null) {
+    fun json() = JSONObject().put("id", id).put("t", type).put("n", name).put("x", experiment).put("s", start).put("e", end ?: JSONObject.NULL).put("i", include).put("m", metric).apply { pause?.let { put("z", it) } }
+    companion object { fun of(o: JSONObject) = Event(o.str("id"), o.str("t"), o.str("n"), o.bool("x") == true, o.getInt("s"), o.int("e"), o.bool("i") == true, o.str("m"), o.bool("z")) }
 }
 
 data class Pot(val id: String = newId(), val name: String, val target: Double? = null, val by: Int? = null) {
@@ -246,6 +251,7 @@ data class AppData(
     /** Small things done in the app, counted. */ val marks: Map<String, Int> = emptyMap(),
     /** People you compared with, latest first. */ val rivals: List<Rival> = emptyList(),
     val wishes: List<Wish> = emptyList(), val owes: List<Owe> = emptyList(),
+    /** Things you track yourself. */ val trackers: List<Tracker> = emptyList(), /** Experiments with on and off days. */ val trials: List<Trial> = emptyList(),
 ) {
     /** What the app calls you. Empty when not given. */
     val name: String get() = prefs["name"] ?: ""
@@ -261,7 +267,9 @@ data class AppData(
     fun shows(m: M) = m.stat == null || shows(m.stat)
     /** The Life Score is part average, part lowest category. The two parts always make up the whole, so it never passes 100. */
     val lowShare: Double get() { val a = max(0.0, num("shareAvg")); val b = max(0.0, num("shareMin")); return if (a + b > 0) b / (a + b) else 0.0 }
-    val cats: List<Cat> get() = Cat.entries.filter { on(it) }
+    val cats: List<Cat> get() = order.filter { on(it) }
+    /** Every category, in the order you put them. */
+    val order: List<Cat> get() = prefs["order"]?.split(",")?.mapNotNull { n -> Cat.entries.firstOrNull { it.name == n } }?.distinct()?.let { it + (Cat.entries - it.toSet()) } ?: Cat.entries
 
     /** The goal in force on a day: the latest change on or before it, else the preset. */
     fun goal(k: String, d: Int): Double? {
@@ -300,6 +308,7 @@ data class AppData(
             "subs" to JSONObject().put("l", JSONArray(subs.map { it.json() })),
             "snaps" to JSONObject().put("l", JSONArray(snaps.map { it.json() })),
             "wishes" to JSONObject().put("l", JSONArray(wishes.map { it.json() })), "owes" to JSONObject().put("l", JSONArray(owes.map { it.json() })),
+            "trackers" to JSONObject().put("l", JSONArray(trackers.map { it.json() })), "trials" to JSONObject().put("l", JSONArray(trials.map { it.json() })),
             "nums" to JSONObject().apply { nums.forEach { (k, v) -> put(k, v) } },
             "lists" to JSONObject().put("wt", JSONArray(workoutTypes)).put("cat", JSONArray(categories)).put("src", JSONArray(sources)).put("ev", JSONArray(eventTypes)),
             "meta" to JSONObject().put("start", start).put("bal", balanceDate),
@@ -324,19 +333,13 @@ data class AppData(
                 meta?.int("bal") ?: d.balanceDate, docs["events"]?.str("mode")?.ifBlank { null } ?: "each",
                 lists?.optJSONArray("wt")?.strs() ?: d.workoutTypes, lists?.optJSONArray("cat")?.strs() ?: d.categories,
                 lists?.optJSONArray("src")?.strs() ?: d.sources, lists?.optJSONArray("ev")?.strs() ?: d.eventTypes,
-                docs["prefs"]?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap(), counts("got"), counts("marks"), list("rivals").mapNotNull(Rival::of), list("wishes").map(Wish::of), list("owes").map(Owe::of))
+                docs["prefs"]?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap(), counts("got"), counts("marks"), list("rivals").mapNotNull(Rival::of), list("wishes").map(Wish::of), list("owes").map(Owe::of), list("trackers").map(Tracker::of), list("trials").map(Trial::of))
         }
-        fun backup(a: AppData): String = JSONObject().put("app", "Life Tracker").put("version", 1)
+        fun backup(a: AppData): String = JSONObject().put("app", "Life Tracker").put("version", BACKUP)
             .put("days", JSONObject().apply { a.days.forEach { (k, v) -> put(k.toString(), v.json()) } })
             .put("tx", JSONArray(a.txs.map { it.json() }))
             .put("docs", JSONObject().apply { a.docs().forEach { (k, v) -> put(k, v) } }).toString()
-        fun restore(s: String): AppData {
-            val o = JSONObject(s)
-            require(o.optString("app") == "Life Tracker") { "This file is not a Life Tracker backup." }
-            val dj = o.getJSONObject("days"); val docs = o.getJSONObject("docs")
-            return of(dj.keys().asSequence().associate { it.toInt() to DayLog.of(dj.getJSONObject(it)) }, o.getJSONArray("tx").objs().map(Tx::of),
-                docs.keys().asSequence().associateWith { docs.getJSONObject(it) })
-        }
+        fun restore(s: String): AppData = openBackup(s).data
     }
 }
 

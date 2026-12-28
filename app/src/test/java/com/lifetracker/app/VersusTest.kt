@@ -14,15 +14,54 @@ class VersusTest {
     private fun demo(seed: Long, n: String) = Demo.make(today, seed = seed).let { it.copy(prefs = it.prefs + ("name" to n)) }
     private val sa by lazy { sideOf(Snap(demo(7, "Ana"), today), ida, "1.6") }; private val sb by lazy { sideOf(Snap(demo(23, "Mihai"), today), idb, "1.6") }
 
-    private class Phone(val s: Side, var yes: String? = null) : Table { var seen: Hello? = null; val got = ArrayList<Side>(); var asked = 0; override val me = Hello(s.id, s.name, s.ver); override fun card(): ByteArray { asked++; return pack(s) }; override fun agreed(id: String) = yes == id; override fun met(h: Hello) { seen = h }; override fun got(s: Side) { got += s } }
+    private class Phone(val s: Side, var yes: String? = null) : Table { var seen: Hello? = null; val got = ArrayList<Side>(); var asked = 0; override val me = Hello(s.id, s.name, s.ver); override fun card(): ByteArray { asked++; return pack(s) }; override fun agreed(id: String) = yes == id; override fun met(h: Hello) { seen = h }; override fun got(s: Side) { got += s }; override fun keys(): Sealer = com.lifetracker.app.sync.Meeting() }
     private fun ask(t: Table, send: (ByteArray) -> ByteArray, alive: () -> Boolean = { true }, rest: () -> Unit = {}) = kotlinx.coroutines.runBlocking { com.lifetracker.app.engine.ask(t, { send(it) }, alive, { rest() }) }
     private fun same(x: Side, y: Side) { assertEquals(x.json().toString(), y.json().toString()) }
 
     @Test fun twoPhonesSwapEverything() { val a = Phone(sa, idb); val b = Phone(sb, ida); val card = Answer(b); var n = 0; assertTrue(ask(a, { n++; assertTrue("fits one Bluetooth message", it.size <= 182); card.reply(it).also { r -> assertTrue(r.size <= 182) } }, rest = {})); same(sb, a.got.single()); same(sa, b.got.single()); println("messages $n, card ${pack(sa).size} bytes"); assertTrue(n < 120) }
-    @Test fun codesAreSixDigitsAndStay() { val l = List(3000) { newAccount() }; l.forEach { assertTrue(Regex("\\d{6}").matches(versusCode(it))); assertEquals(versusCode(it), versusCode(it)); assertEquals(7, code(it).length); java.util.UUID.fromString(airId(versusCode(it))) }; val twice = 3000 - l.map(::versusCode).toSet().size; assertTrue("$twice of 3000 share a code", twice < 25); (0..9).forEach { d -> assertTrue(l.count { versusCode(it)[0].digitToInt() == d } in 200..400) }; assertEquals("Player ${versusCode(ida)}", Side(ida, "", VERSUS, 0, 0, emptyList(), emptyMap(), emptyList(), emptyMap()).title) }
+    @Test fun everyBattleHasItsOwnCode() {
+        val l = List(3000) { newCode() }; l.forEach { assertTrue(Regex("\\d{6}").matches(it)); java.util.UUID.fromString(airId(it)) }
+        assertTrue("codes repeat too often", 3000 - l.toSet().size < 25); assertEquals("482 913", spaced("482913"))
+        (0..9).forEach { d -> assertTrue(l.count { it[0].digitToInt() == d } in 200..400) }
+        assertEquals("Player ${versusCode(ida)}", Side(ida, "", "3", today, 1, Cat.entries, emptyMap(), emptyList(), emptyMap()).title)
+    }
+    /** Somebody who records every message learns the version and nothing else. */
+    @Test fun aListenerLearnsNothing() {
+        val a = Phone(sa, idb); val b = Phone(sb, ida); val card = Answer(b); val air = java.io.ByteArrayOutputStream()
+        assertTrue(ask(a, { q -> air.write(q); card.reply(q).also { r -> air.write(r) } }))
+        val heard = air.toByteArray().toString(Charsets.ISO_8859_1)
+        for (w in listOf("Ana", "Mihai", ida, idb, "SLEEP", "life")) assertFalse(w, w in heard)
+        assertEquals("both screens show the same number", a.seen!!.check, b.seen!!.check); assertTrue(Regex("\\d{4}").matches(a.seen!!.check))
+    }
+    /** Somebody in the middle with keys of their own is noticed: either the promise breaks or the numbers differ. */
+    @Test fun someoneInTheMiddleIsNoticed() {
+        val a = Phone(sa, idb); val b = Phone(sb, ida); val card = Answer(b)
+        val swap = runCatching { ask(a, { q -> val r = card.reply(q); if (q[1] == Link.KEY) com.lifetracker.app.sync.Meeting().offer + Link.OK else r }) }
+        assertTrue(swap.isFailure); assertNull(a.seen); assertNull(b.seen); assertEquals(0, a.asked + b.asked)
+        var same = 0; repeat(30) { // two separate meetings, as a relay would need
+            val x = Phone(sa); val y = Phone(sb); val m1 = Phone(sb); val m2 = Phone(sa)
+            ask(x, Answer(m1)::reply, { false }); ask(m2, Answer(y)::reply, { false }); if (x.seen!!.check == y.seen!!.check) same++ }
+        assertTrue("$same of 30 numbers matched", same <= 1)
+    }
+    @Test fun changedBytesAreRefused() {
+        val a = Phone(sa, idb); val b = Phone(sb, ida); val card = Answer(b); var n = 0
+        assertTrue(runCatching { ask(a, { q -> if (++n == 6) q[8] = (q[8] + 1).toByte(); card.reply(q) }) }.isFailure); assertTrue(b.got.isEmpty())
+    }
+    @Test fun olderVersionsAreToldToUpdate() {
+        // an old phone asks: it reads our version, and introduces itself in the open
+        val b = Phone(sb); val c = Answer(b); val hi = Hello.of(c.reply(Link.select).let { it.copyOf(it.size - 2) })!!
+        assertEquals("1.6", hi.ver); assertEquals(Hello.NOBODY, hi.id); c.reply(Link.ask(Link.HELLO, d = Hello(ida, "Ana", "1.5").bytes())); assertEquals("1.5", b.seen!!.ver)
+        // an old phone answers: it only knows the old greeting
+        val a = Phone(sa); assertFalse(ask(a, { Hello(idb, "Mihai", "1.5").bytes() + Link.OK })); assertEquals("1.5", a.seen!!.ver)
+    }
     @Test fun nothingLeavesBeforeBothAgree() { val a = Phone(sa, idb); val b = Phone(sb); val card = Answer(b); var turns = 0; assertFalse(ask(a, card::reply, { turns++ < 5 }, {})); assertEquals(0, a.asked + b.asked); assertTrue(a.got.isEmpty() && b.got.isEmpty()); assertEquals("Ana", b.seen!!.name); assertEquals("Mihai", a.seen!!.name)
         // a phone that skips the question still gets nothing
-        val c = Answer(b); c.reply(Link.select); c.reply(Link.ask(Link.HELLO, d = Hello(ida, "Ana", "1.6").bytes())); c.reply(Link.ask(Link.READY, d = byteArrayOf(1))); assertArrayEquals(Link.NO, c.reply(Link.ask(Link.GET, 0))); assertArrayEquals(Link.NO, c.reply(Link.ask(Link.PUT, 0, 1, byteArrayOf(1)))); assertEquals(0, b.asked) }
+        val c = Answer(b); val k = com.lifetracker.app.sync.Meeting(); c.reply(Link.select); val offer = c.reply(Link.ask(Link.KEY, d = k.offer)).let { it.copyOf(it.size - 2) }; val l = k.open(offer, true)
+        fun say(ins: Byte, p1: Int, p2: Int, d: ByteArray) = c.reply(Link.ask(ins, p1, p2, l.seal(d)))
+        say(Link.HELLO, 0, 0, Hello(ida, "Ana", "1.6").bytes()); say(Link.READY, 0, 0, byteArrayOf(1))
+        assertArrayEquals(Link.NO, say(Link.GET, 0, 0, ByteArray(1))); assertArrayEquals(Link.NO, say(Link.PUT, 0, 1, byteArrayOf(1))); assertEquals(0, b.asked)
+        // and without a key there is no answer at all
+        val d = Answer(b); d.reply(Link.select); assertArrayEquals(Link.BAD, d.reply(Link.ask(Link.GET, 0))) }
     @Test fun acceptingLateWorks() { val a = Phone(sa, idb); val b = Phone(sb); val card = Answer(b); var k = 0; assertTrue(ask(a, card::reply, { true }, { if (++k == 4) b.yes = ida })); same(sb, a.got.single()) }
     @Test fun agreeingWithOneIsNotAgreeingWithAll() { val b = Phone(sb, "c".repeat(16)); var n = 0; assertFalse(ask(Phone(sa, idb), Answer(b)::reply, { n++ < 3 }, {})); assertEquals(0, b.asked) }
     @Test fun pullingApartAndMeetingAgain() { for (cut in 1..40) { val a = Phone(sa, idb); val b = Phone(sb, ida); val card = Answer(b); var n = 0; val first = runCatching { ask(a, { if (++n == cut) error("gone"); card.reply(it) }, rest = {}) }; card.reset(); if (a.got.isEmpty() || b.got.isEmpty()) assertTrue("cut $cut", ask(b, Answer(a)::reply, rest = {})); a.got.forEach { same(sb, it) }; b.got.forEach { same(sa, it) }; assertTrue("cut $cut $first", a.got.isNotEmpty() && b.got.isNotEmpty()) } }

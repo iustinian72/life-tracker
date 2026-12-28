@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.*
 import androidx.compose.runtime.*
 import com.lifetracker.app.engine.*
+import com.lifetracker.app.sync.Meeting
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.util.UUID
@@ -24,6 +25,8 @@ object Versus {
     /** True while friends can find this phone. */
     var open by mutableStateOf(false); private set
     var side: Side? = null; private set
+    /** What a friend types to find this phone. It changes after every battle. */
+    var code by mutableStateOf(newCode()); private set
     private val ASK: UUID = UUID.fromString(AIR_ASK); private val REPLY: UUID = UUID.fromString(AIR_REPLY); private fun air(code: String) = ParcelUuid(UUID.fromString(airId(code)))
     private val main = Handler(Looper.getMainLooper()); private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); private var job: Job? = null
     @Volatile private var agreed: String? = null; private var table: Table? = null; private var server: BluetoothGattServer? = null; private var sign: AdvertiseCallback? = null; private var app: Context? = null
@@ -41,13 +44,13 @@ object Versus {
 
     // ---------- being found ----------
     fun open(c: Context, me: Side) { close(); val a = c.applicationContext; app = a; if (!allowed(a) || !enabled(a)) return; val packed = pack(me)
-        table = object : Table { override val me = Hello(me.id, me.name, me.ver); override fun card() = packed.also { main.post { if (step == Step.FOUND) step = Step.SENDING } }; override fun agreed(id: String) = agreed == id
+        table = object : Table { override val me = Hello(me.id, me.name, me.ver); override fun card() = packed.also { main.post { if (step == Step.FOUND) step = Step.SENDING } }; override fun agreed(id: String) = agreed == id; override fun keys(): Sealer = Meeting()
             override fun met(h: Hello) { main.post { if (step == Step.DONE || step == Step.SENDING || step == Step.FOUND && peer?.id == h.id) return@post; agreed = null; yes = false; peer = h; step = if (h.id == me.id) Step.SELF else if (h.ver != me.ver) Step.OLD else Step.FOUND } }
-            override fun got(s: Side) { main.post { if (table != null && step != Step.DONE) { side = s; step = Step.DONE } } } }
+            override fun got(s: Side) { main.post { if (table != null && step != Step.DONE) { side = s; step = Step.DONE; code = newCode() } } } }
         runCatching { val m = manager(a)!!; val s = m.openGattServer(a, Desk) ?: return; server = s
-            s.addService(BluetoothGattService(air(versusCode(me.id)).uuid, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(BluetoothGattCharacteristic(ASK, BluetoothGattCharacteristic.PROPERTY_WRITE, BluetoothGattCharacteristic.PERMISSION_WRITE)); addCharacteristic(BluetoothGattCharacteristic(REPLY, BluetoothGattCharacteristic.PROPERTY_READ, BluetoothGattCharacteristic.PERMISSION_READ)) })
+            s.addService(BluetoothGattService(air(code).uuid, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(BluetoothGattCharacteristic(ASK, BluetoothGattCharacteristic.PROPERTY_WRITE, BluetoothGattCharacteristic.PERMISSION_WRITE)); addCharacteristic(BluetoothGattCharacteristic(REPLY, BluetoothGattCharacteristic.PROPERTY_READ, BluetoothGattCharacteristic.PERMISSION_READ)) })
             val cb = object : AdvertiseCallback() { override fun onStartSuccess(x: AdvertiseSettings?) { main.post { if (sign === this) open = true } }; override fun onStartFailure(why: Int) { main.post { if (sign === this) open = false } } }; sign = cb
-            m.adapter.bluetoothLeAdvertiser?.startAdvertising(AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(), AdvertiseData.Builder().addServiceUuid(air(versusCode(me.id))).setIncludeDeviceName(false).build(), cb) } }
+            m.adapter.bluetoothLeAdvertiser?.startAdvertising(AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(), AdvertiseData.Builder().addServiceUuid(air(code)).setIncludeDeviceName(false).build(), cb) } }
     fun close() { cancel(); val a = app; val m = a?.let { manager(it) }; sign?.let { runCatching { m?.adapter?.bluetoothLeAdvertiser?.stopAdvertising(it) } }; sign = null; runCatching { server?.close() }; server = null; guests.clear(); table = null; open = false }
     fun accept() { agreed = peer?.id; yes = true }
     /** Ends this meeting. The phone can still be found while the page is open. */

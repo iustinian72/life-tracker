@@ -133,7 +133,7 @@ private fun LazyListScope.pots(ctx: Ctx) {
     val m = ctx.snap.money
     item { PotEditor(ctx) }
     items(m.pots, key = { it.pot.id }) { p -> var o by remember { mutableStateOf(false) }; Panel(onClick = { o = true }) { Row { Txt(p.pot.name, T.h2, m = Modifier.weight(1f)); Txt("${Fmt.n0(p.saved)}${p.pot.target?.let { " / " + Fmt.n0(it) } ?: ""} lei", T.h3) }; Spacer(Modifier.height(8.dp)); if (p.pot.target != null) Bar(p.saved / p.pot.target, FC.c, h = 14.dp)
-        Txt(if (p.likely == "Reached") "Reached" else if (p.perMonth > 0) "${Fmt.n0(p.perMonth)} lei a month. Likely ${p.likely}, best ${p.best}, worst ${p.worst}." else "No savings in the last 90 days.", T.small, pal.dim, Modifier.padding(top = 8.dp)); p.pot.by?.let { b -> val left = max(1, b - ctx.today) / 30.4; Txt("Deadline ${Fmt.date(b)}: needs ${Fmt.n0(p.left / left)} lei a month.", T.small, pal.dim) } }
+        if (p.eta != null) { Spacer(Modifier.height(8.dp)); EtaBody(ctx, p.eta, false) }; if (p.perMonth > 0) Txt("${Fmt.n0(p.perMonth)} lei a month lately", T.small, pal.dim, Modifier.padding(top = 4.dp)) }
         if (o) PotSheet(ctx, p.pot, p.saved) { o = false } }
     if (!ctx.store.lite) item { SpareCard(ctx) }
     item { WishBlock(ctx) }

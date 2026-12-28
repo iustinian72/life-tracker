@@ -286,3 +286,22 @@ Implements "Covariance maths for Life Tracker" by Andrei Pana (28 December 2026)
 - **Habit pairs use every logged day,** as in the proposal. A logged day without any tick counts as a day the habits weren't done; before, such days were left out.
 - **Behind the ups and downs:** exact split of the Life Score's variance, from 30 complete days. **Habit groups** from 60 days.
 - Simulated in `ChanceTest`: false habit pair shown to 0.7 to 4.3% of 300 people, false law to 0.5 to 1% of 200; both planted groups exactly right for 83.5% (strong, 90 days) and 78% (moderate, 180 days). Not done yet: step 4, asking 5 to 10 real people.
+
+### 1.16
+The owner confirmed a list after a look at eight other apps, then added Andrei Pana's "Notes on Life Tracker 1.15" and goal dates. Left out on purpose: the 10-second log and the feelings grid (owner), new achievements and themes (Andrei).
+
+**Layout.** Tutorial of six pages with one practice day; the rest is explained by `Hint` when a page opens for the first time (only for people who start with 1.16 or ask for it). Home: score, today, one thing, experiment, all categories in a grid (`ui/TodayUi.kt`). More: Journal first, then six tiles, then what you track, then setup. The order of categories is the preference `order` in the data, so `cats` follows everywhere and scores never change. Pages that are still on the stack keep their scroll position.
+
+**Trackers** (`engine/Own.kt`): `Tracker` with five kinds, values in `DayLog.own`. They make a logged day but no score. Links go through the same chance filter as one family.
+
+**Experiment Lab** (`engine/Lab.kt`): pairs of on and off stretches, order from a stored seed, result hidden until the end, one at a time. Judged with `linkOf` (3 degrees of freedom lost) at 5%. Old experiments under Events stay readable.
+
+**One thing** : `DayLog.plan` and `planDone`; a plan alone is not a logged day.
+
+**Breaks**: an event pauses streaks (`Event.pauses`): on by default for sickness, holidays and travel. A paused day keeps the streak where it was.
+
+**Goal dates** (`engine/Eta.kt`): a trend with recency weights for goals you drift towards, resampled past for goals you add up. In `EtaTest` the 8-in-10 range held in 100% (steady pace), 86% (changing) and 76% (restless); data without a trend got a date in 6 to 8% of cases.
+
+**From Andrei's notes.** 1.1: `engine/Rescue.kt` reads each row on its own; bad rows go to `files/damaged/rows.json` with their original text; Android's habit of deleting a corrupt database is switched off; the error screen restores a copy or saves the raw data. 1.2: checked on a virtual phone by crossing midnight; the real phone is the owner's to try. 2.1: `BACKUP` = 2, newer files are refused. 2.2: `.github/workflows/tests.yml`. Later list: Versus is encrypted with fresh keys and a new code per battle (`VERSUS` = 3, `sync/Seal.kt`), backups can have a password, LICENSE and PRIVACY.md. Not done: developer verification, Google Play and real testers (owner), breaking up long lines (separate change, needs a formatter).
+
+`SYNC` is 3: Life Tracker Studio has to be rebuilt from this engine before it syncs with 1.16.

@@ -57,6 +57,7 @@ private fun LinePage(c: Cat) {
     val ctx = LocalCtx.current; var tab by rememberSaveable(c) { mutableStateOf(if (c == Cat.HABITS) "Today" else if (c == Cat.FIN && !ctx.store.lite) "Overview" else if (ctx.store.edition == Edition.ACE) "Numbers" else "In short") }; var tx by remember { mutableStateOf<Tx?>(null) }; var m by remember { mutableStateOf<S?>(null) }; var find by rememberSaveable { mutableStateOf("") }; var type by rememberSaveable { mutableStateOf("All") }; if (c == Cat.FIN) LaunchedEffect(finTab) { if (finTab.isNotEmpty()) { tab = finTab; finTab = "" } }
     val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (ctx.hint("line")) item { Hint(ctx, "line") }
         item { ScoreHead(ctx, c) }
         if (tabs.size > 1) item { Tabs(tabs, tab, c.c, c.on) { tab = it } }
         when {
@@ -111,7 +112,7 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
         item { Head("Workdays and weekends", "The middle of your night, last 60 days", icon = Icons.Rounded.Bedtime) }; val rh = rhythm(e); if (rh == null) item { Empty("Needs bedtimes and wake times for 8 workdays and 3 weekend days.") } else item { Duo(listOf("Workdays" to rh.work, "Weekends" to rh.free)) { (l, v), m -> Stat(l, Fmt.clock((v + 24) % 24), m) } }
         if (rh != null) item { Txt(if (abs(rh.gap) < .5) "Your weekends keep the same rhythm as your workdays." else "Weekend nights sit ${Fmt.dur(abs(rh.gap))} ${if (rh.gap > 0) "later" else "earlier"} than the others." + if (rh.gap >= 1) " That is like changing time zones every Friday." else "", T.small, pal.dim, Modifier.padding(start = 6.dp)) }
         item { Head("Your sports", "Tap one for its details") }; item { SportList(ctx) }
-        ctx.snap.w.runPace?.let { x -> item { Panel { Txt("Run goal", T.h3); Txt(x, T.body) } } }; ctx.snap.w.weightPace?.let { x -> item { Panel { Txt("Goal weight", T.h3); Txt(x, T.body) } } }
+        item { EtaPanel(ctx, Cat.HEALTH) }
     }
     if (c == Cat.MOOD) {
         item { Head("Mood stability", "Average change from one day to the next") }; item { Panel { ins.stability.forEach { KV(it.label, if (it.avgChange.ok) Fmt.n1(it.avgChange) else "–", listOfNotNull(it.word.takeIf { w -> w.isNotEmpty() }, if (it.sd.ok) "spread ${Fmt.n1(it.sd)}" else null, if (it.swing.ok) "largest swing ${Fmt.n0(it.swing)}" else null).joinToString(", ").ifEmpty { null }, when (it.word) { "Very steady" -> 6; "Steady" -> 5; "Up and down" -> 3; "Big swings" -> 1; else -> 0 }) } } }

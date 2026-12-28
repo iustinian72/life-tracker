@@ -85,25 +85,22 @@ fun HomeScreen() {
         item { Column(Modifier.graphicsLayer { val y = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f; translationY = y * .4f; val k = (1 - y / 700f).coerceIn(0f, 1f); alpha = k; scaleX = .9f + .1f * k; scaleY = scaleX }.statusBarsPadding().padding(horizontal = 14.dp)) {
             val ls = e[S.LIFE][e.li]; val f = sn.fc[S.LIFE]; val lv = Level.score(ls, e.target(null)); val sun by loop(16000, 0f, 1f); val hr = rememberHour()
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                var ringPop by remember { mutableIntStateOf(0) }; Ring(ls / 100, if (lv > 0) tone(lv).fill else pal.line, 120.dp, w = 10.dp, m = Modifier.burst(ringPop, tone(max(1, lv)).fill).tap(CircleShape, give = .86f) { ringPop++; ctx.store.mark("poke") }) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Count(ls, T.giant.copy(fontSize = T.giant.fontSize * .78f)); Row(Modifier.offset(y = (-4).dp), verticalAlignment = Alignment.CenterVertically) { LevelDot(lv, 26.dp) } } }
+                var ringPop by remember { mutableIntStateOf(0) }; Ring(ls / 100, if (lv > 0) tone(lv).fill else pal.line, 104.dp, w = 9.dp, m = Modifier.burst(ringPop, tone(max(1, lv)).fill).tap(CircleShape, give = .86f) { ringPop++; ctx.store.mark("poke") }) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Count(ls, T.giant.copy(fontSize = T.giant.fontSize * .68f)); Row(Modifier.offset(y = (-4).dp), verticalAlignment = Alignment.CenterVertically) { LevelDot(lv, 22.dp) } } }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (hr in 6..17) Icons.Rounded.WbSunny else Icons.Rounded.DarkMode, null, Modifier.size(20.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { ctx.store.mark("moon"); ctx.say(if (hr in 6..17) "Careful, it's hot" else "One small step for you") }.quiet().graphicsLayer { rotationZ = if (hr in 6..17) sun * 360 else sin(sun * 2 * PI.toFloat()) * 12 }, tint = LEVELS[3]); Txt((if (hr < 5) "Good night" else if (hr < 12) "Good morning" else if (hr < 18) "Good afternoon" else "Good evening").let { if (ctx.data.name.isEmpty()) it else it + ", " + ctx.data.name }, T.h3, pal.dim, Modifier.padding(start = 6.dp), 1) }
                     Txt(sn.say.headline, T.h2, m = Modifier.padding(top = 2.dp)); @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Row(verticalAlignment = Alignment.CenterVertically) { Txt(if (e.li == e.ti) "Life Score, today" else "Life Score, yesterday", T.small, pal.dim); InfoDot("Life Score") }; Box(Modifier.heightIn(min = 40.dp), Alignment.Center) { FirePill(ctx) } } }
             }
             if (!ctx.store.demo && e.warmup) Row(Modifier.padding(top = 10.dp).tap(CircleShape) { nav.go(Page.Sub("Settings")) }.background(pal.btn).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Science, null, Modifier.size(16.dp), tint = Color.White); Txt("Practice until ${Fmt.date(ctx.data.start)}", T.small, Color.White, Modifier.padding(start = 6.dp)) }
         } }
-        if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Hint(ctx, "home"); BreakCard(ctx); BackCard(ctx); TodayCard(ctx); OneThing(ctx); TrialCard(ctx); CatGrid(ctx) } }
         item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) {
-            if (!e.logged[e.ti]) Panel(color = pal.btn, on = Color.White, onClick = { nav.go(Page.Log(ctx.today)) }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.EditNote, null, Modifier.size(34.dp)); Column(Modifier.weight(1f).padding(start = 14.dp)) { Txt("Log today", T.h1); Txt("About two minutes. Blank fields are skipped.", T.small) }; Icon(Icons.Rounded.ChevronRight, null, Modifier.size(36.dp)) } }
-            LetterHere(ctx); CheckinCard(ctx); CaughtCard(ctx); Missed(ctx)
+            LetterHere(ctx); CheckinCard(ctx); CaughtCard(ctx); if (e.gap() < 2) Missed(ctx); FirstSteps(ctx)
             val rl = remember(sn) { RecapList(sn, ctx.store.demo) }; rl.onHome?.let { WrappedCard(ctx, it, "Play your year") }
-            if (ctx.home("quick")) NowCard(ctx); BackupWarn(ctx)
             rl.months.firstOrNull()?.takeIf { ctx.today.date().dayOfMonth <= 3 && it == ctx.today.date().withDayOfMonth(1).minusMonths(1).ep() && rl.onHome == null }?.let { m -> RecapHint("Your month is ready", "A few quick cards about the last one", Cat.PROD.c) { nav.go(Page.Sub("recap:month:$m")) } }
             rl.weeks.firstOrNull()?.takeIf { Fmt.wd(ctx.today) == 1 && it == ctx.today - 7 }?.let { x -> RecapHint("Your week is ready", "A few quick cards about the last seven days", Cat.HABITS.c) { nav.go(Page.Sub("recap:week:$x")) } }
-            Tips(ctx)
-            Head("Your lines", if (e.li == e.ti) "Today's scores. Hold one to log it" else "Yesterday's scores. Hold one to log it", icon = Icons.Rounded.Route)
+            if (ctx.home("quick")) NowCard(ctx); BackupWarn(ctx)
         } }
-        items(ctx.cats, key = { it.name }) { c -> Box(Modifier.padding(horizontal = 10.dp)) { LineRow(ctx, c) { ctx.store.setPref("line", c.name); nav.go(Page.Line(c)) } } }
-        item { Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { EditHome(ctx) } }
+        if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Tips(ctx); EditHome(ctx) } }
     }
 }
 

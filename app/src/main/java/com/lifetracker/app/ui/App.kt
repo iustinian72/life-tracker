@@ -70,6 +70,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
     var toast by remember { mutableStateOf<Msg?>(null) }; val plain = LocalPlain.current
     LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(if (toast?.undo != null) 6500 else 2600); toast = null } }
     Box(Modifier.fillMaxSize().background(pal.map)) {
+        if (store.broken != null) { BrokenScreen(store); return@Box }
         if (!store.demo && (!store.onboarded || store.pref("intro") == "again")) { val first = !store.onboarded; Intro(store) { store.setPref("intro", ""); if (first) store.setPref("news", store.version) }; return@Box }
         val seen = store.pref("news"); if (!store.demo && (seen == "again" || seen != store.version && newsSince(seen).isNotEmpty())) { WhatsNew(if (seen == "again") "" else seen.ifEmpty { store.hadVersion }, store.version) { store.setPref("news", store.version) }; return@Box }
         if (snap == null) { Box(Modifier.fillMaxSize(), Alignment.Center) { if (store.error != null) Panel(Modifier.padding(20.dp)) { Txt(store.error!!) } else Loading() }; return@Box }
@@ -79,6 +80,9 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
             LaunchedEffect(locked) { if (!locked && !store.demo && store.pref("unlocked") != "1") { store.setPref("unlocked", "1"); if (store.today < LOCK + 15) ctx.cheer(Cheer(called("It's time", store.data.name), "2027 starts now. Make it a good one.", Icons.Rounded.RocketLaunch, YES, true)) } }
             BackHandler(nav.stack.size > 1) { nav.back() }
             val calm = LocalCalm.current
+            // a page that is still on the stack keeps its place, so going back lands where you were
+            val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder(); val known = remember { HashSet<String>() }
+            LaunchedEffect(nav.stack.size, nav.top) { kotlinx.coroutines.delay(700); val live = nav.stack.map(::placeOf).toSet(); (known - live).forEach { places.removeState(it); known -= it } }
             AnimatedContent(nav.top, transitionSpec = { if (calm) fadeIn(tween(150)) togetherWith fadeOut(tween(100)) else { val sp = spring<androidx.compose.ui.unit.IntOffset>(.86f, 380f)
                 when (nav.move) {
                     1 -> (slideInHorizontally(sp) { it } togetherWith (slideOutHorizontally(sp) { -it / 4 } + fadeOut(tween(220))))
@@ -86,10 +90,10 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
                     2 -> (slideInVertically(sp) { it } togetherWith (scaleOut(tween(260), .93f) + fadeOut(tween(260))))
                     -2 -> (scaleIn(tween(260), .93f) + fadeIn(tween(200)) togetherWith slideOutVertically(sp) { it }).apply { targetContentZIndex = -1f }
                     else -> (fadeIn(tween(220, 40)) + scaleIn(spring(.8f, 420f), .94f)) togetherWith fadeOut(tween(110))
-                } } }, contentKey = { when (it) { is Page.Line -> "line"; is Page.Insight -> "ins"; is Page.Log -> "log"; else -> it } }, label = "") { p ->
+                } } }, contentKey = ::placeOf, label = "") { p -> known += placeOf(p); places.SaveableStateProvider(placeOf(p)) {
                 val story = locked && !plain && p !is Page.Sub || (p as? Page.Sub)?.name.let { it?.startsWith("recap:") == true || it?.startsWith("versus:") == true }
                 Box(Modifier.fillMaxSize().background(pal.map), Alignment.TopCenter) { Box(if (story) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) { if (LocalEdition.current == Edition.PICO && p !is Page.Sub && p !is Page.Log) PicoHome() else if (locked && p !is Page.Sub) { if (plain) LiteWait(ctx) else LockScreen(ctx) } else when (p) { Page.Home -> if (plain) LiteHome() else HomeScreen(); is Page.Line -> LineScreen(p.c); is Page.Insight -> InsightScreen(if (p.tab == "In short" && LocalEdition.current == Edition.ACE) (if (ctx.store.unseen(ctx.snap).isNotEmpty()) "Alerts" else "Everything") else p.tab); Page.More -> if (plain) LiteMore() else MoreScreen(); is Page.Log -> LogScreen(p.day); is Page.Sub -> SubScreen(p.name) } } }
-            }
+            } }
             val top by animateColorAsState(if (nav.top is Page.Line) pal.card else pal.map.copy(alpha = .94f), label = "")
             if ((nav.top as? Page.Sub)?.name.let { it?.startsWith("recap:") != true && it?.startsWith("versus:") != true } && !(locked && nav.top !is Page.Sub) && com.lifetracker.app.data.Versus.step == com.lifetracker.app.data.Versus.Step.OFF) { if (!store.demo) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(top))
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(90.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(pal.map.copy(alpha = 0f), pal.map)))) }
@@ -102,7 +106,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
                 Row(Modifier.padding(horizontal = 20.dp).clip(CircleShape).background(if (pal.dark) pal.line else pal.ink).clickable { store.error = null; toast = null }.padding(start = 16.dp, end = if (t.undo != null) 6.dp else 20.dp, top = 6.dp, bottom = 6.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(iconFor(t.text) ?: Icons.Rounded.CheckCircle, null, tint = Color(0xFF7FE196)); Txt(t.text, T.h3, Color.White, Modifier.weight(1f, false).padding(start = 10.dp), 2)
                     if (t.undo != null) Row(Modifier.padding(start = 10.dp).tap(CircleShape, give = .9f) { t.undo.invoke(); toast = Msg("Undone"); store.mark("undo") }.background(Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Rounded.Undo, null, Modifier.size(18.dp), tint = Color.White); Txt("Undo", T.h3, Color.White, Modifier.padding(start = 6.dp)) } } } }
-            Celebrate(ctx, cheer) { cheer = null }
+            Celebrate(ctx, cheer) { cheer = null }; DamagedSheet(ctx)
             // achievements arrive on Home and other tabs, never in the middle of logging or a show
             var show by remember { mutableStateOf<List<Feat>>(emptyList()) }; val calmPlace = nav.top !is Page.Log && nav.top !is Page.Sub && quick == null && cheer == null && !store.demo && !plain
             if (!plain && !store.demo && store.pref("featsAsk") != "1" && (nav.top !is Page.Sub)) FeatsNew(ctx) { on -> store.setPref("featsAsk", "1"); store.edit { a -> a.copy(nums = a.nums + ("feats_off" to if (on) 0.0 else 1.0)).let { if (on) it.catchUp(earned(Deeds(snap)), store.today) else it } }; if (on && store.today < LOCK) store.mark("early") }
@@ -116,6 +120,9 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
         } }
     }
 }
+
+/** Pages that share one place on the screen, such as the days of the log, share a name. */
+private fun placeOf(p: Page): String = when (p) { Page.Home -> "home"; is Page.Line -> "line"; is Page.Insight -> "ins"; Page.More -> "more"; is Page.Log -> "log"; is Page.Sub -> "sub:" + p.name }
 
 /** Seven stops lighting up in turn. */
 @Composable private fun Loading() { val t by rememberInfiniteTransition(label = "").animateFloat(0f, 7f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = ""); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Cat.entries.forEachIndexed { i, c -> val d = kotlin.math.abs(t - i - .5f).coerceAtMost(1.6f); Box(Modifier.size((24 - 8 * d).dp).clip(CircleShape).background(c.c)) } } }

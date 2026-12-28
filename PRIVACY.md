@@ -1,0 +1,44 @@
+# Privacy policy of Life Tracker
+
+Last changed: 28 December 2026, for version 1.16.
+
+Life Tracker is a free personal project. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
+
+## What the app keeps, and where
+
+Everything you type (sleep, food, mood, money, notes, habits, your own trackers and so on) is kept in the app's private storage on your phone. Android's cloud backup is switched off for it.
+
+- **Backups** are files that you save where you choose. Without a password they are plain text, so anyone who has the file can read it. With a password they are encrypted (AES-256-GCM, key from PBKDF2). A forgotten password can't be recovered.
+- **Automatic copies** stay inside the app's private storage.
+
+## What leaves the phone
+
+Nothing, unless you do it yourself:
+
+- **Sharing or exporting** a picture, a file or a backup.
+- **A computer you connect.** If you pair Life Tracker Studio on your own PC, both keep the same data over your home network, encrypted. This is what the internet permission is for.
+- **Versus.** When you and a friend both accept a battle, the phones swap averages, records and streaks over Bluetooth, encrypted, with a new code each time. Notes, purchases, weight, partner time, the addiction counter and your own trackers are never part of it.
+
+## Permissions, all optional
+
+| Permission | What it is for |
+|---|---|
+| Health Connect (steps, sleep, nutrition, hydration) | Fills in values so you type less. The app only reads |
+| Usage access | Your phone time for the day |
+| Notification access | Notices payments. Android then lets the app see every notification; it looks only for payments and keeps the sum, the shop and the app's name until you confirm or dismiss them |
+| Notifications | One reminder a day at most |
+| Bluetooth (location on Android 11 and older) | Finding a friend's phone for Versus, only while that page is open |
+| Fingerprint or face | The app lock. Android checks it, the app only learns yes or no |
+| Internet and network state | Only the connection to your own computer |
+
+## Deleting your data
+
+Settings, Reset the whole app, deletes everything the app keeps. So does uninstalling it. Files you saved elsewhere are yours to delete.
+
+## Not medical advice
+
+The app describes your own numbers. It doesn't diagnose anything and doesn't replace a professional.
+
+## Questions
+
+[Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data there.

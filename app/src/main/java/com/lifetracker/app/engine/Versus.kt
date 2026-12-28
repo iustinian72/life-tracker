@@ -17,11 +17,13 @@ class Side(val id: String, val name: String, val ver: String, val day: Int, val 
     }
 }
 /** Goes up when battles can no longer be compared. The app's own version doesn't matter, so Android and iPhone can meet. */
-const val VERSUS = "2"
-/** Six digits to type in, worked out from the account, so they never change. Two people in the same room share them once in a million times, and even then the account behind them tells them apart. */
+const val VERSUS = "3"
+/** Six digits for one battle. A new code each time, so nobody can follow a phone around by it. */
+fun newCode(): String = java.security.SecureRandom().nextInt(1_000_000).toString().padStart(6, '0')
+/** A short name for an account, for people who gave none. */
 fun versusCode(id: String): String = ((id.toULongOrNull(16) ?: 0uL) % 1_000_000uL).toString().padStart(6, '0')
 /** As people read it: "482 913". */
-fun code(id: String) = versusCode(id).chunked(3).joinToString(" ")
+fun spaced(code: String) = code.chunked(3).joinToString(" ")
 /** What a phone calls itself over Bluetooth while its Versus page is open: the digits at the end of a fixed number. */
 fun airId(code: String) = "4c696665-5472-6163-6b65-000000$code"
 const val AIR_ASK = "4c696665-5472-6163-6b65-a00000000001"; const val AIR_REPLY = "4c696665-5472-6163-6b65-a00000000002"

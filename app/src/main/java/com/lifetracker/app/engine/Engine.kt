@@ -100,6 +100,7 @@ class Engine(val data: AppData, val today: Int) {
     operator fun get(s: Streak) = streak[s.ordinal]
 
     val logged = BooleanArray(n); val use = BooleanArray(n); val event = BooleanArray(n)
+    /** Sick days and holidays: a streak neither grows nor breaks. */ val paused = BooleanArray(n)
     val subDur = DoubleArray(n) { NA }; val subBed = DoubleArray(n) { NA }; val subWake = DoubleArray(n) { NA }; val subCons = DoubleArray(n) { NA }
     val sleepDebt = DoubleArray(n) { NA }; val nospend = DoubleArray(n) { NA }
     val kmMtd = DoubleArray(n); val lastWeight = DoubleArray(n) { NA }; val restCount = IntArray(n); val restOk = BooleanArray(n); val trained = BooleanArray(n)
@@ -143,7 +144,7 @@ class Engine(val data: AppData, val today: Int) {
             val dt = d.date(); val dom = dt.dayOfMonth; val dim = dt.lengthOfMonth()
             logged[i] = !l.isEmpty || tx.any { !it.silent }
             val ev = evs.filter { it.start <= d && (it.end ?: Int.MAX_VALUE) >= d }
-            event[i] = ev.isNotEmpty()
+            event[i] = ev.isNotEmpty(); paused[i] = ev.any { it.pauses }
             val excl = when (data.eventMode) { "all" -> false; "none" -> ev.isNotEmpty(); else -> ev.any { !it.include } }
             use[i] = (logged[i] || l.auto.isNotEmpty()) && !excl
 
@@ -166,7 +167,7 @@ class Engine(val data: AppData, val today: Int) {
             val done = (0 until HABIT_SLOTS).count { it in l.habits && habitNames[it][i].isNotBlank() }
             val named = (0 until HABIT_SLOTS).count { habitNames[it][i].isNotBlank() }
             habitTotal[i] = named
-            for (h in 0 until HABIT_SLOTS) { habitDone[h][i] = h in l.habits; habitStreak[h][i] = if (h in l.habits) (if (i > 0) habitStreak[h][i - 1] else 0) + 1 else 0 }
+            for (h in 0 until HABIT_SLOTS) { habitDone[h][i] = h in l.habits; val was = if (i > 0) habitStreak[h][i - 1] else 0; habitStreak[h][i] = if (h in l.habits) was + 1 else if (paused[i]) was else 0 }
             this[S.SLEEP][i] = sleep; this[S.BED][i] = bed; this[S.WAKE][i] = wake
             this[S.WORKOUT][i] = if (healthAny) (if (trained[i] || restOk[i]) 1.0 else 0.0) else NA
             this[S.STEPS][i] = l.steps.na(); this[S.EXER][i] = exer; this[S.RUN][i] = if ((km ?: 0.0) > 0) km!! else NA; this[S.WEIGHT][i] = l.weight.na()
@@ -238,7 +239,7 @@ class Engine(val data: AppData, val today: Int) {
             if (lw > 0 && (easy || lw >= tw / 2 - 1e-9)) this[S.LIFE][i] = (1 - lowShare) * sum / lw + lowShare * low
 
             // streaks
-            fun st(s: Streak, on: Boolean) { this[s][i] = if (on) (if (i > 0) this[s][i - 1] else 0) + 1 else 0 }
+            fun st(s: Streak, on: Boolean) { val was = if (i > 0) this[s][i - 1] else 0; this[s][i] = if (on) was + 1 else if (paused[i]) was else 0 }
             fun ge(v: Double, t: Double) = v.ok && v >= t - 1e-9
             st(Streak.LOG, logged[i]); st(Streak.SLEEP, ge(subDur[i], 100.0)); st(Streak.BED, ge(subBed[i], 100.0)); st(Streak.WORKOUT, ge(this[M.WORKOUT][i], 100.0))
             st(Streak.STEPS, ge(this[M.STEPS][i], 100.0)); st(Streak.EXER, ge(this[M.EXER][i], 100.0)); st(Streak.KCAL, ge(this[M.KCAL][i], 100.0)); st(Streak.PROTEIN, ge(this[M.PROTEIN][i], 100.0))

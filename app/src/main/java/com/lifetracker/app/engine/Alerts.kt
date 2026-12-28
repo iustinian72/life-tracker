@@ -31,15 +31,8 @@ class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Mone
             val step = when (k) { G.STEPS -> 500.0; G.WATER -> 100.0; G.FOCUS -> 5.0; else -> .25 }
             val up = ceil(cur * 1.1 / step - 1e-9) * step; LadderRow(GOALS.first { it.key == k }, cur, met, if (met >= d.num("a_ladder")) (if (k == G.FOCUS) min(100.0, up) else up).takeIf { it > cur } else null) }
     }
-    /** Pace and expected date for the run and weight goals. */
-    val runPace: String? by lazy { val g = d.goal(G.RUN, t)?.takeIf { it > 0 } ?: return@lazy null; val dt = t.date(); val km = e.kmMtd[ti]; val pace = km / dt.dayOfMonth * dt.lengthOfMonth(); val need = max(0.0, g - km) / max(1, dt.lengthOfMonth() - dt.dayOfMonth + 1)
-        if (km >= g) "Reached: ${Fmt.n1(km)} km this month." else "${Fmt.n1(km)} of ${Fmt.n0(g)} km. At this pace: ${Fmt.n0(pace)} km by month end. Needed: ${Fmt.n1(need)} km a day." }
-    val weightPace: String? by lazy { weightText() }
-    private fun weightText(): String? { val g = d.goal(G.WEIGHT, t) ?: return null; val w = e.lastWeight[ti]; if (!w.ok) return "Log your weight to see the pace."; if (abs(w - g) <= .5) return "At goal: ${Fmt.n1(w)} kg."
-        val sl = weightSlope(); return if (sl == null) "Needs 5 weigh-ins in 30 days for a pace." else if (sign(sl) != sign(g - w) || abs(sl) < 1e-4) "Moving away from the goal (${Fmt.signed2(sl * 7)} kg a week)." else {
-            val n = (g - w) / sl; fun dd(k: Double) = if (n / k > 1500) "over 4 years" else Fmt.date(t + (n / k).toInt())
- "${Fmt.signed2(sl * 7)} kg a week. Goal around ${dd(1.0)} (best ${dd(1.25)}, worst ${dd(.75)})." } }
-    private fun weightSlope(): Double? { val v = e.last(e[S.WEIGHT], 30); if (v.valid().size < 5) return null; return slope(v.indices.map { it.toDouble() }, v)?.first }
+    /** When each goal will be reached. */
+    val eta by lazy { Etas(e, money) }
 
     // ---------- 24 alerts ----------
     val alerts: List<Alert> by lazy {
@@ -60,9 +53,11 @@ class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Mone
             a("Screen spike", 2, "Total screen time ${Fmt.pct(d.num("a_screen"))} above its 30-day average") { val b = (max(0, li - 30) until li).map { e[S.SCREEN][it] }.valid(); val v = e[S.SCREEN][li]; if (v.ok && b.size >= 7 && v > (1 + d.num("a_screen")) * avg(b)) "Screen time ${Fmt.n1(v)} h against a usual ${Fmt.n1(avg(b))} h" else null }
             a("Addiction counter", 1, "Counter at 2 or more for $k days in a row") { if (allRun(e[S.COUNTER]) { it >= 2 }) "Counter at 2 or more for $k days" else null }
             a("Balance alert", 2, "One category ${Fmt.n0(d.num("a_balance"))}+ points under the others for 7 days") { list("Lagging behind: ", e.cats.filter { c -> val v = seq(e[S.of(c)], min(7, li + 1)).valid(); val o = e.cats.filter { it != c }.flatMap { seq(e[S.of(it)], min(7, li + 1)) }.valid(); v.size >= 5 && o.isNotEmpty() && avg(v) < avg(o) - d.num("a_balance") }.map { it.label }) }
-            a("Goal off pace", 2, "Run distance or weight is behind the pace needed") { val dt = t.date(); val g = d.goal(G.RUN, t) ?: 0.0; val w = d.goal(G.WEIGHT, t); val lw = e.lastWeight[ti]; val sl = weightSlope()
-                val r = if (g > 0 && e.kmMtd[ti] < .9 * g * dt.dayOfMonth / dt.lengthOfMonth()) "Run: ${Fmt.n1(e.kmMtd[ti])} km so far this month. " else ""; val q = if (w != null && lw.ok && sl != null && abs(lw - w) > .5 && sign(sl) != sign(w - lw)) "Weight is moving away from ${Fmt.n1(w)} kg." else ""; (r + q).trim().ifEmpty { null } }
-            a("Streak at risk", 1, "Today is still empty") { if (!e.logged[ti] && ti > 0 && e[Streak.LOG][ti - 1] > 0) "Log today to keep your ${e[Streak.LOG][ti - 1]}-day logging streak" else null }
+            a("Goal off pace", 2, "Run distance or weight is behind the pace needed") {
+                val run = eta.all.firstOrNull { it.key == G.RUN }; val kg = eta.all.firstOrNull { it.key == G.WEIGHT }
+                val r = if (run != null && run.behind && t.date().dayOfMonth >= 5) "Run: ${Fmt.n1(run.now)} km so far this month. " + run.need else ""
+                val q = if (kg?.state == Eta.State.AWAY) "Weight is moving away from ${Fmt.n1(kg.goal)} kg." else ""; "$r $q".trim().ifEmpty { null } }
+            a("Streak at risk", 1, "Today is still empty") { if (!e.logged[ti] && !e.paused[ti] && ti > 0 && e[Streak.LOG][ti - 1] > 0) "Log today to keep your ${e[Streak.LOG][ti - 1]}-day logging streak" else null }
             a("Missing days", 2, "Any day in the last 7 is blank") { val f = e.logged.indexOfFirst { it }; val m = if (f < 0) 0 else (max(f, ti - 7) until ti).count { !e.logged[it] }; if (m > 0) "$m blank ${if (m == 1) "day" else "days"} in the last 7" else null }
             a("Event coming", 2, "An event starts within ${Fmt.n0(d.num("a_event"))} days") { events.filter { it.ev.start > t && it.ev.start - t <= d.num("a_event") }.minByOrNull { it.ev.start }?.let { "${it.ev.name.ifBlank { it.ev.type }} starts ${Fmt.wdm(it.ev.start)}" + if (it.usual.ok) "; usual effect ${Fmt.signed(it.usual)}" else "" } }
             a("Weekday trap", 2, "Tomorrow is your weekday with the lowest Life Score") { val w = e.weekdayMeans[0]; if (w.count { it.ok } >= 5 && w.indices.filter { w[it].ok }.minBy { w[it] } + 1 == Fmt.wd(t + 1)) "Tomorrow is usually your lowest day (${Fmt.n0(w.filter { it.ok }.min())})" else null }

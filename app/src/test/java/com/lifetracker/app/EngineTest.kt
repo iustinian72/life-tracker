@@ -8,7 +8,7 @@ class EngineTest {
     private val t0 = day(2027, 3, 1)
     private fun all(a: AppData, today: Int): Snap { val s = Snap(a, today); val i = s.ins; val m = s.money; val w = s.w
         listOf(i.trends, i.improved, i.slipping, i.weeks, i.months, i.years, i.bounceBack, i.sameDay, i.nextDay, i.grid, i.nextGrid, i.habitLaws, i.anchors, i.habitPairs, i.sweetSpots, i.recipe, i.recipeText, i.warningText, i.workoutTypes, i.winning, i.danger, i.stability, i.steadier, i.topLaws, i.newLaw,
-            s.fc.all, s.fc.risks, s.fc.series.map { s.fc.outlook(it) }, m.months, m.budgets.map { m.health(it) }, m.pots, m.subs, m.netRows, m.byCategory, m.byKind, m.bestValue, m.radar, m.radarText, m.laws, m.purchaseLaws, m.records, m.sentence, m.workDays(10.0), w.events, w.ladder, w.runPace, w.weightPace, w.alerts, w.open, w.records, w.goalsMet); return s }
+            s.fc.all, s.fc.risks, s.fc.series.map { s.fc.outlook(it) }, m.months, m.budgets.map { m.health(it) }, m.pots, m.subs, m.netRows, m.byCategory, m.byKind, m.bestValue, m.radar, m.radarText, m.laws, m.purchaseLaws, m.records, m.sentence, m.workDays(10.0), w.events, w.ladder, w.eta.all, w.eta, w.alerts, w.open, w.records, w.goalsMet); return s }
     private fun one(l: DayLog, goals: Map<String, List<Change>> = emptyMap()) = Engine(AppData(days = mapOf(t0 to l), start = t0, goals = goals, nums = mapOf("counter" to 1.0)), t0)
 
     @Test fun nothingCrashesWithLittleData() { all(AppData(start = t0), t0); all(AppData(), day(2026, 12, 26)); all(AppData(days = mapOf(t0 to DayLog(mood = 7.0)), start = t0), t0)

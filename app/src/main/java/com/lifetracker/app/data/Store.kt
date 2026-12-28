@@ -19,7 +19,7 @@ import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 
-private class Db(c: Context, name: String) : SQLiteOpenHelper(c, name, null, 2) {
+private class Db(c: Context, name: String) : SQLiteOpenHelper(c, name, null, 2, { /* Android would delete a damaged file here. It stays, so it can still be saved. */ }) {
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE days(date INTEGER PRIMARY KEY, json TEXT NOT NULL)")
         d.execSQL("CREATE TABLE tx(id TEXT PRIMARY KEY, date INTEGER NOT NULL, json TEXT NOT NULL)")
@@ -45,6 +45,10 @@ class Store(private val app: Context) {
     var today by mutableStateOf(LocalDate.now().ep()); private set
     var onboarded by mutableStateOf(flags.getBoolean("onboarded", false)); private set
     var error by mutableStateOf<String?>(null)
+    /** Why nothing could be opened. Null when all is well. */
+    var broken by mutableStateOf<String?>(null); private set
+    /** Rows that were left out this time, until the person has seen the list. */
+    var damaged by mutableStateOf<List<BadRow>>(emptyList())
 
     private fun dbName() = if (flags.getBoolean("demo", false)) "demo.db" else "life.db"
 
@@ -54,18 +58,35 @@ class Store(private val app: Context) {
         val d = db; snap = null; job?.cancel()
         scope.launch {
             try {
-                val a = withContext(io) { read(d).also { x -> if (!demo) { val m = HashMap<String, Stamp>(); d.readableDatabase.rawQuery("SELECT k,at,dev,seq FROM sync", null).use { while (it.moveToNext()) m[it.getString(0)] = Stamp(it.getLong(1), it.getString(2), it.getLong(3)) }; side = Side2(x, m, m.values.maxOfOrNull { it.seq } ?: 0L, "ph") } } }
-                if (d === db) { data = a; recompute(); keepCopy(a); renew() }
-            } catch (x: Exception) { error = "Your data could not be opened: ${x.message}" }
+                val bad = ArrayList<BadRow>()
+                val a = withContext(io) { read(d, bad).also { x -> if (!demo) { val m = HashMap<String, Stamp>(); d.readableDatabase.rawQuery("SELECT k,at,dev,seq FROM sync", null).use { while (it.moveToNext()) m[it.getString(0)] = Stamp(it.getLong(1), it.getString(2), it.getLong(3)) }; side = Side2(x, m, m.values.maxOfOrNull { it.seq } ?: 0L, "ph") } } }
+                if (d === db) { broken = null; if (bad.isNotEmpty() && !demo) { putAside(bad); damaged = bad }; data = a; recompute(); keepCopy(a); renew() }
+            } catch (x: Exception) { if (d === db) broken = x.message ?: x.javaClass.simpleName }
         }
     }
-    private fun read(d: Db): AppData {
-        val days = HashMap<Int, DayLog>(); val tx = ArrayList<Tx>(); val docs = HashMap<String, JSONObject>()
-        d.readableDatabase.rawQuery("SELECT date,json FROM days", null).use { while (it.moveToNext()) days[it.getInt(0)] = DayLog.of(JSONObject(it.getString(1))) }
-        d.readableDatabase.rawQuery("SELECT json FROM tx ORDER BY date, rowid", null).use { while (it.moveToNext()) tx += Tx.of(JSONObject(it.getString(0))) }
-        d.readableDatabase.rawQuery("SELECT k,json FROM docs", null).use { while (it.moveToNext()) docs[it.getString(0)] = JSONObject(it.getString(1)) }
-        return AppData.of(days, tx, docs)
+    /** One row at a time: a row that can't be read lands in [bad], the rest opens. */
+    private fun read(d: Db, bad: MutableList<BadRow>): AppData {
+        val days = ArrayList<Pair<String, String>>(); val tx = ArrayList<Pair<String, String>>(); val docs = ArrayList<Pair<String, String>>()
+        fun all(sql: String, table: String, to: MutableList<Pair<String, String>>) = d.readableDatabase.rawQuery(sql, null).use { c ->
+            while (c.moveToNext()) { val k = runCatching { c.getString(0) }.getOrNull() ?: "?"
+                try { to += k to c.getString(1) } catch (x: Exception) { bad += BadRow(table, k, "", x.message ?: "unreadable") } } }
+        all("SELECT date,json FROM days", "days", days); all("SELECT id,json FROM tx ORDER BY date, rowid", "tx", tx); all("SELECT k,json FROM docs", "docs", docs)
+        return load(days, tx, docs).let { bad += it.bad; it.data }
     }
+
+    // ---------- when something is damaged ----------
+    private val aside = File(app.filesDir, "damaged")
+    /** Keeps the original text of rows that were left out. Nothing here is ever deleted by itself. */
+    private fun putAside(l: List<BadRow>) { runCatching { aside.mkdirs(); val f = File(aside, "rows.json"); val old = if (f.exists()) org.json.JSONArray(f.readText()) else org.json.JSONArray()
+        val have = (0 until old.length()).map { old.getJSONObject(it).toString() }.toSet(); l.map { it.json() }.filter { it.toString() !in have }.forEach { old.put(it) }; f.writeText(old.toString()) } }
+    /** The raw data as one zip: the database as it is and every row that was put aside. */
+    fun rawData(o: java.io.OutputStream) { java.util.zip.ZipOutputStream(o).use { z ->
+        val files = listOf("", "-wal", "-journal").map { File(app.getDatabasePath("life.db").path + it) } + (aside.listFiles()?.toList() ?: emptyList())
+        files.filter { it.isFile }.forEach { f -> z.putNextEntry(java.util.zip.ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() } } }
+    /** Moves a file that can't be opened aside and starts a new one, so a backup has somewhere to go. */
+    private fun freshFile() { runCatching { db.close() }; aside.mkdirs(); val stamp = System.currentTimeMillis()
+        listOf("", "-wal", "-shm", "-journal").forEach { x -> val f = File(app.getDatabasePath("life.db").path + x); if (f.exists() && !f.renameTo(File(aside, "life-$stamp.db$x"))) f.copyTo(File(aside, "life-$stamp.db$x"), true).also { f.delete() } }
+        db = Db(app, dbName()); data = AppData(); side = Side2(AppData(), HashMap(), 0, "ph"); broken = null }
 
     private fun recompute() {
         job?.cancel(); val a = data; val t = today
@@ -81,7 +102,7 @@ class Store(private val app: Context) {
     private fun note(s: Snap) { val told = nos(flags.getString("n.alerted", "")!!).filter { n -> s.w.open.any { it.no == n } }; val a = unseen(s).firstOrNull { it.name in LOUD && it.no !in told && s.today >= LOCK }; flags.edit().putString("n.alerted", told.joinToString(",")).putString("n.alert", if (a == null || pref("edition") == "PICO") "" else "${a.no}\n${a.name}\n${a.detail}").apply() }
 
     /** The few numbers the daily notification needs, so it never has to open the database. */
-    private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).putBoolean("n.money", Cat.FIN in s.data.cats && s.data.checkinOn && pref("edition") != "PICO")
+    private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).putBoolean("n.rest", s.data.breakOn(s.today) != null).putString("n.plan", s.data.days[s.today]?.takeIf { it.planDone == null }?.plan ?: "").putInt("n.planDay", s.today).putBoolean("n.money", Cat.FIN in s.data.cats && s.data.checkinOn && pref("edition") != "PICO")
         .putString("n.bills", if (Cat.FIN !in s.data.cats) "" else s.money.coming.filter { !it.income && it.sub.every != "Weekly" }.joinToString("\n") { "${it.date}\t${it.name.replace('\t', ' ').replace('\n', ' ')}\t${it.amount}\t${if (it.sub.trial == it.date) 1 else 0}" }).apply() }
 
     /** [old] is what the data was before this edit. */
@@ -151,7 +172,7 @@ class Store(private val app: Context) {
             a.docs().forEach { (k, v) -> w.put("docs", "k" to k, "json" to v.toString()) } }
     }
     /** Reads the file first, keeps a copy of what is here now, then replaces it. */
-    fun restore(json: String) { val a = AppData.restore(json); if (a.name.isNotEmpty()) setPref("name", a.name); keepCopy(data, "before-restore"); replaceAll(a); if (!onboarded) finishOnboarding() }
+    fun restore(json: String) { val a = AppData.restore(json); if (broken != null) freshFile(); if (a.name.isNotEmpty()) setPref("name", a.name); keepCopy(data, "before-restore"); replaceAll(a); if (!onboarded) finishOnboarding() }
 
     // ---------- backups ----------
     private val copies = File(app.filesDir, "copies")
@@ -170,7 +191,7 @@ class Store(private val app: Context) {
     /** Writes today's file into the chosen folder when something changed. Runs when the app goes to the background. */
     fun autoBackup(done: (Boolean) -> Unit = {}) { val dir = folder; val a = data; if (demo || dir.isEmpty() || a.days.isEmpty() && a.txs.isEmpty()) return; if (!flags.getBoolean("changed", true) && pref("backup") == "$today") return
         flags.edit().putBoolean("changed", false).apply()
-        scope.launch { val ok = try { withContext(io) { intoFolder(Uri.parse(dir), "$AUTO${LocalDate.now()}.json", AppData.backup(a)) }; true } catch (_: Exception) { false }
+        scope.launch { val ok = try { withContext(io) { intoFolder(Uri.parse(dir), "$AUTO${LocalDate.now()}.json", closed(AppData.backup(a))) }; true } catch (_: Exception) { false }
             if (ok) { setPref("backup", "$today"); setPref("folderErr", "") } else { setPref("folderErr", "1"); flags.edit().putBoolean("changed", true).apply() }; done(ok) } }
     private fun intoFolder(tree: Uri, name: String, text: String) { val cr = app.contentResolver; val id = DocumentsContract.getTreeDocumentId(tree); val have = HashMap<String, String>()
         cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { while (it.moveToNext()) have[it.getString(1) ?: ""] = it.getString(0) } ?: error("folder not readable")
@@ -181,7 +202,12 @@ class Store(private val app: Context) {
     /** A copy to hand to another app, such as mail to yourself. */
     fun shareIntent(): Intent { val f = File(app.cacheDir, "share").apply { mkdirs() }.let { File(it, "life-tracker-${LocalDate.now()}.json") }; f.writeText(backup()); val u = FileProvider.getUriForFile(app, app.packageName + ".files", f)
         return Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, "Life Tracker backup ${LocalDate.now()}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).also { it.clipData = android.content.ClipData.newRawUri("", u) }, tr("Send your backup")) }
-    fun backup() = AppData.backup(data)
+    fun backup() = closed(AppData.backup(data))
+    /** Backups that leave the app are locked when a password is set. The key stays on this phone, the password is never kept. */
+    private fun closed(text: String) = Vault.read(pref("vault"))?.lock(text) ?: text
+    val hasPassword get() = pref("vault").isNotEmpty()
+    /** Takes about a second, so it runs in the background. Null removes the password for new backups. */
+    suspend fun setPassword(p: String?) { val v = if (p == null) "" else withContext(Dispatchers.Default) { Vault.of(p).text() }; setPref("vault", v); flags.edit().putBoolean("changed", true).apply() }
     /** Undo: puts an earlier state of the data back. */
     fun putBack(a: AppData) = replaceAll(a)
     /** Empties one day: values, habit ticks and note, and its purchases when [money] is on. */
@@ -237,11 +263,19 @@ class Store(private val app: Context) {
     fun all(f: (AppData) -> AppData) { val was = data; val a = f(was); if (a == was) return; data = a; recompute(); write(was) { it.change(was, a) } }
 
     fun csvDays(): String {
-        val e = Engine(exportable(data), today); val b = StringBuilder("Date," + S.entries.joinToString(",") { it.label } + ",Workout type,Note\n")
+        val a = exportable(data); val e = Engine(a, today); val own = a.trackers.map { it to e.own(it) }
         fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
-        for (i in 0 until e.n) if (e.logged[i] || data.days[e.date(i)]?.blank == false) { val l = data.days[e.date(i)]
-            b.append(Fmt.date(e.date(i))); S.entries.forEach { s -> val v = if (s == S.COUNTER) l?.counter?.toDouble() ?: Double.NaN else if (s == S.PARTNER) l?.partner?.let { if (it) 1.0 else 0.0 } ?: Double.NaN else e[s][i]; b.append(',').append(if (v.isNaN()) "" else if (s.f == "clock") Fmt.clock(v) else String.format(java.util.Locale.US, "%.2f", v)) }
-            b.append(',').append(q(l?.workoutType ?: "")).append(',').append(q(l?.note ?: "")).append('\n') }
+        fun num(v: Double) = if (v.isNaN()) "" else String.format(java.util.Locale.US, "%.2f", v)
+        val b = StringBuilder("Date," + S.entries.joinToString(",") { it.label } + own.joinToString("") { "," + q(it.first.name) } + ",Workout type,One thing,Done,Note\n")
+        for (i in 0 until e.n) if (e.logged[i] || data.days[e.date(i)]?.blank == false) {
+            val l = data.days[e.date(i)]; b.append(Fmt.date(e.date(i)))
+            S.entries.forEach { s ->
+                val v = if (s == S.COUNTER) l?.counter?.toDouble() ?: Double.NaN else if (s == S.PARTNER) l?.partner?.let { if (it) 1.0 else 0.0 } ?: Double.NaN else e[s][i]
+                b.append(',').append(if (!v.isNaN() && s.f == "clock") Fmt.clock(v) else num(v))
+            }
+            own.forEach { (_, v) -> b.append(',').append(num(v[i])) }
+            b.append(',').append(q(l?.workoutType ?: "")).append(',').append(q(l?.plan ?: "")).append(',').append(when (l?.planDone) { true -> "Yes"; false -> "No"; null -> "" }).append(',').append(q(l?.note ?: "")).append('\n')
+        }
         return b.toString()
     }
     fun csvMoney(): String { fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""

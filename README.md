@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-167-D46E00" alt="167 tests">
+<img src="https://img.shields.io/badge/tests-196-D46E00" alt="196 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -37,7 +37,7 @@ A simple way to start:
 1. **Pick two or three categories** you're curious about and turn off the rest.
 2. **Log for 30 days.** It takes a minute or two each evening. Blank fields are fine.
 3. **Open Insights > Connections.** After two or three months the app can start to show what goes with your better days.
-4. **Change one thing** and see what happens to the numbers.
+4. **Test one thing** in the Experiment Lab, under More.
 
 **Why it may help.** Across 138 experiments, people who were prompted to monitor their progress were more likely to reach their goals ([Harkin et al., 2016](https://doi.org/10.1037/bul0000025)). In a study of new habits, missing a single day made no real difference ([Lally et al., 2010](https://doi.org/10.1002/ejsp.674)). The app includes 36 studies in plain words, with their sources.
 
@@ -62,7 +62,11 @@ A simple way to start:
 |---|---|
 | **Categories** | Health, nutrition, productivity, mood, screen time, habits and finances. Each can be turned off |
 | **Logging** | Sliders, number boxes, saved meals, a timer, and over 100 sports |
+| **Your own trackers** | Coffee, headaches or anything else, as a count, a number, a rating, a time or yes/no. They never change your score, and the app looks for what goes with them |
+| **One thing a day** | Pick it in the morning, tick it in the evening |
 | **Insights** | Trends, correlations, forecasts, alerts, and any two weeks, months or years side by side |
+| **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
+| **Experiment Lab** | "Does no phone after 22:00 help my sleep?" The app picks on and off days by chance and tests the difference |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
 
@@ -98,8 +102,9 @@ You can switch at any time. Nothing is deleted.
 
 <img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
 
+- **Streaks that wait** while you are sick or away, and a quick catch-up after a few empty days.
 - **555 achievements** in five rarities, many of them secret.
-- **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth.
+- **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth. The code changes for every battle and everything between the phones is encrypted.
 - **Recaps** of every week, month and year, which you can share as pictures.
 - **15 home screen widgets** and 28 app icons.
 
@@ -141,9 +146,24 @@ Most people see no personal law in the first two months. That's on purpose: the 
 - **Habit groups** (Core and Ace) are habits joined by positive links that pass the same filter, from 60 days.
 - **Behind the ups and downs** splits the Life Score $L$ into one part per category and one for the weakest category. The share of a part $A$ is $\mathrm{Cov}(A, L) / \mathrm{Var}(L)$, and the shares add up to 100%.
 
-In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false pair. The method follows a proposal by Andrei Pana.
+In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false pair. The method follows a proposal by Andrei Pana, who also reviewed version 1.15 and suggested many of the safety fixes in 1.16.
 
 **Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". About 1 in 20 links shown can still be chance. The numbers above come from simulated people, not real ones.
+
+### Testing one change
+
+The Experiment Lab splits the days into pairs and lets chance decide which half of each pair is "on". Good weeks and weekends can't lean on one side. Results stay hidden until the end, and the difference has to pass the same correction for days that resemble each other ($p \le 0.05$). When it finds nothing, the app also says how small a difference it could have seen.
+
+In simulations, 5% of experiments without any effect still "found" one, which is what the test allows. An effect of 1.5 standard deviations was found in 97% of 28-day experiments.
+
+### When a goal will be reached
+
+| Goal | Method |
+|---|---|
+| Something you drift towards: weight, average steps, sleep, screen time | A trend line over 60 days that trusts recent days more. Its uncertainty, widened because a pace changes by itself, gives the range of dates |
+| Something you add up: kilometres this month, a savings pot | 1,000 possible futures, put together from stretches of your own past |
+
+A goal you drift towards gets a date only when the direction is at least 90% certain. In simulations the range held in 76 to 100% of cases, depending on how much the pace itself kept changing.
 
 ### Forecasting tomorrow
 
@@ -204,7 +224,7 @@ flowchart LR
 | [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` and `Covariance.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 167 unit tests |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 196 unit tests |
 | [`desktop/`](desktop) | First files of a Windows version |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
@@ -217,8 +237,11 @@ flowchart LR
 - **Reading notifications is off** until you turn it on and allow it in Android's settings. Android then lets the app see every notification. It looks only for payments, keeps the sum, the shop and the app's name on the phone, and adds nothing to your log until you say yes. The code is in [`data/Catch.kt`](app/src/main/java/com/lifetracker/app/data/Catch.kt).
 - **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose.
 - **Data leaves the app only when you do it:** by sharing or exporting, saving a backup elsewhere, or accepting a Versus battle.
-- **Versus never sends** notes, purchases, weight, partner time or the addiction counter.
+- **Versus never sends** notes, purchases, weight, partner time, the addiction counter or your own trackers.
+- **Backups can have a password.** Without one they are plain text.
 - **App lock** with fingerprint or PIN is available.
+
+The whole policy, with every permission: [PRIVACY.md](PRIVACY.md).
 
 ## Build and test
 
@@ -233,13 +256,13 @@ gradle :app:assembleDebug       # build the app
 
 Set `ANDROID_HOME` to your Android SDK folder first. The app appears in `app/build/outputs/apk/debug/`. A version you build has a different signature, so it can't install over the one from Releases.
 
-The tests cover scoring rules, budgets and bank statements, a full simulated year, the pace of achievements, the Versus exchange, recaps, both languages and backups.
+GitHub runs the same two commands after every push. The tests cover scoring rules, budgets and bank statements, a full simulated year, the pace of achievements, the Versus exchange, recaps, both languages and backups.
 
 ## Project status
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.15 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **Android** | 1.16 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
 | **Windows** | | Just started, nothing to install yet |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
@@ -250,6 +273,6 @@ I'm a student, and this is a personal project. It began as a spreadsheet that ou
 
 If the idea speaks to you, use the app, read how it works, or build a tracker of your own.
 
-© 2026 Iustinian Stefanescu. All rights reserved. The app is free to download and use. Please ask before republishing the app or reusing its code.
+© 2026 Iustinian Stefanescu. All rights reserved. The app is free to download and use. Please ask before republishing the app or reusing its code ([LICENSE](LICENSE)).
 
 <sub>All screenshots show made-up data. Ana and Mia aren't real people.</sub>

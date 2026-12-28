@@ -5,7 +5,7 @@ import kotlin.math.*
 data class BudgetRow(val cat: String, val budget: Double, val spent: Double, val last: Double, val forecast: Double, val runsOut: Int?, val status: String, /** The plan before anything was moved or carried over. */ val base: Double = budget, val moved: Double = 0.0, val carried: Double = 0.0, /** Subscriptions and bills still to come this month. */ val due: Double = 0.0) { val used get() = if (budget > 0) spent / budget else NA; val left get() = budget - spent }
 data class MonthRow(val start: Int, val income: Double, val spent: Double, val saved: Double, val impulse: Double, val need: Double, val want: Double, val cash: Double, val card: Double,
                     val savingsRate: Double, val impulseShare: Double, val dailyRate: Double, val workDays: Double, val noSpend: Int, val budget: Double, val count: Int, val finScore: Double, val cats: Map<String, Double>, val cashEnd: Double, val cardEnd: Double)
-data class PotRow(val pot: Pot, val saved: Double, val left: Double, val perMonth: Double, val likely: String, val best: String, val worst: String)
+data class PotRow(val pot: Pot, val saved: Double, val left: Double, val perMonth: Double, /** When it will be full. Null without a target. */ val eta: Eta?)
 data class SubRow(val sub: Sub, val perMonth: Double, val next: Int?, val status: String)
 data class CatStat(val cat: String, val count: Int, val total: Double, val joy: Double, val avg: Double, val joyPer100: Double, val regret: Double)
 data class NetRow(val month: Int, val real: Double, val calc: Double) { val untracked get() = real - calc }
@@ -85,8 +85,8 @@ class Money(val e: Engine) {
 
     val pots: List<PotRow> by lazy { d.pots.map { p ->
         val s = sav.filter { it.pot == p.name }; val got = s.sum() - back.filter { it.pot == p.name }.sum(); val left = (p.target ?: got) - got; val pm = s.between(today - 89, today).sum() / 3
-        fun eta(k: Double) = if (p.target == null) "" else if (left <= 0) "Reached" else if (pm > 0) Fmt.date(today + (left / (pm * k) * 30.4).toInt().coerceAtMost(36500)) else "No savings yet"
-        PotRow(p, got, max(0.0, left), pm, eta(1.0), eta(1.25), eta(.75)) } }
+        val moves = d.txs.filter { it.pot == p.name && it.date <= today && it.type in setOf("Saving", "Withdraw") }.map { it.date to if (it.type == "Saving") it.amount else -it.amount }
+        PotRow(p, got, max(0.0, left), pm, Etas(e).pot(p, got, moves)) } }
     val subs: List<SubRow> by lazy { rows(d.subs.filter { !it.income }) }; val incomes: List<SubRow> by lazy { rows(d.subs.filter { it.income }) }
     private fun rows(l: List<Sub>): List<SubRow> = l.map { s ->
         val pm = if (s.active) s.perMonth else 0.0

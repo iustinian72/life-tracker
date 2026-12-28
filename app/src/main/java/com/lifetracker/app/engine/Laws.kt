@@ -129,6 +129,7 @@ class Insights(val e: Engine) {
     /** Habits that come and go together, from 60 days. */
     val groups: List<HabitGroup> by lazy { habitGroups(e) }
     val split by lazy { ScoreSplit(e) }
+    /** Your own trackers and what goes with them. */ val own by lazy { OwnStats(e) }
     val habitPairs: List<Law> by lazy { buildList { for ((k, q) in HabitLinks(e, lawN).real) { val (a, b) = k; if (q.r <= 0) continue
         val ds = habitDays(a, b); val na = ds.count { e.habitDone[a][it] }; val nb = ds.count { e.habitDone[b][it] }; val both = ds.count { e.habitDone[a][it] && e.habitDone[b][it] }
         fun lift(x: Int, y: Int) = if (x < 5 || ds.size - x < 5) NA else both.toDouble() / x - (y - both).toDouble() / (ds.size - x)

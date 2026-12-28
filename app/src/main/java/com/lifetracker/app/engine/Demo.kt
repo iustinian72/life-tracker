@@ -53,7 +53,9 @@ object Demo {
             if (r.nextDouble() < .035) t(d, "Expense", g(260.0, 80.0).coerceAtLeast(90.0), "Card", listOf("Clothes", "Tech", "Health & sport")[r.nextInt(3)], kind = "Planned want", joy = 3 + r.nextInt(3), worth = r.nextDouble() < .8)
         }
         fun c(v: Double) = listOf(Change(BASE, v))
-        return base.copy(days = map, txs = tx, start = start, balanceDate = start,
+        val trials = listOf(Trial("x1", "A 20-minute walk", "own:energy", today - 70, 1, 21, seed = 11), Trial("x2", "No phone after 22:00", S.SLEEP.name, today - 9, 1, 14, true, 5)).filter { it.start >= start }
+        own(map, today, trials.firstOrNull { it.id == "x1" })
+        return base.copy(days = map, trials = trials, trackers = listOf(Tracker("coffee", "Coffee", "count", "cups", 0, color = 5, since = start), Tracker("energy", "Energy", "scale", "", 1, false, 1, start), Tracker("headache", "Headache", "yes", "", -1, color = 3, since = start)), txs = tx, start = start, balanceDate = start,
             goals = mapOf(G.KCAL to c(2400.0), G.CARBS to c(270.0), G.FATS to c(75.0), G.PROTEIN to c(145.0), G.SCHOOL to c(5.0), G.OUTSIDE to c(1.0), G.RUN to c(30.0), G.WEIGHT to c(76.0), G.STEPS to listOf(Change(start + 90, 9000.0, "Exam term"))),
             budgets = mapOf("Food & groceries" to listOf(Change(m0, 1000.0)), "Eating out" to listOf(Change(m0, 250.0)), "Transport" to listOf(Change(m0, 120.0)), "Fun & going out" to listOf(Change(m0, 450.0)), "Clothes" to listOf(Change(m0, 150.0)), "Subscriptions" to listOf(Change(m0, 60.0)), INCOME to listOf(Change(m0, 2450.0)), SAVE to listOf(Change(m0, 400.0))),
             habitNames = names.mapIndexed { i, s -> NameChange(BASE, i, s) },
@@ -65,5 +67,18 @@ object Demo {
             wishes = listOf(Wish("w1", "Headphones", 450.0, today - 8, 7), Wish("w2", "Concert ticket", 220.0, today - 2, 7), Wish("w3", "Third hoodie", 180.0, today - 40, 7, "dropped", today - 33)), owes = listOf(Owe("o1", "Andrei", 60.0, false, today - 6, note = "Pizza night")),
             snaps = listOf(1, 2, 3).map { k -> val m = today.date().withDayOfMonth(1).minusMonths((3 - k).toLong()).ep(); Snapshot(m, 180.0, 2500.0 + 350 * k, 900.0 + 500 * k, null) },
             nums = mapOf("startCash" to 400.0, "startCard" to 2600.0))
+    }
+
+    /** Trackers and plans. They have their own dice, so the rest of the sample stays as it always was. */
+    private fun own(map: HashMap<Int, DayLog>, today: Int, walk: Trial?) {
+        val r = Random(3); val plans = listOf("Finish the history essay", "Call grandma", "Clean the desk", "Go for a run", "Prepare the presentation", "Sort the photos")
+        for (d in map.keys.sorted()) {
+            val l = map.getValue(d); val night = map[d + 1]?.let { Math.floorMod(it.wake!! - it.bed!!, 1440) / 60.0 } ?: 7.5
+            val cups = (1.8 - .9 * (night - 7.5) + .6 * r.nextGaussian()).roundToInt().coerceIn(0, 5)
+            val energy = (5.6 + .3 * ((l.mood ?: 6.0) - 6) + (if (walk?.on(d) == true) 1.4 else 0.0) + r.nextGaussian()).roundToInt().coerceIn(1, 10)
+            var x = l.track("energy", energy.toDouble()); if (cups > 0) x = x.track("coffee", cups.toDouble()); if (r.nextDouble() < .12 + .05 * max(0.0, 7 - night)) x = x.track("headache", 1.0)
+            if (d > today - 40) x = x.copy(plan = plans[Math.floorMod(d, plans.size)], planDone = if (d == today) null else r.nextDouble() < .7)
+            map[d] = x
+        }
     }
 }
