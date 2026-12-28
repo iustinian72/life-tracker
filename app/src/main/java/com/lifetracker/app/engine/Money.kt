@@ -2,13 +2,15 @@ package com.lifetracker.app.engine
 
 import kotlin.math.*
 
-data class BudgetRow(val cat: String, val budget: Double, val spent: Double, val last: Double, val forecast: Double, val runsOut: Int?, val status: String) { val used get() = if (budget > 0) spent / budget else NA; val left get() = budget - spent }
+data class BudgetRow(val cat: String, val budget: Double, val spent: Double, val last: Double, val forecast: Double, val runsOut: Int?, val status: String, /** The plan before anything was moved or carried over. */ val base: Double = budget, val moved: Double = 0.0, val carried: Double = 0.0, /** Subscriptions and bills still to come this month. */ val due: Double = 0.0) { val used get() = if (budget > 0) spent / budget else NA; val left get() = budget - spent }
 data class MonthRow(val start: Int, val income: Double, val spent: Double, val saved: Double, val impulse: Double, val need: Double, val want: Double, val cash: Double, val card: Double,
                     val savingsRate: Double, val impulseShare: Double, val dailyRate: Double, val workDays: Double, val noSpend: Int, val budget: Double, val count: Int, val finScore: Double, val cats: Map<String, Double>, val cashEnd: Double, val cardEnd: Double)
 data class PotRow(val pot: Pot, val saved: Double, val left: Double, val perMonth: Double, val likely: String, val best: String, val worst: String)
 data class SubRow(val sub: Sub, val perMonth: Double, val next: Int?, val status: String)
 data class CatStat(val cat: String, val count: Int, val total: Double, val joy: Double, val avg: Double, val joyPer100: Double, val regret: Double)
 data class NetRow(val month: Int, val real: Double, val calc: Double) { val untracked get() = real - calc }
+/** A payment or income that is on its way. */
+data class Due(val date: Int, val name: String, val amount: Double, val income: Boolean, val cat: String, val sub: Sub)
 data class Cond(val name: String, val on: Double, val off: Double, val gap: Double, val days: Int)
 data class Rec(val label: String, val value: String, val detail: String)
 
@@ -39,45 +41,61 @@ class Money(val e: Engine) {
     val now by lazy { months.last() }
     val prev by lazy { months.getOrNull(months.size - 2) }
 
-    fun wallet(pay: String, until: Int): Double { fun f(l: List<Tx>) = l.filter { it.pay == pay && it.date in d.balanceDate..until }.sum()
-        return d.num(if (pay == "Cash") "startCash" else "startCard") + f(inc) - f(exp) - f(sav) }
-    val cash by lazy { wallet("Cash", today) }; val card by lazy { wallet("Card", today) }; val inPots by lazy { sav.sum() }; val net by lazy { cash + card + inPots }
+    private val moves = tx.filter { it.type == "Transfer" }; private val back = tx.filter { it.type == "Withdraw" }; private val fixes = tx.filter { it.type == "Adjust" }
+    fun wallet(pay: String, until: Int): Double { val a = d.balanceDate; fun f(l: List<Tx>, p: String = pay) = l.filter { it.pay == p && it.date in a..until }.sum()
+        val other = if (pay == "Cash") "Card" else "Cash"
+        val lent = d.owes.filter { it.pay == pay }.sumOf { o -> val s = if (o.mine) o.amount else -o.amount; (if (o.date in a..until) s else 0.0) - (if (o.settled != null && o.settled in a..until) s else 0.0) }
+        return d.num(if (pay == "Cash") "startCash" else "startCard") + f(inc) - f(exp) - f(sav) + f(back) + f(fixes) - f(moves) + f(moves, other) + lent }
+    /** Open loans: what others owe you, and what you owe. */
+    val owedToMe by lazy { d.owes.filter { !it.mine && it.settled == null && it.date <= today }.sumOf { it.amount } }; val iOwe by lazy { d.owes.filter { it.mine && it.settled == null && it.date <= today }.sumOf { it.amount } }
+    val cash by lazy { wallet("Cash", today) }; val card by lazy { wallet("Card", today) }; val inPots by lazy { sav.sum() - back.sum() }; val net by lazy { cash + card + inPots + owedToMe - iOwe }
 
     val budgets: List<BudgetRow> by lazy {
         d.categories.map { c ->
-            val x = exp.filter { it.category == c }; val sp = x.between(mStart, today).sum(); val b = d.budget(c, today).na(); val r30 = x.between(today - 29, today).sum() / 30; val fc = sp + r30 * daysLeft
-            val status = if (!b.ok) "No budget" else if (sp > b) "Over budget" else if (fc <= b || r30 <= 0) "On track" else "Runs out early"
+            val x = exp.filter { it.category == c }; val sp = x.between(mStart, today).sum(); val b = d.limit(c, today).na(); val bills = dueNow.filter { !it.income && it.cat == c }.sumOf { it.amount }; val r30 = x.filter { !it.auto && !isBill(it) }.between(today - 29, today).sum() / 30; val fc = sp + r30 * daysLeft + bills
+            val status = if (!b.ok) "No budget" else if (sp > b) "Over budget" else if (fc <= b || r30 <= 0 && bills <= 0) "On track" else "Runs out early"
             // corrected against the workbook, which divides by 30 twice here
-            BudgetRow(c, b, sp, x.between(dt.minusMonths(1).withDayOfMonth(1).ep(), mStart - 1).sum(), fc, if (status == "Runs out early") today + ((b - sp) / r30).toInt() else null, status)
+            BudgetRow(c, b, sp, x.between(dt.minusMonths(1).withDayOfMonth(1).ep(), mStart - 1).sum(), fc, if (status == "Runs out early") (if (r30 > 0) today + ((b - sp - bills) / r30).toInt().coerceIn(0, daysLeft) else mStart + dim - 1) else null, status, d.budget(c, today) ?: 0.0, d.moved(c, today), if (d.budget(c, today) != null) d.carried(c, today) else 0.0, bills)
         }
     }
     /** Status words of the Money Dashboard. */
     fun health(b: BudgetRow): String { if (!b.budget.ok) return "No budget"; val gone = dom.toDouble() / dim; val u = if (b.budget > 0) b.used else if (b.spent > 0) 9.0 else 0.0
         return if (b.spent > b.budget) "Over" else if (u > gone + .1) "Ahead of pace" else if (b.forecast > b.budget) "Watch" else "On track" }
     val totalBudget by lazy { e.totalBudget(today).let { if (it > 0) it else NA } }
-    val usualDaily by lazy { exp.between(today - 29, today).sum() / 30 }
-    val safeToSpend: Double by lazy { val w = cash + card; max(0.0, if (totalBudget.ok) min(totalBudget - now.spent, w) else w) / (daysLeft + 1) }
+    /** Bills come on top: they have their own dates. */
+    val usualDaily by lazy { exp.filter { !isBill(it) }.between(today - 29, today).sum() / 30 }
+    /** What may still go this month: the tighter of budget and wallet, without the bills that are on their way and the saving you planned. */
+    val pool: Double by lazy { val w = cash + card - saveLeft; (if (totalBudget.ok) (if (walletSet) min(totalBudget - now.spent, w) else totalBudget - now.spent) else w) - billsLeft }
+    val safeToSpend: Double by lazy { max(0.0, pool) / (daysLeft + 1) }
+    /** Payments and income from today on that are not in the log yet. */
+    val coming: List<Due> by lazy { d.subs.filter { it.active }.flatMap { s -> s.dates(today, today + 62).filter { x -> x > (s.paid ?: -1) || !s.auto }.filter { x -> x > today || tx.none { it.date == today && (it.id == "sub-${s.id}-$x" || it.note.equals(s.name, true)) } }.map { Due(it, s.name, s.amount, s.income, d.catOf(s), s) } }.sortedWith(compareBy({ it.date }, { !it.income })) }
+    val dueNow by lazy { coming.filter { it.date < mStart + dim } }
+    val billsLeft by lazy { dueNow.filter { !it.income }.sumOf { it.amount } }
+    /** The part of the monthly saving plan not put aside yet. */
+    val saveLeft by lazy { max(0.0, (d.budget(SAVE, today) ?: 0.0) - (now.saved)) }
+    private val billNames = d.subs.filter { !it.income }.map { it.name.trim().lowercase() }.toSet()
+    /** Rent, a phone plan or a subscription, logged by itself or by hand. */
+    fun isBill(t: Tx) = t.auto || t.note.isNotBlank() && t.note.trim().lowercase() in billNames
     /** Without starting balances the wallet can go negative and hide the budget. */
     val walletSet by lazy { d.nums.containsKey("startCash") || d.nums.containsKey("startCard") }
-    val monthEnd by lazy { now.spent + usualDaily * daysLeft }
+    val monthEnd by lazy { now.spent + usualDaily * daysLeft + billsLeft }
     private val sd30 by lazy { sd(e.last(e[S.SPENT], 30)).orNull() ?: 0.0 }
     val monthLo by lazy { max(now.spent, monthEnd - 1.2816 * sd30 * sqrt(daysLeft.toDouble())) }; val monthHi by lazy { monthEnd + 1.2816 * sd30 * sqrt(daysLeft.toDouble()) }
     fun workDays(amount: Double) = now.dailyRate.let { if (it.ok && it > 0) amount / it else NA }
 
     val pots: List<PotRow> by lazy { d.pots.map { p ->
-        val s = sav.filter { it.pot == p.name }; val got = s.sum(); val left = (p.target ?: got) - got; val pm = s.between(today - 89, today).sum() / 3
+        val s = sav.filter { it.pot == p.name }; val got = s.sum() - back.filter { it.pot == p.name }.sum(); val left = (p.target ?: got) - got; val pm = s.between(today - 89, today).sum() / 3
         fun eta(k: Double) = if (p.target == null) "" else if (left <= 0) "Reached" else if (pm > 0) Fmt.date(today + (left / (pm * k) * 30.4).toInt().coerceAtMost(36500)) else "No savings yet"
         PotRow(p, got, max(0.0, left), pm, eta(1.0), eta(1.25), eta(.75)) } }
-    val subs: List<SubRow> by lazy { d.subs.map { s ->
-        val pm = if (!s.active) 0.0 else when (s.every) { "Yearly" -> s.amount / 12; "Weekly" -> s.amount * 52 / 12; else -> s.amount }
-        val nx = if (!s.active || s.first == null) null else if (s.first >= today) s.first else when (s.every) {
-            "Weekly" -> today + Math.floorMod(s.first - today, 7)
-            else -> { var k = 0L; val f = s.first.date(); var r = f; while (r.ep() < today) { k++; r = if (s.every == "Yearly") f.plusYears(k) else f.plusMonths(k) }; r.ep() } }
-        SubRow(s, pm, nx, if (!s.active) "Paused" else if (nx == null) "Add the first payment date" else when (nx - today) { 0 -> "Renews today"; 1 -> "Renews tomorrow"; else -> "In ${nx - today} days" }) }.sortedBy { it.next ?: Int.MAX_VALUE } }
+    val subs: List<SubRow> by lazy { rows(d.subs.filter { !it.income }) }; val incomes: List<SubRow> by lazy { rows(d.subs.filter { it.income }) }
+    private fun rows(l: List<Sub>): List<SubRow> = l.map { s ->
+        val pm = if (s.active) s.perMonth else 0.0
+        val nx = if (!s.active || s.first == null) null else s.dates(if (s.auto && (s.paid ?: -1) >= today) today + 1 else today, max(today, s.first) + 370).firstOrNull()
+        SubRow(s, pm, nx, if (!s.active) (if (s.ended != null) "Cancelled" else "Paused") else if (nx == null) "Add the first payment date" else when (nx - today) { 0 -> "Renews today"; 1 -> "Renews tomorrow"; else -> "In ${nx - today} days" }) }.sortedBy { it.next ?: Int.MAX_VALUE }
     val subsMonthly by lazy { subs.sumOf { it.perMonth } }
 
     val netRows: List<NetRow> by lazy { d.snaps.filter { it.total != null }.sortedBy { it.month }.map { s ->
-        NetRow(s.month, s.total!!, if (s.month < d.balanceDate) NA else d.num("startCash") + d.num("startCard") + inc.between(d.balanceDate, s.month - 1).sum() - exp.between(d.balanceDate, s.month - 1).sum()) } }
+        NetRow(s.month, s.total!!, if (s.gap != null) s.total!! - s.gap else if (s.month < d.balanceDate) NA else d.num("startCash") + d.num("startCard") + inc.between(d.balanceDate, s.month - 1).sum() - exp.between(d.balanceDate, s.month - 1).sum()) } }
 
     val byCategory: List<CatStat> by lazy { (d.categories + exp.map { it.category }).distinct().filter { it.isNotBlank() }.map { c -> val x = exp.filter { it.category == c }
         val j = avg(x.map { it.joy?.toDouble().na() }); val a = avg(x.map { it.amount }); val ans = x.filter { it.worth != null }

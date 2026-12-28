@@ -55,7 +55,7 @@ class Store(private val app: Context) {
         scope.launch {
             try {
                 val a = withContext(io) { read(d).also { x -> if (!demo) { val m = HashMap<String, Stamp>(); d.readableDatabase.rawQuery("SELECT k,at,dev,seq FROM sync", null).use { while (it.moveToNext()) m[it.getString(0)] = Stamp(it.getLong(1), it.getString(2), it.getLong(3)) }; side = Side2(x, m, m.values.maxOfOrNull { it.seq } ?: 0L, "ph") } } }
-                if (d === db) { data = a; recompute(); keepCopy(a) }
+                if (d === db) { data = a; recompute(); keepCopy(a); renew() }
             } catch (x: Exception) { error = "Your data could not be opened: ${x.message}" }
         }
     }
@@ -81,7 +81,8 @@ class Store(private val app: Context) {
     private fun note(s: Snap) { val told = nos(flags.getString("n.alerted", "")!!).filter { n -> s.w.open.any { it.no == n } }; val a = unseen(s).firstOrNull { it.name in LOUD && it.no !in told && s.today >= LOCK }; flags.edit().putString("n.alerted", told.joinToString(",")).putString("n.alert", if (a == null || pref("edition") == "PICO") "" else "${a.no}\n${a.name}\n${a.detail}").apply() }
 
     /** The few numbers the daily notification needs, so it never has to open the database. */
-    private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).apply() }
+    private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).putBoolean("n.money", Cat.FIN in s.data.cats && s.data.checkinOn && pref("edition") != "PICO")
+        .putString("n.bills", if (Cat.FIN !in s.data.cats) "" else s.money.coming.filter { !it.income && it.sub.every != "Weekly" }.joinToString("\n") { "${it.date}\t${it.name.replace('\t', ' ').replace('\n', ' ')}\t${it.amount}\t${if (it.sub.trial == it.date) 1 else 0}" }).apply() }
 
     /** [old] is what the data was before this edit. */
     private fun write(old: AppData, f: (SQLiteDatabase) -> Unit) {
@@ -229,7 +230,11 @@ class Store(private val app: Context) {
     val backupAge: Int? get() = pref("backup").toIntOrNull()?.let { today - it }
     fun finishOnboarding() { flags.edit().putBoolean("onboarded", true).apply(); onboarded = true }
     /** Called on resume so the app follows midnight. */
-    fun tick() { val t = LocalDate.now().ep(); if (t != today) { today = t; recompute() } }
+    fun tick() { val t = LocalDate.now().ep(); if (t != today) { today = t; recompute(); renew() } }
+    /** Subscriptions that log themselves. */
+    fun renew() { if (demo || !onboarded || today < LOCK) return; val (t, s) = data.renew(today); if (t.isEmpty() && s == data.subs) return; all { it.copy(subs = s, txs = it.txs + t) } }
+    /** Several rows at once, such as a check-in: one calculation, one write. */
+    fun all(f: (AppData) -> AppData) { val was = data; val a = f(was); if (a == was) return; data = a; recompute(); write(was) { it.change(was, a) } }
 
     fun csvDays(): String {
         val e = Engine(exportable(data), today); val b = StringBuilder("Date," + S.entries.joinToString(",") { it.label } + ",Workout type,Note\n")

@@ -67,12 +67,14 @@ data class DayLog(
     }
 }
 
-/** One row of the Money Log. type: Expense, Income or Saving. */
+/** One row of the Money Log. type: Expense, Income or Saving; Withdraw takes money back out of a pot, Transfer moves it between card and cash ([pay] is where it left), Adjust sets a balance right after a check-in and can be negative. */
 data class Tx(
     val id: String = newId(), val date: Int, val type: String = "Expense", val amount: Double = 0.0, val pay: String = "Card",
     val category: String = "", val source: String = "", val pot: String = "", val kind: String = "", val joy: Int? = null,
     val worth: Boolean? = null, val note: String = "",
 ) {
+    /** Logged by a subscription, not by a person. */ val auto get() = id.startsWith("sub-")
+    /** Says nothing about whether somebody opened the app that day. */ val silent get() = auto || type == "Adjust" || id.startsWith("bnk-")
     fun json() = JSONObject().put("id", id).put("d", date).put("t", type).put("a", amount).put("p", pay).put("c", category).put("s", source)
         .put("pot", pot).put("k", kind).put("j", joy ?: JSONObject.NULL).put("w", worth ?: JSONObject.NULL).put("n", note)
     companion object {
@@ -91,16 +93,41 @@ data class Pot(val id: String = newId(), val name: String, val target: Double? =
     companion object { fun of(o: JSONObject) = Pot(o.str("id"), o.str("n"), o.num("t"), o.int("b")) }
 }
 
-data class Sub(val id: String = newId(), val name: String, val amount: Double, val every: String = "Monthly", val first: Int? = null, val pay: String = "Card", val active: Boolean = true) {
-    fun json() = JSONObject().put("id", id).put("n", name).put("a", amount).put("e", every).put("f", first ?: JSONObject.NULL).put("p", pay).put("on", active)
-    companion object { fun of(o: JSONObject) = Sub(o.str("id"), o.str("n"), o.getDouble("a"), o.str("e"), o.int("f"), o.str("p"), o.bool("on") != false) }
+/** Money that moves by itself. type: "" for a subscription, "Bill" for rent or a phone plan, "Income" for an allowance or a salary. */
+data class Sub(val id: String = newId(), val name: String, val amount: Double, val every: String = "Monthly", val first: Int? = null, val pay: String = "Card", val active: Boolean = true,
+               val type: String = "", /** Spending category, or the source of an income. */ val cat: String = "", /** Writes each payment into the Money Log by itself. */ val auto: Boolean = false, /** Last payment day already taken care of. */ val paid: Int? = null,
+               /** The day a free trial ends. */ val trial: Int? = null, /** Earlier prices, with the day each one began. */ val prices: List<Change> = emptyList(), /** Days it was used, newest last. */ val used: List<Int> = emptyList(), /** The day it was cancelled. */ val ended: Int? = null) {
+    val income get() = type == "Income"
+    val perMonth get() = when (every) { "Yearly" -> amount / 12; "Every 3 months" -> amount / 3; "Weekly" -> amount * 52 / 12; else -> amount }
+    /** Payment days from [a] to [b], both included. The 31st becomes the last day of a shorter month. */
+    fun dates(a: Int, b: Int): List<Int> { val f0 = first ?: return emptyList(); if (b < a || b < f0) return emptyList(); val out = ArrayList<Int>()
+        if (every == "Weekly") { var d = f0 + maxOf(0, (a - f0 + 6).floorDiv(7)) * 7; while (d <= b) { out += d; d += 7 }; return out }
+        val step = when (every) { "Yearly" -> 12L; "Every 3 months" -> 3L; else -> 1L }; val f = f0.date(); var k = maxOf(0L, java.time.temporal.ChronoUnit.MONTHS.between(f, a.date()) / step - 1)
+        while (true) { val d = f.plusMonths(k * step).ep(); if (d > b) return out; if (d >= a) out += d; k++ } }
+    /** The payment as it goes into the Money Log. The same day always gives the same row, so nothing is ever logged twice. */
+    fun pay(d: Int, category: String) = if (income) Tx("sub-$id-$d", d, "Income", amount, pay, source = category, note = name) else Tx("sub-$id-$d", d, "Expense", amount, pay, category, kind = if (type == "Bill") "Need" else "Planned want", note = name)
+    fun json() = JSONObject().put("id", id).put("n", name).put("a", amount).put("e", every).put("f", first ?: JSONObject.NULL).put("p", pay).put("on", active).apply { if (type.isNotEmpty()) put("t", type); if (cat.isNotEmpty()) put("c", cat); if (auto) put("au", true); paid?.let { put("pd", it) }; trial?.let { put("tr", it) }; ended?.let { put("en", it) }
+        if (prices.isNotEmpty()) put("pr", JSONArray(prices.map { JSONObject().put("d", it.date).put("v", it.value ?: 0.0) })); if (used.isNotEmpty()) put("us", JSONArray(used)) }
+    companion object { fun of(o: JSONObject) = Sub(o.str("id"), o.str("n"), o.getDouble("a"), o.str("e"), o.int("f"), o.str("p"), o.bool("on") != false, o.str("t"), o.str("c"), o.bool("au") == true, o.int("pd"), o.int("tr"), o.optJSONArray("pr")?.objs()?.map { Change(it.getInt("d"), it.num("v")) } ?: emptyList(), o.optJSONArray("us")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: emptyList(), o.int("en")) }
+}
+
+/** Something you'd like to buy, but not today. state: "" waiting, "bought" or "dropped". */
+data class Wish(val id: String = newId(), val name: String, val price: Double, val added: Int, val wait: Int = 7, val state: String = "", val done: Int? = null) {
+    val ready get() = added + wait
+    fun json() = JSONObject().put("id", id).put("n", name).put("a", price).put("d", added).put("w", wait).put("s", state).put("x", done ?: JSONObject.NULL)
+    companion object { fun of(o: JSONObject) = Wish(o.str("id"), o.str("n"), o.getDouble("a"), o.getInt("d"), o.int("w") ?: 7, o.str("s"), o.int("x")) }
+}
+/** Money between you and somebody else. [mine]: you are the one who owes. */
+data class Owe(val id: String = newId(), val who: String, val amount: Double, val mine: Boolean = false, val date: Int, val pay: String = "Card", val note: String = "", /** The day it was paid back. */ val settled: Int? = null) {
+    fun json() = JSONObject().put("id", id).put("w", who).put("a", amount).put("m", mine).put("d", date).put("p", pay).put("n", note).put("x", settled ?: JSONObject.NULL)
+    companion object { fun of(o: JSONObject) = Owe(o.str("id"), o.str("w"), o.getDouble("a"), o.bool("m") == true, o.getInt("d"), o.str("p"), o.str("n"), o.int("x")) }
 }
 
 /** Real balances typed on the 1st of a month. */
-data class Snapshot(val month: Int, val cash: Double? = null, val card: Double? = null, val savings: Double? = null, val other: Double? = null) {
+data class Snapshot(val month: Int, val cash: Double? = null, val card: Double? = null, val savings: Double? = null, val other: Double? = null, /** Cash and card against what the app expected when they were typed. */ val gap: Double? = null) {
     val total: Double? get() = listOfNotNull(cash, card, savings, other).let { if (it.isEmpty()) null else it.sum() }
-    fun json() = JSONObject().put("m", month).put("c", cash ?: JSONObject.NULL).put("k", card ?: JSONObject.NULL).put("s", savings ?: JSONObject.NULL).put("o", other ?: JSONObject.NULL)
-    companion object { fun of(o: JSONObject) = Snapshot(o.getInt("m"), o.num("c"), o.num("k"), o.num("s"), o.num("o")) }
+    fun json() = JSONObject().put("m", month).put("c", cash ?: JSONObject.NULL).put("k", card ?: JSONObject.NULL).put("s", savings ?: JSONObject.NULL).put("o", other ?: JSONObject.NULL).apply { gap?.let { put("g", it) } }
+    companion object { fun of(o: JSONObject) = Snapshot(o.getInt("m"), o.num("c"), o.num("k"), o.num("s"), o.num("o"), o.num("g")) }
 }
 
 /** A value that applies from [date] until the next change. */
@@ -218,6 +245,7 @@ data class AppData(
     /** Achievements handed out, with the day. */ val feats: Map<String, Int> = emptyMap(),
     /** Small things done in the app, counted. */ val marks: Map<String, Int> = emptyMap(),
     /** People you compared with, latest first. */ val rivals: List<Rival> = emptyList(),
+    val wishes: List<Wish> = emptyList(), val owes: List<Owe> = emptyList(),
 ) {
     /** What the app calls you. Empty when not given. */
     val name: String get() = prefs["name"] ?: ""
@@ -245,6 +273,19 @@ data class AppData(
         val m = d.date().withDayOfMonth(1).ep()
         return budgets[cat]?.filter { it.date <= m }?.maxByOrNull { it.date }?.value
     }
+    /** Money moved into a category (or out of it, when negative) for one month only. */
+    fun moved(cat: String, d: Int): Double { val m = d.date().withDayOfMonth(1).ep(); return budgets["+$cat"]?.firstOrNull { it.date == m }?.value ?: 0.0 }
+    /** The month a category started to carry over what is left, or null. */
+    fun carries(cat: String): Int? = nums["roll:$cat"]?.toInt()?.takeIf { it > 0 }
+    /** What earlier months left over. Overspending is taken off the same way. */
+    fun carried(cat: String, d: Int): Double { val from = carries(cat) ?: return 0.0; val end = d.date().withDayOfMonth(1); var m = from.date().withDayOfMonth(1); var sum = 0.0; if (!m.isBefore(end)) return 0.0
+        val by = HashMap<Int, Double>(); txs.forEach { if (it.type == "Expense" && it.category == cat && it.date >= from && it.date < end.ep()) by.merge(it.date.date().withDayOfMonth(1).ep(), it.amount, Double::plus) }
+        while (m.isBefore(end)) { val k = m.ep(); val b = budget(cat, k); if (b != null) sum += b + moved(cat, k) - (by[k] ?: 0.0); m = m.plusMonths(1) }; return sum }
+    /** What a category may spend in the month of [d], with everything counted. Null without a budget. */
+    fun limit(cat: String, d: Int): Double? { val b = budget(cat, d); val x = moved(cat, d); return if (b == null && x == 0.0) null else (b ?: 0.0) + x + (if (b != null) carried(cat, d) else 0.0) }
+    /** The monthly balance check-in can be switched off. */ val checkinOn get() = nums["checkin_off"] != 1.0
+    /** True from the 1st to the 10th, until the balances are typed or the month is skipped. */
+    fun checkinDue(d: Int): Boolean { val m = d.date().withDayOfMonth(1).ep(); return d >= LOCK && on(Cat.FIN) && checkinOn && d.date().dayOfMonth <= 10 && nums["checkin_skip"] != m.toDouble() && snaps.none { it.month == m && it.total != null } }
     fun habitName(slot: Int, d: Int): String = habitNames.filter { it.slot == slot && it.date <= d }.maxByOrNull { it.date }?.name ?: ""
 
     fun docs(): Map<String, JSONObject> {
@@ -258,6 +299,7 @@ data class AppData(
             "pots" to JSONObject().put("l", JSONArray(pots.map { it.json() })),
             "subs" to JSONObject().put("l", JSONArray(subs.map { it.json() })),
             "snaps" to JSONObject().put("l", JSONArray(snaps.map { it.json() })),
+            "wishes" to JSONObject().put("l", JSONArray(wishes.map { it.json() })), "owes" to JSONObject().put("l", JSONArray(owes.map { it.json() })),
             "nums" to JSONObject().apply { nums.forEach { (k, v) -> put(k, v) } },
             "lists" to JSONObject().put("wt", JSONArray(workoutTypes)).put("cat", JSONArray(categories)).put("src", JSONArray(sources)).put("ev", JSONArray(eventTypes)),
             "meta" to JSONObject().put("start", start).put("bal", balanceDate),
@@ -282,7 +324,7 @@ data class AppData(
                 meta?.int("bal") ?: d.balanceDate, docs["events"]?.str("mode")?.ifBlank { null } ?: "each",
                 lists?.optJSONArray("wt")?.strs() ?: d.workoutTypes, lists?.optJSONArray("cat")?.strs() ?: d.categories,
                 lists?.optJSONArray("src")?.strs() ?: d.sources, lists?.optJSONArray("ev")?.strs() ?: d.eventTypes,
-                docs["prefs"]?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap(), counts("got"), counts("marks"), list("rivals").mapNotNull(Rival::of))
+                docs["prefs"]?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap(), counts("got"), counts("marks"), list("rivals").mapNotNull(Rival::of), list("wishes").map(Wish::of), list("owes").map(Owe::of))
         }
         fun backup(a: AppData): String = JSONObject().put("app", "Life Tracker").put("version", 1)
             .put("days", JSONObject().apply { a.days.forEach { (k, v) -> put(k.toString(), v.json()) } })

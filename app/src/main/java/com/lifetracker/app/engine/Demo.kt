@@ -55,12 +55,14 @@ object Demo {
         fun c(v: Double) = listOf(Change(BASE, v))
         return base.copy(days = map, txs = tx, start = start, balanceDate = start,
             goals = mapOf(G.KCAL to c(2400.0), G.CARBS to c(270.0), G.FATS to c(75.0), G.PROTEIN to c(145.0), G.SCHOOL to c(5.0), G.OUTSIDE to c(1.0), G.RUN to c(30.0), G.WEIGHT to c(76.0), G.STEPS to listOf(Change(start + 90, 9000.0, "Exam term"))),
-            budgets = mapOf("Food & groceries" to listOf(Change(m0, 1000.0)), "Eating out" to listOf(Change(m0, 250.0)), "Transport" to listOf(Change(m0, 120.0)), "Fun & going out" to listOf(Change(m0, 450.0)), "Clothes" to listOf(Change(m0, 150.0)), "Subscriptions" to listOf(Change(m0, 60.0))),
+            budgets = mapOf("Food & groceries" to listOf(Change(m0, 1000.0)), "Eating out" to listOf(Change(m0, 250.0)), "Transport" to listOf(Change(m0, 120.0)), "Fun & going out" to listOf(Change(m0, 450.0)), "Clothes" to listOf(Change(m0, 150.0)), "Subscriptions" to listOf(Change(m0, 60.0)), INCOME to listOf(Change(m0, 2450.0)), SAVE to listOf(Change(m0, 400.0))),
             habitNames = names.mapIndexed { i, s -> NameChange(BASE, i, s) },
             events = listOf(Event("e1", "Exams", "Winter exam session", false, exam.first, exam.last), Event("e2", "Travel", "Trip to the mountains", false, trip.first, trip.last),
                 Event("e3", "Other", "No phone after 22:00", true, start + 130, start + 150, true, S.PHONE.name), Event("e4", "Vacation", "Weekend away", false, today + 3, today + 6)),
             pots = listOf(Pot("p1", "Laptop", 5000.0, today + 240), Pot("p2", "Summer trip", 2000.0, today + 120)),
-            subs = listOf(Sub("s1", "Music", 45.0, "Monthly", start, "Card"), Sub("s2", "Cloud storage", 90.0, "Yearly", start + 20, "Card"), Sub("s3", "Gym", 150.0, "Monthly", today + 2 - 28, "Card")),
+            subs = listOf(Sub("s1", "Music", 45.0, "Monthly", start.date().withDayOfMonth(1).ep(), "Card", prices = listOf(Change(start, 38.0), Change(start + 100, 45.0)), used = listOf(9, 6, 4, 2, 1, 0).map { today - it }), Sub("s2", "Cloud storage", 90.0, "Yearly", start + 20, "Card"), Sub("s3", "Gym", 150.0, "Monthly", today + 2 - 28, "Card", used = listOf(12, 8, 5, 3).map { today - it }), Sub("s4", "Phone plan", 35.0, "Monthly", today + 9 - 60, "Card", type = "Bill"),
+                Sub("s5", "Video streaming", 40.0, "Monthly", today + 5, "Card", trial = today + 5), Sub("s6", "Allowance", 1500.0, "Monthly", start.date().withDayOfMonth(1).ep(), "Card", type = "Income"), Sub("s7", "News app", 25.0, "Monthly", start + 3, "Card", active = false, ended = today - 80)),
+            wishes = listOf(Wish("w1", "Headphones", 450.0, today - 8, 7), Wish("w2", "Concert ticket", 220.0, today - 2, 7), Wish("w3", "Third hoodie", 180.0, today - 40, 7, "dropped", today - 33)), owes = listOf(Owe("o1", "Andrei", 60.0, false, today - 6, note = "Pizza night")),
             snaps = listOf(1, 2, 3).map { k -> val m = today.date().withDayOfMonth(1).minusMonths((3 - k).toLong()).ep(); Snapshot(m, 180.0, 2500.0 + 350 * k, 900.0 + 500 * k, null) },
             nums = mapOf("startCash" to 400.0, "startCard" to 2600.0))
     }

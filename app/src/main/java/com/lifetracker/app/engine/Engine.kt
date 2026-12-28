@@ -117,7 +117,7 @@ class Engine(val data: AppData, val today: Int) {
         val ch = (data.goals[k] ?: emptyList()).sortedBy { it.date }; val p = GOALS.first { it.key == k }.preset
         DoubleArray(n) { i -> val c = ch.lastOrNull { it.date <= date(i) }; (if (c != null) c.value else p).na() }
     }
-    fun totalBudget(d: Int): Double = data.categories.mapNotNull { data.budget(it, d) }.let { if (it.isEmpty()) 0.0 else it.sum() }
+    fun totalBudget(d: Int): Double = data.categories.mapNotNull { data.limit(it, d) }.let { if (it.isEmpty()) 0.0 else it.sum() + data.unplanned(d) }
 
     val cats = data.cats
 
@@ -139,7 +139,7 @@ class Engine(val data: AppData, val today: Int) {
         for (i in 0 until n) {
             val d = date(i); val l = data.days[d] ?: DayLog(); val tx = byDay[d] ?: emptyList()
             val dt = d.date(); val dom = dt.dayOfMonth; val dim = dt.lengthOfMonth()
-            logged[i] = !l.isEmpty || tx.isNotEmpty()
+            logged[i] = !l.isEmpty || tx.any { !it.silent }
             val ev = evs.filter { it.start <= d && (it.end ?: Int.MAX_VALUE) >= d }
             event[i] = ev.isNotEmpty()
             val excl = when (data.eventMode) { "all" -> false; "none" -> ev.isNotEmpty(); else -> ev.any { !it.include } }
@@ -177,13 +177,14 @@ class Engine(val data: AppData, val today: Int) {
             fun sum(t: String, f: (Tx) -> Boolean = { true }) = tx.filter { it.type == t && f(it) }.sumOf { it.amount }
             if (money) {
                 this[S.SPENT][i] = sum("Expense"); this[S.IMPULSE][i] = sum("Expense") { it.kind == "Impulse" }; this[S.INCOME][i] = sum("Income"); this[S.SAVED][i] = sum("Saving")
-                nospend[i] = if (this[S.SPENT][i] == 0.0) 1.0 else 0.0
+                nospend[i] = if (sum("Expense") { !it.auto } == 0.0) 1.0 else 0.0 // a subscription renewing by itself doesn't spoil the day
             }
+            val quiet = if (!money && moneyInUse && tx.isNotEmpty()) 1.0 else 0.0 // paid by itself on a day nobody logged: it counts for the month, not as a day
             fun z(s: S) = this[s][i].orNull() ?: 0.0
             val new = dom == 1 || i == 0
-            spentMtd[i] = (if (new) 0.0 else spentMtd[i - 1]) + z(S.SPENT); incMtd[i] = (if (new) 0.0 else incMtd[i - 1]) + z(S.INCOME); savMtd[i] = (if (new) 0.0 else savMtd[i - 1]) + z(S.SAVED)
+            spentMtd[i] = (if (new) 0.0 else spentMtd[i - 1]) + z(S.SPENT) + (if (quiet > 0) sum("Expense") else 0.0); incMtd[i] = (if (new) 0.0 else incMtd[i - 1]) + z(S.INCOME) + (if (quiet > 0) sum("Income") else 0.0); savMtd[i] = (if (new) 0.0 else savMtd[i - 1]) + z(S.SAVED)
             spent7[i] = win(this[S.SPENT], i, 7).valid().sum(); imp7[i] = win(this[S.IMPULSE], i, 7).valid().sum()
-            sinceIncome[i] = if (z(S.INCOME) > 0) 0.0 else if (i > 0) sinceIncome[i - 1] + 1 else NA
+            sinceIncome[i] = if (z(S.INCOME) > 0 || quiet > 0 && sum("Income") > 0) 0.0 else if (i > 0) sinceIncome[i - 1] + 1 else NA
 
             // sleep
             val lo = gl(G.SLEEP_MIN, i); val hi = gl(G.SLEEP_MAX, i)

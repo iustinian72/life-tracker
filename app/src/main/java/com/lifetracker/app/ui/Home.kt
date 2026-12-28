@@ -75,7 +75,7 @@ fun keyLine(ctx: Ctx, c: Cat, i: Int): String { val e = ctx.e; fun f(s: S, pre: 
     fun line(vararg x: String?) = x.filterNotNull().joinToString(", ").ifEmpty { "Nothing logged yet" }.replaceFirstChar { it.uppercase() }
 return when (c) {
     Cat.HEALTH -> line(f(S.SLEEP, post = " sleep"), f(S.STEPS, post = " steps")); Cat.NUTR -> line(f(S.KCAL), f(S.WATER, post = " water")); Cat.PROD -> line(f(S.STUDY, post = " study"), f(S.FOCUS, "focus ")); Cat.MOOD -> line(f(S.MOOD, "mood "), f(S.SOCIAL, "sociability "))
-    Cat.SCREEN -> line(f(S.SCREEN, post = " screen"), f(S.COUNTER, "counter ")); Cat.HABITS -> if (e.habitTotal[i] == 0) "No habits yet" else "${(0 until HABIT_SLOTS).count { e.habitDone[it][i] && e.habitNames[it][i].isNotBlank() }} of ${e.habitTotal[i]} done"; Cat.FIN -> "Safe to spend ${Fmt.n0(ctx.snap.money.safeToSpend)} lei a day" } }
+    Cat.SCREEN -> line(f(S.SCREEN, post = " screen"), f(S.COUNTER, "counter ")); Cat.HABITS -> if (e.habitTotal[i] == 0) "No habits yet" else "${(0 until HABIT_SLOTS).count { e.habitDone[it][i] && e.habitNames[it][i].isNotBlank() }} of ${e.habitTotal[i]} done"; Cat.FIN -> if (!ctx.snap.money.totalBudget.ok && !ctx.snap.money.walletSet) "Type your balance or set a budget" else "Safe to spend ${Fmt.n0(ctx.snap.money.safeToSpend)} lei a day" } }
 
 @Composable
 fun HomeScreen() {
@@ -94,7 +94,7 @@ fun HomeScreen() {
         if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
         item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (!e.logged[e.ti]) Panel(color = pal.btn, on = Color.White, onClick = { nav.go(Page.Log(ctx.today)) }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.EditNote, null, Modifier.size(34.dp)); Column(Modifier.weight(1f).padding(start = 14.dp)) { Txt("Log today", T.h1); Txt("About two minutes. Blank fields are skipped.", T.small) }; Icon(Icons.Rounded.ChevronRight, null, Modifier.size(36.dp)) } }
-            LetterHere(ctx); Missed(ctx)
+            LetterHere(ctx); CheckinCard(ctx); Missed(ctx)
             val rl = remember(sn) { RecapList(sn, ctx.store.demo) }; rl.onHome?.let { WrappedCard(ctx, it, "Play your year") }
             if (ctx.home("quick")) NowCard(ctx); BackupWarn(ctx)
             rl.months.firstOrNull()?.takeIf { ctx.today.date().dayOfMonth <= 3 && it == ctx.today.date().withDayOfMonth(1).minusMonths(1).ep() && rl.onHome == null }?.let { m -> RecapHint("Your month is ready", "A few quick cards about the last one", Cat.PROD.c) { nav.go(Page.Sub("recap:month:$m")) } }

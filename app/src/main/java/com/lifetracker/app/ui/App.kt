@@ -66,7 +66,7 @@ val LocalCtx = staticCompositionLocalOf<Ctx> { error("no context") }
 fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
     val snap = store.snap; val nav = remember(store.demo, store.onboarded) { Nav(Page.Home) }; var quick by remember { mutableStateOf<String?>(null) }; var party by remember { mutableIntStateOf(0) }; var cheer by remember { mutableStateOf<Cheer?>(null) }
     val locked = !store.demo && store.today < LOCK
-    LaunchedEffect(open, snap == null) { if (open.isNotEmpty() && snap != null && store.onboarded) { val (k, v) = open.split(":").let { it[0] to it.getOrElse(1) { "" } }; if (store.demo && k in setOf("wrapped", "month", "week")) store.switchDemo(false) else { if (locked) Unit else when (k) { "log" -> nav.go(Page.Log(store.today)); "home" -> nav.go(Page.Home); "alerts" -> nav.go(Page.Insight("Alerts")); "wrapped" -> nav.go(Page.Sub("recap:year:$v")); "month", "week" -> nav.go(Page.Sub("recap:$open")); else -> quick = open }; opened() } } }
+    LaunchedEffect(open, snap == null) { if (open.isNotEmpty() && snap != null && store.onboarded) { val (k, v) = open.split(":").let { it[0] to it.getOrElse(1) { "" } }; if (store.demo && k in setOf("wrapped", "month", "week")) store.switchDemo(false) else { if (locked) Unit else when (k) { "log" -> nav.go(Page.Log(store.today)); "home" -> nav.go(Page.Home); "alerts" -> nav.go(Page.Insight("Alerts")); "checkin" -> nav.go(Page.Sub("Money check-in")); "bills" -> { finTab = "Subscriptions"; nav.go(Page.Line(Cat.FIN)) }; "wrapped" -> nav.go(Page.Sub("recap:year:$v")); "month", "week" -> nav.go(Page.Sub("recap:$open")); else -> quick = open }; opened() } } }
     var toast by remember { mutableStateOf<Msg?>(null) }; val plain = LocalPlain.current
     LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(if (toast?.undo != null) 6500 else 2600); toast = null } }
     Box(Modifier.fillMaxSize().background(pal.map)) {
@@ -108,6 +108,9 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
             if (!plain && !store.demo && store.pref("featsAsk") != "1" && (nav.top !is Page.Sub)) FeatsNew(ctx) { on -> store.setPref("featsAsk", "1"); store.edit { a -> a.copy(nums = a.nums + ("feats_off" to if (on) 0.0 else 1.0)).let { if (on) it.catchUp(earned(Deeds(snap)), store.today) else it } }; if (on && store.today < LOCK) store.mark("early") }
             else LaunchedEffect(snap, calmPlace, store.pref("goalsall")) { if (calmPlace && show.isEmpty()) { val w = snap.wins; val l = if (locked && store.pref("goalsall") != "1") w.waiting.filter { it.balloon } else w.waiting.take(w.today); if (l.isNotEmpty()) { kotlinx.coroutines.delay(700); store.hand(l); show = l } } }
             LaunchedEffect(Unit) { val now = java.time.LocalTime.now(); if (now.hour in 2..3) store.mark("night"); if (now.hour == 11 && now.minute == 11) store.mark("wishes") }
+            // once a month, on the first look at Home. The day the app opens for good belongs to its own welcome
+            val due = !store.demo && !locked && store.today > LOCK && store.edition != Edition.PICO && store.data.checkinDue(store.today) && store.pref("checkin") != "${store.today.date().withDayOfMonth(1).ep()}"
+            LaunchedEffect(due, nav.top, show.isEmpty(), cheer == null, quick) { if (due && nav.top == Page.Home && show.isEmpty() && cheer == null && quick == null) { kotlinx.coroutines.delay(1400); store.setPref("checkin", "${store.today.date().withDayOfMonth(1).ep()}"); nav.go(Page.Sub("Money check-in")) } }
             if (show.isNotEmpty()) FeatShow(ctx, show) { show = emptyList() }
             if (!plain) Confetti(party)
         } }

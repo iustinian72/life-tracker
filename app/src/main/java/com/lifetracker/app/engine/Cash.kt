@@ -1,0 +1,32 @@
+package com.lifetracker.app.engine
+
+import kotlin.math.*
+
+private fun Deeds.months() = (0 until e.n).map { e.date(it).date().withDayOfMonth(1).ep() }.distinct().filter { it.date().plusMonths(1).ep() <= today + 1 }
+private val Deeds.today get() = e.today
+/** Budgets that held in a finished month, and how many there were. */
+private fun Deeds.held(m: Int): Pair<Int, Int> { val by = d.txs.filter { it.type == "Expense" && it.date >= m && it.date < m.date().plusMonths(1).ep() }.groupBy { it.category }.mapValues { x -> x.value.sumOf { it.amount } }; val l = d.categories.mapNotNull { c -> d.limit(c, m)?.let { (by[c] ?: 0.0) <= it + .5 } }; return l.count { it } to l.size }
+
+/** Money: subscriptions, plans, check-ins and a few odd purchases. */
+internal fun B.cash() {
+    fun a(id: String, name: String, how: String, joke: String, r: Int, icon: String, secret: Boolean = false, need: Int = 1, f: (Deeds) -> Int) = one("c_$id", name, how, joke, r, Cat.FIN, icon, if (secret) "Secrets" else "Exploring", secret, need, f)
+    fun m(k: String, name: String, how: String, joke: String, r: Int, icon: String, secret: Boolean = false, need: Int = 1) = one("m${k}x$need", name, how, joke, r, Cat.FIN, icon, if (secret) "Secrets" else "Exploring", secret, need) { it.mark(k) }
+    tiers("c_chk", "Showing up", Cat.FIN, "budget", { if (it == "1") "Type your balances on the 1st" else "Do $it monthly check-ins" }, listOf(1, 0, "Counted the Coins", "Including the ones under the sofa."), listOf(3, 1, "Third Time, Still Solvent", "Shareholders are pleased. That's you."), listOf(6, 2, "Half-Year Audit", "The auditor also lives here."), listOf(12, 3, "Annual Statement", "Please clap for the accounting department.")) { d -> d.d.snaps.count { it.total != null } }
+    a("exact", "To the Last Leu", "Check in and find that nothing went missing", "Accountants just felt a warm breeze.", 3, "worth") { d -> if (d.d.snaps.any { it.gap != null && abs(it.gap) < 1 }) 1 else 0 }
+    a("ghost", "The Wallet Has a Leak", "Check in and find 200 lei nobody can explain", "It was snacks. It's always snacks.", 3, "regret", true) { d -> if (d.d.snaps.any { (it.gap ?: 0.0) <= -200 }) 1 else 0 }
+    a("found", "Money From Nowhere", "Check in with more than the app expected", "Check the winter coat again.", 2, "income", true) { d -> if (d.d.snaps.any { (it.gap ?: 0.0) >= 50 }) 1 else 0 }
+    m("planned", "The Man With the Plan", "Let the app suggest a budget", "Women, children and cats with plans also qualify.", 0, "budget"); a("zero", "Zero Unemployment", "Give every leu of your income a job", "Even the small ones pull their weight.", 1, "budget") { d -> val m = d.today.date().withDayOfMonth(1).ep(); val inc = d.d.budget(INCOME, m) ?: 0.0; val x = d.d.categories.sumOf { d.d.budget(it, m) ?: 0.0 }; if (inc > 0 && x > 0 && abs(inc - (d.d.budget(SAVE, m) ?: 0.0) - x) < 1) 1 else 0 }
+    a("held", "Everyone Stayed in Line", "End a month with every budget held, at least four of them", "Not a single one looked at the sale.", 3, "budget") { d -> if (d.months().any { d.held(it).let { (k, n) -> n >= 4 && k == n } }) 1 else 0 }
+    a("held3", "Fort Knox", "Hold every budget for three months in a row", "The gold is imaginary. The discipline isn't.", 4, "budget") { d -> var run = 0; var best = 0; d.months().forEach { m -> if (d.held(m).let { (k, n) -> n >= 4 && k == n }) run++ else run = 0; best = max(best, run) }; if (best >= 3) 1 else 0 }
+    m("moved", "Robin Hood", "Move money from one budget to another", "Taken from the rich category.", 1, "budget"); m("envelope", "Old-School Envelope", "Let a budget carry over what is left", "Licking it is optional.", 1, "note")
+    m("sub", "The Subscription Drawer", "Add a subscription, bill or income", "One down. You know there are more.", 0, "subscription"); m("cancel", "It's Not Me, It's You", "Cancel a subscription", "We can still be friends. Free ones.", 1, "subscription"); m("cancel", "The Great Unsubscribing", "Cancel five subscriptions", "They sent an email. And another. And another.", 3, "subscription", need = 5)
+    a("subs10", "Landlord of Everything, Owner of Nothing", "Have ten active subscriptions and bills", "You rent your music, your films and your shoes.", 3, "subscription", true, 10) { d -> d.d.subs.count { it.active && !it.income } }
+    a("rise", "Loyalty Discount, but Backwards", "Watch a subscription get a fifth more expensive", "They call it an improvement to your experience.", 3, "subscription", true) { d -> if (d.d.subs.any { s -> (s.prices.firstOrNull()?.value ?: 0.0).let { it > 0 && s.amount / it >= 1.2 } }) 1 else 0 }
+    a("trial", "Escaped Through the Window", "Cancel a free trial before it costs anything", "They never even learned your last name.", 3, "subscription", true) { d -> if (d.d.subs.any { s -> s.trial != null && s.ended != null && s.ended <= s.trial }) 1 else 0 }
+    m("afford", "Asking the Oracle", "Ask if you can afford something", "The oracle has seen your balance.", 0, "worth"); m("afford", "Just Looking, Thanks", "Ask 25 times if you can afford something", "The shop assistant is starting to worry.", 2, "worth", need = 25)
+    m("dropped", "The Craving Has Passed", "Take something off the wish list after waiting", "It wasn't you. It was the lighting in the shop.", 1, "want"); a("kept", "A Thousand Saved by Doing Nothing", "Change your mind about wishes worth 1,000 lei", "The laziest money you ever made.", 3, "saving", need = 1000) { d -> d.d.wishes.filter { it.state == "dropped" }.sumOf { it.price }.toInt() }
+    a("patience", "Delayed Gratification", "Buy a wish after waiting 30 days or more", "The marshmallow experiment would hire you.", 3, "want", true) { d -> if (d.d.wishes.any { it.state == "bought" && it.done != null && it.done - it.added >= 30 }) 1 else 0 }
+    m("bank", "Paper Trail", "Bring in a bank statement", "Every coffee, itemised. Sorry.", 1, "guide"); m("split", "Going Dutch", "Split a purchase with others", "The Dutch have been informed.", 1, "friend"); m("settled", "Debts of Honour", "Settle a loan between friends", "Nobody had to meet at dawn.", 1, "friend")
+    a("bank", "The Bank of You", "Have three people owe you money at once", "No interest. Some resentment.", 3, "friend", true) { d -> if (d.d.owes.filter { !it.mine && it.settled == null }.map { it.who.lowercase() }.distinct().size >= 3) 1 else 0 }
+    a("potful", "Smash the Pig", "Take money out of a savings pot", "It was for this. It was always for this.", 2, "saving", true) { d -> if (d.d.txs.any { it.type == "Withdraw" }) 1 else 0 }
+}

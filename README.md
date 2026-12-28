@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-140-D46E00" alt="140 tests">
+<img src="https://img.shields.io/badge/tests-155-D46E00" alt="155 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -83,7 +83,8 @@ You can switch at any time. Nothing is deleted.
 
 <img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
 
-- **524 achievements** in five rarities, many of them secret.
+- **Money**: a balance check-in on the 1st of each month, subscriptions and bills that log themselves, a plan for every leu, "Can I afford it?", the balance over the next five weeks, a wish list with a waiting time, split bills, and import of bank statements (CSV).
+- **553 achievements** in five rarities, many of them secret.
 - **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth.
 - **Recaps** of every week, month and year, which you can share as pictures.
 - **15 home screen widgets** and 28 app icons.
@@ -178,7 +179,7 @@ flowchart LR
 | [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` (correlations) and `Forecast.kt` |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 140 unit tests |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 155 unit tests |
 | [`ios/`](ios) | The iPhone version |
 | [`desktop/`](desktop) | First files of a Windows version |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
@@ -213,7 +214,7 @@ The tests cover scoring rules, a full simulated year, the pace of achievements, 
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.13 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **Android** | 1.14 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
 | **iPhone** | 1.0 | Source only, with fewer features. Needs a Mac to build and hasn't been tested on an iPhone. [Instructions](ios/README.md) |
 | **Windows** | | Just started, nothing to install yet |
 

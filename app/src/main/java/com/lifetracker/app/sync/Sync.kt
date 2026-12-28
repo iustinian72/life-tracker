@@ -12,7 +12,8 @@ import org.json.*
 class Stamp(val at: Long, val dev: String, val seq: Long)
 /** A value that lost against a newer one, kept so it can be brought back. */
 class Lost(val key: String, val value: String?, val kept: String?, val at: Long, /** true: the phone's value lost. */ val phone: Boolean)
-const val SYNC = 1
+/** 2: subscriptions that log themselves, wishes and loans. A side that doesn't know them would drop them, so it has to update first. */
+const val SYNC = 2
 
 /** The same text for the same value on every device: sorted names, plain numbers. */
 fun canon(v: Any?): String = when (v) { null, JSONObject.NULL -> "null"; is Boolean -> v.toString(); is Number -> v.toDouble().let { if (it == Math.rint(it) && Math.abs(it) < 1e15) it.toLong().toString() else it.toString() }
@@ -26,6 +27,7 @@ private fun rest(a: AppData, put: (String, String) -> Unit) {
     fun changes(n: String, m: Map<String, List<Change>>) = m.forEach { (k, l) -> l.forEach { put("$n/${it.date}/$k", canon(JSONObject().put("v", it.value ?: JSONObject.NULL).put("n", it.note))) } }
     changes("goal", a.goals); changes("budget", a.budgets); a.habitNames.forEach { put("habit/${it.date}/${it.slot}", canon(it.name)) }
     a.events.forEach { put("event/${it.id}", canon(it.json())) }; a.pots.forEach { put("pot/${it.id}", canon(it.json())) }; a.subs.forEach { put("sub/${it.id}", canon(it.json())) }; a.snaps.forEach { put("snap/${it.month}", canon(it.json())) }
+    a.wishes.forEach { put("wish/${it.id}", canon(it.json())) }; a.owes.forEach { put("owe/${it.id}", canon(it.json())) }
     a.nums.forEach { (k, v) -> put("num/$k", canon(v)) }; a.prefs.forEach { (k, v) -> put("pref/$k", canon(v)) }; a.feats.forEach { (k, v) -> put("feat/$k", canon(v)) }; a.marks.forEach { (k, v) -> put("mark/$k", canon(v)) }; a.rivals.forEach { put("rival/${it.id}", canon(it.json())) }
     val d = AppData(); if (a.start != d.start) put("meta/start", canon(a.start)); if (a.balanceDate != d.balanceDate) put("meta/bal", canon(a.balanceDate)); if (a.eventMode != d.eventMode) put("meta/mode", canon(a.eventMode))
     if (a.workoutTypes != d.workoutTypes) put("list/wt", canon(JSONArray(a.workoutTypes))); if (a.categories != d.categories) put("list/cat", canon(JSONArray(a.categories))); if (a.sources != d.sources) put("list/src", canon(JSONArray(a.sources))); if (a.eventTypes != d.eventTypes) put("list/ev", canon(JSONArray(a.eventTypes)))
@@ -48,13 +50,13 @@ fun whole(m: Map<String, String>, like: AppData = AppData()): AppData {
         "tx" -> tx += Tx.of(value(v) as JSONObject)
         "goal", "budget" -> into(if (p[0] == "goal") goals else budgets, p[2], (value(v) as JSONObject).put("d", p[1].toInt()))
         "habit" -> l.getOrPut("habits") { ArrayList() } += JSONObject().put("d", p[1].toInt()).put("s", p[2].toInt()).put("n", value(v).toString())
-        "event", "pot", "sub", "snap", "rival" -> l.getOrPut(p[0] + "s") { ArrayList() } += value(v) as JSONObject
+        "event", "pot", "sub", "snap", "rival", "owe", "wish" -> l.getOrPut(if (p[0] == "wish") "wishes" else p[0] + "s") { ArrayList() } += value(v) as JSONObject
         "num" -> nums.put(k.drop(4), value(v)); "pref" -> prefs.put(k.drop(5), value(v).toString()); "feat" -> got.put(k.drop(5), value(v)); "mark" -> marks.put(k.drop(5), value(v)); "list" -> lists.put(p[1], value(v)); "meta" -> if (p[1] == "mode") mode = value(v).toString() else meta.put(p[1], value(v)) } }
     habs.forEach { (d, h) -> days.getValue(d).put("hab", JSONArray(h.sorted())) }
     fun arr(k: String) = JSONObject().put("l", JSONArray(l[k] ?: emptyList<JSONObject>()))
-    val a = AppData.of(days.mapValues { DayLog.of(it.value) }.filterValues { !it.blank }, tx, mapOf("goals" to goals, "budgets" to budgets, "habits" to arr("habits"), "events" to arr("events").put("mode", mode), "pots" to arr("pots"), "subs" to arr("subs"), "snaps" to arr("snaps"), "nums" to nums, "lists" to lists, "meta" to meta, "feats" to JSONObject().put("got", got).put("marks", marks), "rivals" to arr("rivals"), "prefs" to prefs))
+    val a = AppData.of(days.mapValues { DayLog.of(it.value) }.filterValues { !it.blank }, tx, mapOf("goals" to goals, "budgets" to budgets, "habits" to arr("habits"), "events" to arr("events").put("mode", mode), "pots" to arr("pots"), "subs" to arr("subs"), "snaps" to arr("snaps"), "nums" to nums, "lists" to lists, "meta" to meta, "feats" to JSONObject().put("got", got).put("marks", marks), "rivals" to arr("rivals"), "wishes" to arr("wishes"), "owes" to arr("owes"), "prefs" to prefs))
     fun <T> List<T>.as_(o: List<T>, id: (T) -> Any): List<T> { val at = o.withIndex().associate { id(it.value) to it.index }; return sortedBy { at[id(it)] ?: Int.MAX_VALUE } }
-    return a.copy(txs = a.txs.as_(like.txs) { it.id }.sortedBy { it.date }, events = a.events.as_(like.events) { it.id }, pots = a.pots.as_(like.pots) { it.id }, subs = a.subs.as_(like.subs) { it.id }, rivals = a.rivals.as_(like.rivals) { it.id }, days = a.days.mapValues { (d, x) -> like.days[d]?.takeIf { it == x } ?: x })
+    return a.copy(txs = a.txs.as_(like.txs) { it.id }.sortedBy { it.date }, events = a.events.as_(like.events) { it.id }, pots = a.pots.as_(like.pots) { it.id }, subs = a.subs.as_(like.subs) { it.id }, rivals = a.rivals.as_(like.rivals) { it.id }, wishes = a.wishes.as_(like.wishes) { it.id }, owes = a.owes.as_(like.owes) { it.id }, days = a.days.mapValues { (d, x) -> like.days[d]?.takeIf { it == x } ?: x })
 }
 
 /** Changes some pieces and leaves the rest untouched. Only the days that are named get rebuilt. */

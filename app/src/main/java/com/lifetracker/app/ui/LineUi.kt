@@ -54,8 +54,8 @@ private fun tgt(v: Double, u: String) = if (v.ok) "${Fmt.n0(v)} $u" else "not se
 
 @Composable
 private fun LinePage(c: Cat) {
-    val ctx = LocalCtx.current; var tab by rememberSaveable(c) { mutableStateOf(if (c == Cat.HABITS) "Today" else if (c == Cat.FIN && !ctx.store.lite) "Overview" else if (ctx.store.edition == Edition.ACE) "Numbers" else "In short") }; var tx by remember { mutableStateOf<Tx?>(null) }; var m by remember { mutableStateOf<S?>(null) }; var find by rememberSaveable { mutableStateOf("") }; var type by rememberSaveable { mutableStateOf("All") }
-    val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets") else l.take(1) }
+    val ctx = LocalCtx.current; var tab by rememberSaveable(c) { mutableStateOf(if (c == Cat.HABITS) "Today" else if (c == Cat.FIN && !ctx.store.lite) "Overview" else if (ctx.store.edition == Edition.ACE) "Numbers" else "In short") }; var tx by remember { mutableStateOf<Tx?>(null) }; var m by remember { mutableStateOf<S?>(null) }; var find by rememberSaveable { mutableStateOf("") }; var type by rememberSaveable { mutableStateOf("All") }; if (c == Cat.FIN) LaunchedEffect(finTab) { if (finTab.isNotEmpty()) { tab = finTab; finTab = "" } }
+    val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScoreHead(ctx, c) }
         if (tabs.size > 1) item { Tabs(tabs, tab, c.c, c.on) { tab = it } }

@@ -263,3 +263,12 @@ Joins what was planned as 1.12.4 to 1.12.8, as the user asked. Sport details and
 
 ### 1.13
 Shares its data with Life Tracker Studio (Windows) over the home Wi-Fi. `sync/Lan.kt` is the encrypted line, `sync/Sync.kt` the rules for merging; the desktop compiles both from here. Every piece of data has an edit time in the new `sync` table (database version 2). `data/Computer.kt` finds and calls the computer: when the app opens, four seconds after an edit and when it closes. The page is `ui/ComputerUi.kt`. New permission: internet, used for nothing else. The iPhone port copies only `engine/`, so it is unchanged.
+
+### 1.14
+Money. `engine/Plan.kt` holds the plan, the balance ahead, "Can I afford it?" and the check-in; `engine/Bank.kt` reads CSV statements; screens in `ui/PlanUi.kt`, `ui/SubUi.kt`, `ui/BankUi.kt`.
+- **Check-in on the 1st** (`checkinDue`): balances, what went missing, bills, plan. Opens by itself once a month on Home, stays as a card until the 10th, off switch in Settings. The first one sets the starting balances. Not in Pico; Lite has two steps.
+- **Subscriptions, bills, regular income**: `Sub` with type, trial, price history, uses. With `auto` on, `renew` writes payments with the id `sub-<id>-<day>`, so nothing is logged twice and a deleted one stays deleted. They don't count as a logged day and don't spoil a no-spend day.
+- **Plan**: income (`*income`) and saving (`*save`) sit next to the budgets and carry over the same way. `+Category` moves money for one month. `roll:Category` carries over leftovers and overspending. Bills in a category without a budget count as planned.
+- **Safe to spend** = the tighter of budget and wallet, minus bills on their way and saving still to do.
+- New rows in the Money Log: Transfer, Withdraw, Adjust. None is spending or income. Loans change the balance, not the net worth.
+- `SYNC` is 2: Life Tracker Studio 1.0 refuses to sync until it is rebuilt from this engine, because it would drop the new fields.

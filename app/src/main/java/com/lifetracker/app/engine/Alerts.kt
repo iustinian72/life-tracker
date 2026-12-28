@@ -8,7 +8,7 @@ data class EventRow(val ev: Event, val status: String, val length: Int?, val bef
 data class LadderRow(val g: GoalDef, val current: Double, val met: Double, val suggestion: Double?)
 
 /** Events, alerts, goal ladder and records. */
-class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Money) {
+class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Money, val plan: Plan = Plan(money)) {
     private val d = e.data; private val t = e.today; private val ti = e.ti; private val li = e.li
 
     // ---------- events ----------
@@ -78,6 +78,9 @@ class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Mone
             a("Worth-it check", 2, "Yesterday's purchases still have no worth-it answer") { val c = money.exp.count { it.date == t - 1 && it.worth == null }; if (c > 0) "$c ${if (c == 1) "purchase" else "purchases"} from yesterday to rate" else null }
             a("Savings pot reached", 3, "A savings pot reaches its target") { list("At target: ", money.pots.filter { it.pot.target != null && it.saved >= it.pot.target }.map { it.pot.name }) }
             a("Subscription renewal", 2, "A subscription renews within ${Fmt.n0(d.num("a_sub"))} days") { val s = money.subs.filter { it.next != null && it.next - t <= d.num("a_sub") }; if (s.isEmpty()) null else "${s[0].sub.name} ${s[0].status.replaceFirstChar { it.lowercase() }.let { if (it.startsWith("in ")) "renews $it" else it }} (${Fmt.n0(s[0].sub.amount)} lei)" + if (s.size > 1) ", and ${s.size - 1} more soon" else "" }
+            a("Low balance ahead", 1, "The balance is heading below zero in the next two weeks") { plan.dry?.takeIf { it - t <= 14 }?.let { if (it == t) "Your card and cash are below zero" else "Bills and usual spending take you below zero around ${Fmt.dm(it)}" } }
+            a("Free trial ending", 1, "A free trial turns into a payment within 3 days") { plan.trials.firstOrNull { it.sub.trial!! - t <= 3 }?.let { "${it.sub.name} starts charging ${Fmt.trim(it.sub.amount)} lei ${when (val n = it.sub.trial!! - t) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $n days" }}" } }
+            a("Unused subscription", 2, "Nothing marked as used for six weeks") { plan.idles.firstOrNull()?.let { "${it.name} costs ${Fmt.n0(plan.yearly(it))} lei a year and was last used ${t - it.used.max()} days ago" } }
         }.filter { d.counterOn || it.name != "Addiction counter" }
     }
     val open by lazy { alerts.filter { it.on }.sortedWith(compareBy({ it.level }, { it.no })) }
@@ -102,7 +105,7 @@ class Watch(val e: Engine, val ins: Insights, val fc: Forecasts, val money: Mone
 
 /** One immutable snapshot of data and everything calculated from it. */
 class Snap(val data: AppData, val today: Int) {
-    val e = Engine(data, today); val ins = Insights(e); val fc = Forecasts(e); val money = Money(e); val w = Watch(e, ins, fc, money)
+    val e = Engine(data, today); val ins = Insights(e); val fc = Forecasts(e); val money = Money(e); val plan = Plan(money); val w = Watch(e, ins, fc, money, plan)
     /** The same numbers in plain words. */
     val say = Briefs(this)
     /** Achievements earned but not handed out yet. */

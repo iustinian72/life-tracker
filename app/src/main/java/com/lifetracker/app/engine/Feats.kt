@@ -132,7 +132,7 @@ val FEATS: List<Feat> by lazy { B().apply {
     one("vswin", "Get Wrecked, Respectfully", "Win a battle by five rounds or more", "Buy them a coffee.", 2, null, "competition", "Exploring") { d -> if (d.d.rivals.any { r -> r.met.any { it.won - it.lost >= 5 } }) 1 else 0 }
     one("vslose", "Character Development", "Lose a battle", "The sequel will be great.", 1, null, "bounce", "Secrets", true) { d -> if (d.d.rivals.any { r -> r.met.any { it.won < it.lost } }) 1 else 0 }
     one("vsclone", "Copy, Paste", "Be 90% alike with someone", "One of you is the simulation.", 3, null, "social", "Secrets", true) { d -> if (d.d.rivals.any { r -> r.met.any { it.alike >= 90 } }) 1 else 0 }
-    odd(); wild(); sporty(); pages()
+    odd(); wild(); sporty(); pages(); cash()
     tiers("own", "Exploring", null, "record", { "Collect $it achievements" }, listOf(10, 1, "Shiny Things", "Magpie behaviour."), listOf(30, 2, "Trophy Cabinet", "It needs dusting."), listOf(60, 3, "Collector", "Gotta log 'em all."), listOf(100, 4, "Hall of Fame", "The hall is just pictures of you.")) { it.d.feats.size }
 }.l.mapIndexed { i, f -> f }.let { l -> val seen = HashSet<String>(); l.map { f -> if (seen.add(f.id)) f else Feat(f.id + "x" + f.need, f.name, f.how, f.joke, f.rarity, f.cat, f.icon, f.group, f.secret, f.need, f.have).also { seen.add(it.id) } } } }
 
