@@ -138,22 +138,22 @@ Forecasts are shown with an 80% range and a confidence level.
 
 ```mermaid
 flowchart LR
-    subgraph In[What goes in]
-        L[Log page and widgets]
-        H[Health Connect]
-        U[Android screen time]
+    subgraph Input["What goes in"]
+        L["Log page and widgets"]
+        H["Health Connect"]
+        U["Android screen time"]
     end
-    subgraph Data[data/]
-        S[(SQLite on the phone)]
-        B[Backup file, JSON]
+    subgraph Storage["data/"]
+        S[("SQLite on the phone")]
+        B["Backup file, JSON"]
     end
-    subgraph Engine[engine/ pure Kotlin]
-        E[Scores and streaks]
-        I[Correlations]
-        F[Forecasts]
-        A[Alerts and achievements]
+    subgraph Core["engine/ pure Kotlin"]
+        E["Scores and streaks"]
+        I["Correlations"]
+        F["Forecasts"]
+        A["Alerts and achievements"]
     end
-    UI[ui/ Jetpack Compose]
+    UI["ui/ Jetpack Compose"]
     L --> S
     H --> S
     U --> S
