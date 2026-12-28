@@ -13,18 +13,21 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lifetracker.app.engine.*
+import com.lifetracker.app.sync.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 
-private class Db(c: Context, name: String) : SQLiteOpenHelper(c, name, null, 1) {
+private class Db(c: Context, name: String) : SQLiteOpenHelper(c, name, null, 2) {
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE days(date INTEGER PRIMARY KEY, json TEXT NOT NULL)")
         d.execSQL("CREATE TABLE tx(id TEXT PRIMARY KEY, date INTEGER NOT NULL, json TEXT NOT NULL)")
-        d.execSQL("CREATE TABLE docs(k TEXT PRIMARY KEY, json TEXT NOT NULL)")
+        d.execSQL("CREATE TABLE docs(k TEXT PRIMARY KEY, json TEXT NOT NULL)"); times(d)
     }
-    override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) {}
+    /** 1.13: when each piece last changed, for the computer. */
+    private fun times(d: SQLiteDatabase) = d.execSQL("CREATE TABLE IF NOT EXISTS sync(k TEXT PRIMARY KEY, at INTEGER NOT NULL, dev TEXT NOT NULL, seq INTEGER NOT NULL)")
+    override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) { if (a < 2) times(d) }
 }
 
 /** Owns the data. Edits apply to memory at once, are written to SQLite in order, and the engine recalculates in the background. */
@@ -51,7 +54,7 @@ class Store(private val app: Context) {
         val d = db; snap = null; job?.cancel()
         scope.launch {
             try {
-                val a = withContext(io) { read(d) }
+                val a = withContext(io) { read(d).also { x -> if (!demo) { val m = HashMap<String, Stamp>(); d.readableDatabase.rawQuery("SELECT k,at,dev,seq FROM sync", null).use { while (it.moveToNext()) m[it.getString(0)] = Stamp(it.getLong(1), it.getString(2), it.getLong(3)) }; side = Side2(x, m, m.values.maxOfOrNull { it.seq } ?: 0L, "ph") } } }
                 if (d === db) { data = a; recompute(); keepCopy(a) }
             } catch (x: Exception) { error = "Your data could not be opened: ${x.message}" }
         }
@@ -80,26 +83,43 @@ class Store(private val app: Context) {
     /** The few numbers the daily notification needs, so it never has to open the database. */
     private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).apply() }
 
-    private fun write(f: (SQLiteDatabase) -> Unit) {
-        val d = db; if (!demo) flags.edit().putBoolean("changed", true).apply()
-        scope.launch { try { withContext(io) { val w = d.writableDatabase; w.beginTransaction(); try { f(w); w.setTransactionSuccessful() } finally { w.endTransaction() } } } catch (x: Exception) { error = "Saving failed: ${x.message}" } }
+    /** [old] is what the data was before this edit. */
+    private fun write(old: AppData, f: (SQLiteDatabase) -> Unit) {
+        val d = db; val real = !demo; val new = data; if (real) flags.edit().putBoolean("changed", true).apply()
+        scope.launch { try { withContext(io) { val w = d.writableDatabase; w.beginTransaction(); try { f(w); if (real) side?.let { s -> val same = s.data === old; val t = s.edited(new, System.currentTimeMillis(), old); if (!same) w.change(new, s.data); w.stamps(t) }; w.setTransactionSuccessful() } finally { w.endTransaction() } }; if (real) nudge() } catch (x: Exception) { error = "Saving failed: ${x.message}" } }
     }
+    // ---------- a computer on the same Wi-Fi ----------
+    /** The data as the computer will see it, with the time of every change. Only used on [io]. */
+    private var side: Side2? = null
+    private fun SQLiteDatabase.stamps(m: Map<String, Stamp>) = m.forEach { (k, s) -> execSQL("INSERT OR REPLACE INTO sync VALUES(?,?,?,?)", arrayOf<Any>(k, s.at, s.dev, s.seq)) }
+    /** Writes the rows in which two states differ. */
+    private fun SQLiteDatabase.change(a: AppData, b: AppData) { (a.days.keys - b.days.keys).forEach { delete("days", "date=?", arrayOf(it.toString())) }; b.days.forEach { (d, l) -> if (a.days[d] != l) put("days", "date" to d, "json" to l.json().toString()) }
+        val was = a.txs.associateBy { it.id }; (was.keys - b.txs.map { it.id }.toSet()).forEach { delete("tx", "id=?", arrayOf(it)) }; b.txs.forEach { if (was[it.id] != it) put("tx", "id" to it.id, "date" to it.date, "json" to it.json().toString()) }; val o = a.docs(); b.docs().forEach { (k, v) -> val s = v.toString(); if (s != o[k].toString()) put("docs", "k" to k, "json" to s) } }
+    private var soon: Job? = null
+    /** A few seconds after the last edit, so a row of edits travels together. */
+    private fun nudge() { if (pref("pc.key").isEmpty()) return; soon?.cancel(); soon = scope.launch { delay(4000); Computer.sync(app, this@Store) } }
+    /** What to send. Null when there is nothing to work with yet. */
+    suspend fun askComputer(since: Long, acked: Long, first: Boolean, name: String): JSONObject? = withContext(io) { side?.ask(since, acked, first, "merge", name, System.currentTimeMillis()) }
+    /** Takes in what the computer answered. Returns how many pieces changed here. */
+    suspend fun fromComputer(answer: JSONObject, first: Boolean): Int { if (first) keepCopy(data, "before-computer"); val d = db; val r = withContext(io) { val s = side ?: return@withContext null; val was = s.data; var t: Map<String, Stamp> = emptyMap(); val n = s.take(answer, "pc", System.currentTimeMillis()) { t = it }; val w = d.writableDatabase; w.beginTransaction(); try { w.change(was, s.data); w.stamps(t); w.setTransactionSuccessful() } finally { w.endTransaction() }; Triple(n, was, s.data) } ?: return 0
+        if (r.first > 0 && !demo) { data = if (data === r.second) r.third else patch(data, changes(r.second, r.third)); flags.edit().putBoolean("changed", true).apply(); recompute() }; return r.first }
+
     private fun SQLiteDatabase.put(t: String, vararg p: Pair<String, Any>) = insertWithOnConflict(t, null, ContentValues().apply { p.forEach { (k, v) -> if (v is Int) put(k, v) else put(k, v as String) } }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it >= 0) { "the database refused the row" } }
 
     fun day(d: Int) = data.days[d] ?: DayLog()
     fun setDay(d: Int, l0: DayLog) {
-        val l = l0.owned(day(d)); data = data.copy(days = if (l.blank) data.days - d else data.days + (d to l)); recompute(); if (d == today && !demo) setPref("lastLog", if (l.isEmpty) "" else "$d")
-        write { if (l.blank) it.delete("days", "date=?", arrayOf(d.toString())) else it.put("days", "date" to d, "json" to l.json().toString()) }
+        val was = data; val l = l0.owned(day(d)); data = data.copy(days = if (l.blank) data.days - d else data.days + (d to l)); recompute(); if (d == today && !demo) setPref("lastLog", if (l.isEmpty) "" else "$d")
+        write(was) { if (l.blank) it.delete("days", "date=?", arrayOf(d.toString())) else it.put("days", "date" to d, "json" to l.json().toString()) }
     }
     fun saveTx(t: Tx) {
-        data = data.copy(txs = if (data.txs.any { it.id == t.id }) data.txs.map { if (it.id == t.id) t else it } else data.txs + t); recompute()
-        write { it.put("tx", "id" to t.id, "date" to t.date, "json" to t.json().toString()) }
+        val was = data; data = data.copy(txs = if (data.txs.any { it.id == t.id }) data.txs.map { if (it.id == t.id) t else it } else data.txs + t); recompute()
+        write(was) { it.put("tx", "id" to t.id, "date" to t.date, "json" to t.json().toString()) }
     }
-    fun deleteTx(id: String) { data = data.copy(txs = data.txs.filter { it.id != id }); recompute(); write { it.delete("tx", "id=?", arrayOf(id)) } }
+    fun deleteTx(id: String) { val was = data; data = data.copy(txs = data.txs.filter { it.id != id }); recompute(); write(was) { it.delete("tx", "id=?", arrayOf(id)) } }
     /** Everything except days and money rows. */
     fun edit(f: (AppData) -> AppData) {
-        val old = data.docs(); data = f(data); val new = data.docs(); recompute()
-        write { w -> new.forEach { (k, v) -> val s = v.toString(); if (s != old[k].toString()) w.put("docs", "k" to k, "json" to s) } }
+        val was = data; val old = data.docs(); data = f(data); val new = data.docs(); recompute()
+        write(was) { w -> new.forEach { (k, v) -> val s = v.toString(); if (s != old[k].toString()) w.put("docs", "k" to k, "json" to s) } }
     }
     fun setGoal(key: String, value: Double?, from: Int) = edit { a -> val l = (a.goals[key] ?: emptyList()).filter { it.date != from }; a.copy(goals = a.goals + (key to (l + Change(from, value)).sortedBy { it.date })) }
     fun setHabit(slot: Int, name: String, from: Int) = edit { a -> a.copy(habitNames = a.habitNames.filterNot { it.slot == slot && it.date == from } + NameChange(from, slot, name)) }
@@ -123,8 +143,8 @@ class Store(private val app: Context) {
         /** The store of the open app, so widgets change the same data. */ @Volatile var live: Store? = null }
 
     private fun replaceAll(a: AppData) {
-        data = a; recompute()
-        write { w -> w.delete("days", null, null); w.delete("tx", null, null); w.delete("docs", null, null)
+        val was = data; data = a; recompute()
+        write(was) { w -> w.delete("days", null, null); w.delete("tx", null, null); w.delete("docs", null, null)
             a.days.forEach { (k, v) -> w.put("days", "date" to k, "json" to v.json().toString()) }
             a.txs.forEach { w.put("tx", "id" to it.id, "date" to it.date, "json" to it.json().toString()) }
             a.docs().forEach { (k, v) -> w.put("docs", "k" to k, "json" to v.toString()) } }
@@ -166,7 +186,7 @@ class Store(private val app: Context) {
     /** Empties one day: values, habit ticks and note, and its purchases when [money] is on. */
     fun clearDay(d: Int, money: Boolean) { if (!demo) setPref("hcSkip", (pref("hcSkip").split(",").filter { it.isNotEmpty() } + "$d").takeLast(60).joinToString(",")); setDay(d, DayLog()); if (money) data.txs.filter { it.date == d }.forEach { deleteTx(it.id) } }
     /** Back to a fresh install: every day, purchase, goal, habit and preference. */
-    fun reset() { replaceAll(AppData()); app.deleteDatabase("demo.db"); copies.deleteRecursively(); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
+    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
 
     fun switchDemo(on: Boolean) {
         if (on == demo) return
@@ -201,7 +221,7 @@ class Store(private val app: Context) {
         val n = fill(got); if (!bad) setPref("hcAt", "${System.currentTimeMillis()}"); done(if (bad) -1 else n) } }
     private fun fill(got: Map<Int, PhoneDay>): Int { if (demo) return 0; val skip = pref("hcSkip").split(",").toSet()
         val new = got.filterKeys { "$it" !in skip }.mapNotNull { (d, p) -> val old = day(d); val l = merge(old, p); if (l == old) null else d to l }.toMap()
-        if (new.isNotEmpty()) { data = data.copy(days = data.days + new); recompute(); write { w -> new.forEach { (d, l) -> w.put("days", "date" to d, "json" to l.json().toString()) } } }; return new.size }
+        if (new.isNotEmpty()) { val was = data; data = data.copy(days = data.days + new); recompute(); write(was) { w -> new.forEach { (d, l) -> w.put("days", "date" to d, "json" to l.json().toString()) } } }; return new.size }
     /** Days from a StayFree file. Only days since tracking began, and never over a value you typed. */
     fun fillPhone(m: Map<Int, Int>) = fill(m.filterKeys { it in data.start..today }.mapValues { PhoneDay(phone = it.value) })
 

@@ -55,9 +55,9 @@ class Wire internal constructor(private val s: Socket, private val i: DataInputS
 
     companion object {
         /** The phone's side. [key] is null while pairing. */
-        fun call(host: String, port: Int, me: String, key: ByteArray?): Wire {
+        fun call(host: String, port: Int, me: String, key: ByteArray?, wait: Int = 4000): Wire {
             val s = Socket(); try {
-                s.connect(InetSocketAddress(host, port), 4000); s.soTimeout = WAIT; s.tcpNoDelay = true
+                s.connect(InetSocketAddress(host, port), wait); s.soTimeout = WAIT; s.tcpNoDelay = true
                 val i = DataInputStream(s.getInputStream().buffered()); val o = DataOutputStream(s.getOutputStream().buffered())
                 if (String(i.part()) != HELLO) throw LinkRefused("Not a Life Tracker device."); val peer = i.part(); val promise = i.part()
                 val kp = pair(); val pub = kp.public.encoded; val salt = random(32); val mode = byteArrayOf(if (key == null) 1 else 0)

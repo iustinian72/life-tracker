@@ -6,7 +6,7 @@
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
 <img src="https://img.shields.io/badge/tests-140-D46E00" alt="140 tests">
-<img src="https://img.shields.io/badge/internet%20permission-none-CC1F42" alt="No internet permission">
+<img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
 Life Tracker is an Android app for logging your days: sleep, food, study, mood, screen time, habits and money. It turns each day into a score from 0 to 100, then looks for patterns in your own data. Everything is calculated on your phone.
@@ -188,7 +188,7 @@ flowchart LR
 
 ## Privacy
 
-- **The Android app has no internet permission,** so it can't upload anything by itself. You can check this in the [manifest](app/src/main/AndroidManifest.xml).
+- **The Android app contacts one thing only: a computer you connect yourself.** Since 1.13 it can share its data with Life Tracker Studio on your PC, encrypted, over the home Wi-Fi. Android asks for the internet permission even for that. Without a connected computer the app contacts nothing. The code is in [`data/Computer.kt`](app/src/main/java/com/lifetracker/app/data/Computer.kt) and [`sync/`](app/src/main/java/com/lifetracker/app/sync).
 - **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose.
 - **Data leaves the app only when you do it:** by sharing or exporting, saving a backup elsewhere, or accepting a Versus battle.
 - **Versus never sends** notes, purchases, weight, partner time or the addiction counter.
@@ -213,7 +213,7 @@ The tests cover scoring rules, a full simulated year, the pace of achievements, 
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.12.4 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
+| **Android** | 1.13 | Ready to use. Tested on virtual phones, not yet systematically on real ones |
 | **iPhone** | 1.0 | Source only, with fewer features. Needs a Mac to build and hasn't been tested on an iPhone. [Instructions](ios/README.md) |
 | **Windows** | | Just started, nothing to install yet |
 

@@ -260,3 +260,6 @@ Goals, Settings and Guide say each thing once. A goal shows how often it was met
 
 ### 1.12.4
 Joins what was planned as 1.12.4 to 1.12.8, as the user asked. Sport details and usual length per sport; journal: random page, save as text, numbers, letters that open on a chosen day (also shown in Lite and Pico); achievement search and Still to get; compare two weeks, months or years; workdays and weekends; money metric scores in Budgets; repeated forecast removed. Fixed: Romanian texts that begin with a space, label of search fields for screen readers. 140 tests pass, update from 1.12.3 keeps all data, 1,000 random taps without crashes. Not tried on a real phone.
+
+### 1.13
+Shares its data with Life Tracker Studio (Windows) over the home Wi-Fi. `sync/Lan.kt` is the encrypted line, `sync/Sync.kt` the rules for merging; the desktop compiles both from here. Every piece of data has an edit time in the new `sync` table (database version 2). `data/Computer.kt` finds and calls the computer: when the app opens, four seconds after an edit and when it closes. The page is `ui/ComputerUi.kt`. New permission: internet, used for nothing else. The iPhone port copies only `engine/`, so it is unchanged.

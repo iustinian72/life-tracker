@@ -65,8 +65,8 @@ fun patch(a: AppData, c: Map<String, String?>): AppData { if (c.isEmpty()) retur
 class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long, val me: String) {
     /** After an edit here, which turned [old] into [new]. Something may have arrived from the other device since [old]; that stays. Returns the stamps to save. */
     fun edited(new: AppData, now: Long, old: AppData = data): Map<String, Stamp> { val c = changes(old, new); data = if (old === data) new else patch(data, c); if (c.isEmpty()) return emptyMap(); val out = c.keys.associateWith { Stamp(now, me, ++seq) }; stamps.putAll(out); return out }
-    /** What the other side hasn't seen: changes made here after [acked]. Everything, old pieces too, when it is the first time. */
-    fun news(acked: Long, first: Boolean): JSONArray { val f = flat(data); val out = JSONArray(); if (first) f.forEach { (k, v) -> out.put(JSONArray().put(k).put(v).put(stamps[k]?.at ?: 0L)) }; stamps.forEach { (k, s) -> if (if (first) k !in f else s.seq > acked && s.dev == me) out.put(JSONArray().put(k).put(f[k] ?: JSONObject.NULL).put(s.at)) }; return out }
+    /** What the other side hasn't seen: changes made here after [acked]. The first time it is everything there is, but nothing that was deleted: two devices that just met only add to each other. */
+    fun news(acked: Long, first: Boolean): JSONArray { val f = flat(data); val out = JSONArray(); if (first) f.forEach { (k, v) -> out.put(JSONArray().put(k).put(v).put(stamps[k]?.at ?: 0L)) }; if (!first) stamps.forEach { (k, s) -> if (s.seq > acked && s.dev == me) out.put(JSONArray().put(k).put(f[k] ?: JSONObject.NULL).put(s.at)) }; return out }
 
     /** The PC's part. [since] is the last change of ours the phone has. Returns the answer; [lost] gets what was overwritten although both had changed it. */
     fun merge(ask: JSONObject, peer: String, now: Long, last: Long, saved: (Map<String, Stamp>) -> Unit, lost: (Lost) -> Unit): JSONObject {
@@ -77,7 +77,7 @@ class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long
             if (here == v) { if (s == null || at > s.at) out[k] = Stamp(at, peer, ++seq); continue }
             // some things only grow: an achievement keeps its first day, a counter its highest number
             if (v != null && here != null && (k.startsWith("feat/") || k.startsWith("mark/"))) { val a = here.toDouble(); val b = v.toDouble(); val keep = if (k[0] == 'f') minOf(a, b) else maxOf(a, b); if (keep == b) { f[k] = v; touched = true; out[k] = Stamp(maxOf(at, s?.at ?: 0), peer, ++seq) } else back += k; continue }
-            val mine = if (s == null && here == null) -1L else s?.at ?: 0L; val theirs = how == "phone" || at > mine || at == mine // the phone wins when nobody knows
+            val mine = if (here == null && (s == null || first)) -1L else s?.at ?: 0L; val theirs = how == "phone" || at > mine || at == mine // the phone wins when nobody knows
             if (theirs) { if (s != null && s.at > last && s.dev == me && !first) lost(Lost(k, here, v, s.at, false)); if (v == null) f.remove(k) else f[k] = v; touched = true; out[k] = Stamp(at, peer, ++seq) } else { if (at > last && !first) lost(Lost(k, v, here, at, true)); back += k } }
         val said = HashSet<String>(); for (i in 0 until ch.length()) said += ch.getJSONArray(i).getString(0)
         if (first) f.keys.forEach { if (it !in said) back += it } else stamps.forEach { (k, s) -> if (s.seq > since && s.dev != peer && k !in out) back += k }

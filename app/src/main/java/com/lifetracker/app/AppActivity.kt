@@ -34,8 +34,8 @@ class AppActivity : ComponentActivity() {
     private var away = false
     @Deprecated("Still the one call every launch goes through") override fun startActivityForResult(i: Intent, code: Int, o: Bundle?) { away = true; @Suppress("DEPRECATION") super.startActivityForResult(i, code, o) }
     /** A new icon is applied on the way out: Android closes the app when the icon it was opened with goes away. */
-    override fun onStop() { super.onStop(); left = android.os.SystemClock.elapsedRealtime(); vm.store.autoBackup(); com.lifetracker.app.engine.Lang.missing?.let { m -> java.io.File(filesDir, "miss.txt").writeText(m.sorted().joinToString("\n")) }; val i = vm.store.pref("icon"); if (i.isNotEmpty() && !away && !isChangingConfigurations) { vm.store.setPref("icon", ""); runCatching { AppIcon.set(this, i) } } }
-    override fun onResume() { super.onResume(); inFront(this); away = false; vm.store.tick(); vm.store.phoneSync() }
+    override fun onStop() { super.onStop(); left = android.os.SystemClock.elapsedRealtime(); vm.store.autoBackup(); Computer.sync(this, vm.store); com.lifetracker.app.engine.Lang.missing?.let { m -> java.io.File(filesDir, "miss.txt").writeText(m.sorted().joinToString("\n")) }; val i = vm.store.pref("icon"); if (i.isNotEmpty() && !away && !isChangingConfigurations) { vm.store.setPref("icon", ""); runCatching { AppIcon.set(this, i) } } }
+    override fun onResume() { super.onResume(); inFront(this); away = false; vm.store.tick(); vm.store.phoneSync(); Computer.sync(this, vm.store) }
     /** The reminder opens the log; launcher shortcuts name what to add. */
     private fun read(i: Intent?) { i?.getStringExtra("go")?.takeIf { it.isNotEmpty() }?.let { vm.open = it; i.removeExtra("go") }; if (i?.getBooleanExtra("log", false) == true) vm.open = "log"; i?.action?.substringAfter("com.lifetracker.app.ADD_", "")?.takeIf { it in setOf("log", "Expense", "Mood", "Water") }?.let { vm.open = it } }
 }
