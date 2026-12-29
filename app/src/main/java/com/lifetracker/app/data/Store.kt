@@ -107,7 +107,7 @@ class Store(private val app: Context) {
 
     /** [old] is what the data was before this edit. */
     private fun write(old: AppData, f: (SQLiteDatabase) -> Unit) {
-        val d = db; val real = !demo; val new = data; if (real) flags.edit().putBoolean("changed", true).apply()
+        val d = db; val real = !demo; val new = data; if (real) flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply()
         scope.launch { try { withContext(io) { val w = d.writableDatabase; w.beginTransaction(); try { f(w); if (real) side?.let { s -> val same = s.data === old; val t = s.edited(new, System.currentTimeMillis(), old); if (!same) w.change(new, s.data); w.stamps(t) }; w.setTransactionSuccessful() } finally { w.endTransaction() } }; if (real) nudge() } catch (x: Exception) { error = "Saving failed: ${x.message}" } }
     }
     // ---------- a computer on the same Wi-Fi ----------
@@ -124,7 +124,7 @@ class Store(private val app: Context) {
     suspend fun askComputer(since: Long, acked: Long, first: Boolean, name: String): JSONObject? = withContext(io) { side?.ask(since, acked, first, "merge", name, System.currentTimeMillis()) }
     /** Takes in what the computer answered. Returns how many pieces changed here. */
     suspend fun fromComputer(answer: JSONObject, first: Boolean): Int { if (first) keepCopy(data, "before-computer"); val d = db; val r = withContext(io) { val s = side ?: return@withContext null; val was = s.data; var t: Map<String, Stamp> = emptyMap(); val n = s.take(answer, "pc", System.currentTimeMillis()) { t = it }; val w = d.writableDatabase; w.beginTransaction(); try { w.change(was, s.data); w.stamps(t); w.setTransactionSuccessful() } finally { w.endTransaction() }; Triple(n, was, s.data) } ?: return 0
-        if (r.first > 0 && !demo) { data = if (data === r.second) r.third else patch(data, changes(r.second, r.third)); flags.edit().putBoolean("changed", true).apply(); recompute() }; return r.first }
+        if (r.first > 0 && !demo) { data = if (data === r.second) r.third else patch(data, changes(r.second, r.third)); flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply(); recompute() }; return r.first }
 
     private fun SQLiteDatabase.put(t: String, vararg p: Pair<String, Any>) = insertWithOnConflict(t, null, ContentValues().apply { p.forEach { (k, v) -> if (v is Int) put(k, v) else put(k, v as String) } }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it >= 0) { "the database refused the row" } }
 
@@ -148,6 +148,8 @@ class Store(private val app: Context) {
     fun setNum(k: String, v: Double) = edit { it.copy(nums = it.nums + (k to v)) }
     /** Interface choices belong to the phone, not to the data, so sample data and backups never change them. */
     private val ui = mutableStateMapOf<String, String>().apply { flags.all.forEach { (k, v) -> if (k.startsWith("ui.") && v is String) put(k, v) } }
+    // seasons follow the calendar by themselves; whoever had picked a colour of their own keeps it
+    init { if (pref("scheme").isEmpty() && (pref("accent").isNotEmpty() || pref("black") == "1")) { ui["ui.scheme"] = "Classic"; flags.edit().putString("ui.scheme", "Classic").apply() } }
     fun pref(k: String) = ui["ui.$k"] ?: ""
     /** For phones that updated before the app kept its own note of this. */
     val hadVersion: String by lazy { flags.getString("had", null) ?: flags.getString("version", null)?.takeIf { it != version } ?: "1.7.3" }
@@ -161,7 +163,7 @@ class Store(private val app: Context) {
     fun clearFeats() = edit { it.copy(feats = emptyMap(), marks = emptyMap()) }
     /** Hands out achievements, dated today. */
     fun hand(l: List<Feat>) { if (l.isNotEmpty()) edit { a -> a.copy(feats = a.feats + l.associate { it.id to today }) } }
-    companion object { private val LOOKS = setOf("scheme", "theme", "accent", "black", "catcol", "lang"); private val MARKS: Map<String, Int> by lazy { FEATS.filter { it.id.startsWith("m") && it.group in setOf("Exploring", "Secrets") }.groupBy { it.id.drop(1).substringBefore("x" + it.need) }.mapValues { (_, l) -> l.maxOf { it.need } } + mapOf("asked" to 20, "otherq" to 10, "notefind" to 1, "flashback" to 1) }
+    companion object { private val LOOKS = setOf("scheme", "theme", "accent", "black", "catcol", "lang"); private val MARKS: Map<String, Int> by lazy { FEATS.filter { it.id.startsWith("m") && it.group in setOf("Exploring", "Secrets", "Company") }.groupBy { it.id.drop(1).substringBefore("x" + it.need) }.mapValues { (_, l) -> l.maxOf { it.need } } + mapOf("asked" to 20, "otherq" to 10, "notefind" to 1, "flashback" to 1) }
         /** The store of the open app, so widgets change the same data. */ @Volatile var live: Store? = null }
 
     private fun replaceAll(a: AppData) {
@@ -187,12 +189,22 @@ class Store(private val app: Context) {
     val folderFailed get() = pref("folderErr") == "1"
     fun setFolder(u: Uri?) { val cr = app.contentResolver; val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         if (u == null) { runCatching { cr.releasePersistableUriPermission(Uri.parse(folder), rw) }; setPref("folder", ""); setPref("folderErr", ""); return }
-        cr.takePersistableUriPermission(u, rw); setPref("folder", u.toString()); setPref("folderErr", ""); flags.edit().putBoolean("changed", true).apply(); autoBackup() }
+        cr.takePersistableUriPermission(u, rw); setPref("folder", u.toString()); setPref("folderErr", ""); flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply(); autoBackup() }
+    // ---------- a copy in the cloud ----------
+    /** The file picked for the cloud copy, or "". It is written by Android's own file service, so the app itself never signs in anywhere. */
+    val cloud get() = pref("cloud"); val cloudFailed get() = pref("cloudErr") == "1"; /** Day of the last copy that arrived. */ val cloudDay get() = pref("cloudDay").toIntOrNull()
+    /** Whether that file really lies in Google Drive, and not on the phone. */ val cloudIsDrive get() = cloud.isNotEmpty() && Uri.parse(cloud).authority.orEmpty().startsWith("com.google.android.apps.docs")
+    fun setCloud(u: Uri?) { val cr = app.contentResolver; val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION; if (cloud.isNotEmpty()) runCatching { cr.releasePersistableUriPermission(Uri.parse(cloud), rw) }; setPref("cloudErr", ""); setPref("cloudDay", ""); if (u == null) { setPref("cloud", ""); return }
+        cr.takePersistableUriPermission(u, rw); setPref("cloud", u.toString()); mark("cloud"); flags.edit().putBoolean("cloudDue", true).apply(); cloudBackup() }
+    /** Makes the next copy go out even when nothing changed. */ fun touchCloud() { flags.edit().putBoolean("cloudDue", true).apply() }
+    /** Sends today's copy when something changed. A failed try is repeated the next time the app goes to the background. */
+    fun cloudBackup(done: (Boolean) -> Unit = {}) { val to = cloud; val a = data; if (demo || to.isEmpty() || a.days.isEmpty() && a.txs.isEmpty() || !flags.getBoolean("cloudDue", true) && cloudDay == today) return; flags.edit().putBoolean("cloudDue", false).apply()
+        scope.launch { val ok = try { withContext(io) { val b = closed(AppData.backup(a)).toByteArray(); (app.contentResolver.openOutputStream(Uri.parse(to), "wt") ?: error("file not opened")).use { it.write(b) } }; true } catch (_: Exception) { false }; if (ok) { setPref("cloudDay", "$today"); setPref("cloudErr", ""); setPref("backup", "$today") } else { setPref("cloudErr", "1"); flags.edit().putBoolean("cloudDue", true).apply() }; done(ok) } }
     /** Writes today's file into the chosen folder when something changed. Runs when the app goes to the background. */
     fun autoBackup(done: (Boolean) -> Unit = {}) { val dir = folder; val a = data; if (demo || dir.isEmpty() || a.days.isEmpty() && a.txs.isEmpty()) return; if (!flags.getBoolean("changed", true) && pref("backup") == "$today") return
         flags.edit().putBoolean("changed", false).apply()
         scope.launch { val ok = try { withContext(io) { intoFolder(Uri.parse(dir), "$AUTO${LocalDate.now()}.json", closed(AppData.backup(a))) }; true } catch (_: Exception) { false }
-            if (ok) { setPref("backup", "$today"); setPref("folderErr", "") } else { setPref("folderErr", "1"); flags.edit().putBoolean("changed", true).apply() }; done(ok) } }
+            if (ok) { setPref("backup", "$today"); setPref("folderErr", "") } else { setPref("folderErr", "1"); flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply() }; done(ok) } }
     private fun intoFolder(tree: Uri, name: String, text: String) { val cr = app.contentResolver; val id = DocumentsContract.getTreeDocumentId(tree); val have = HashMap<String, String>()
         cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { while (it.moveToNext()) have[it.getString(1) ?: ""] = it.getString(0) } ?: error("folder not readable")
         val u = have[name]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) } ?: DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, id), "application/json", name) ?: error("file not created")
@@ -207,13 +219,13 @@ class Store(private val app: Context) {
     private fun closed(text: String) = Vault.read(pref("vault"))?.lock(text) ?: text
     val hasPassword get() = pref("vault").isNotEmpty()
     /** Takes about a second, so it runs in the background. Null removes the password for new backups. */
-    suspend fun setPassword(p: String?) { val v = if (p == null) "" else withContext(Dispatchers.Default) { Vault.of(p).text() }; setPref("vault", v); flags.edit().putBoolean("changed", true).apply() }
+    suspend fun setPassword(p: String?) { val v = if (p == null) "" else withContext(Dispatchers.Default) { Vault.of(p).text() }; setPref("vault", v); flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply() }
     /** Undo: puts an earlier state of the data back. */
     fun putBack(a: AppData) = replaceAll(a)
     /** Empties one day: values, habit ticks and note, and its purchases when [money] is on. */
     fun clearDay(d: Int, money: Boolean) { if (!demo) setPref("hcSkip", (pref("hcSkip").split(",").filter { it.isNotEmpty() } + "$d").takeLast(60).joinToString(",")); setDay(d, DayLog()); if (money) data.txs.filter { it.date == d }.forEach { deleteTx(it.id) } }
     /** Back to a fresh install: every day, purchase, goal, habit and preference. */
-    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); Catch.set(app, false); Catch.unmute(app); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
+    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); Catch.set(app, false); Catch.unmute(app); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); if (cloud.isNotEmpty()) setCloud(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
 
     fun switchDemo(on: Boolean) {
         if (on == demo) return

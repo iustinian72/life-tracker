@@ -132,3 +132,8 @@ fun AppData.back(d: Int): AppData = copy(events = events.mapNotNull { v -> if (!
 
 /** Days in a row without anything, right before today. 0 when nothing was ever logged or a break covers them. */
 fun Engine.gap(): Int { var k = 0; while (ti - 1 - k >= 0 && !logged[ti - 1 - k] && !paused[ti - 1 - k]) k++; return if (ti - 1 - k < 0 || daysLogged == 0) 0 else k }
+
+/** Follows a category, or hides it with everything that belongs to it. What was logged stays. The last one can't go. */
+fun AppData.follow(c: Cat, on: Boolean): AppData = if (!on && cats.size < 2) this else copy(nums = if (on) nums - "off_${c.name}" else nums + ("off_${c.name}" to 1.0))
+/** Takes a tracker away for good, with every value it has. */
+fun AppData.dropTracker(id: String): AppData = copy(trackers = trackers.filter { it.id != id }, days = days.mapValues { (_, d) -> if (id in d.own) d.track(id, null) else d }.filterValues { !it.blank })

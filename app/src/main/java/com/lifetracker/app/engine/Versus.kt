@@ -4,15 +4,15 @@ import org.json.*
 import kotlin.math.*
 
 /** What two people show each other. Averages and records only: never notes, purchases, weight, partner time or the addiction counter. */
-class Side(val id: String, val name: String, val ver: String, val day: Int, val days: Int, val cats: List<Cat>, val v: Map<String, Double>, val life: List<Double>, /** "SLEEP>MOOD>1" to r. The last part is the days between. */ val laws: Map<String, Double>, /** Rarest achievements first, by id. */ val feats: List<String> = emptyList()) {
-    fun json(): JSONObject = JSONObject().put("app", "Life Tracker Versus").put("id", id).put("name", name).put("ver", ver).put("day", day).put("days", days).put("cats", JSONArray(cats.map { it.name })).put("v", JSONObject().apply { v.forEach { (k, x) -> put(k, x) } }).put("life", JSONArray(life.map { if (it.ok) it else -1.0 })).put("laws", JSONObject().apply { laws.forEach { (k, x) -> put(k, x) } }).put("feats", JSONArray(feats))
+class Side(val id: String, val name: String, val ver: String, val day: Int, val days: Int, val cats: List<Cat>, val v: Map<String, Double>, val life: List<Double>, /** "SLEEP>MOOD>1" to r. The last part is the days between. */ val laws: Map<String, Double>, /** Rarest achievements first, by id. */ val feats: List<String> = emptyList(), /** How they show themselves. */ val look: Look = Look()) {
+    fun json(): JSONObject = JSONObject().put("app", "Life Tracker Versus").put("id", id).put("name", name).put("ver", ver).put("day", day).put("days", days).put("cats", JSONArray(cats.map { it.name })).put("v", JSONObject().apply { v.forEach { (k, x) -> put(k, x) } }).put("life", JSONArray(life.map { if (it.ok) it else -1.0 })).put("laws", JSONObject().apply { laws.forEach { (k, x) -> put(k, x) } }).put("feats", JSONArray(feats)).put("look", look.json())
     val title get() = name.ifEmpty { "Player ${versusCode(id)}" }
     companion object {
         /** Reads what another phone sent. Anything unknown or out of range is dropped, so a broken or hostile card can't do harm. */
         fun of(o: JSONObject): Side { require(o.optString("app") == "Life Tracker Versus") { "This is not a Versus card." }; val id = o.optString("id"); require(Regex("[0-9a-f]{16}").matches(id)) { "This Versus card has no valid account code." }
             fun nums(k: String, ok: (String) -> Boolean) = o.optJSONObject(k)?.let { j -> j.keys().asSequence().filter(ok).take(200).mapNotNull { n -> j.optDouble(n).takeIf { it.isFinite() && abs(it) < 1e9 }?.let { n to it } }.toMap() } ?: emptyMap()
             val life = o.optJSONArray("life")?.let { a -> (0 until min(a.length(), 30)).map { a.optDouble(it).let { x -> if (x in 0.0..100.0) x else NA } } } ?: emptyList()
-            return Side(id, clean(o.optString("name")), o.optString("ver").take(12), o.optInt("day"), o.optInt("days").coerceIn(0, 100000), o.optJSONArray("cats")?.let { a -> (0 until a.length()).mapNotNull { i -> Cat.entries.firstOrNull { it.name == a.optString(i) } } }?.distinct() ?: emptyList(), nums("v") { it in KEYS }, life, nums("laws") { lawOf(it) != null }.mapValues { it.value.coerceIn(-1.0, 1.0) }, o.optJSONArray("feats")?.let { a -> (0 until min(a.length(), 400)).map { a.optString(it) }.filter { it in OPEN }.distinct().take(TROPHIES) } ?: emptyList()) }
+            return Side(id, clean(o.optString("name")), o.optString("ver").take(12), o.optInt("day"), o.optInt("days").coerceIn(0, 100000), o.optJSONArray("cats")?.let { a -> (0 until a.length()).mapNotNull { i -> Cat.entries.firstOrNull { it.name == a.optString(i) } } }?.distinct() ?: emptyList(), nums("v") { it in KEYS }, life, nums("laws") { lawOf(it) != null }.mapValues { it.value.coerceIn(-1.0, 1.0) }, o.optJSONArray("feats")?.let { a -> (0 until min(a.length(), 400)).map { a.optString(it) }.filter { it in OPEN }.distinct().take(TROPHIES) } ?: emptyList(), Look.of(o.optJSONObject("look")) { it in OPEN }) }
         fun clean(s: String) = s.filter { !it.isISOControl() }.trim().take(20)
     }
 }
@@ -58,7 +58,7 @@ fun sideOf(sn: Snap, id: String, ver: String): Side { val e = sn.e; val v = Hash
     val laws = LinkedHashMap<String, Double>(); (sn.ins.sameDay + sn.ins.nextDay).filter { l -> l.about.size == 2 && l.about.none { it in PRIVATE || it.cat != null && it.cat !in e.cats } }.sortedByDescending { it.strength }.take(50).forEach { l -> l.value.replace("+", "").toDoubleOrNull()?.let { laws["${l.about[0].name}>${l.about[1].name}>${if (l.text.startsWith("After")) 1 else 0}"] = it } }
     // left out when achievements are switched off, and never those that give away money, hard days or notes
     val mine = if (sn.data.featsOn) FEATS.filter { it.id in sn.data.feats && (it.cat == null || it.cat in e.cats) } else emptyList(); if (sn.data.featsOn) { put("feats", mine.size.toDouble()); put("featsTop", mine.count { it.rarity >= Rarity.EPIC }.toDouble()) }
-    return Side(id, Side.clean(sn.data.name), ver, sn.today, e.daysLogged, e.cats, v, e.last(e[S.LIFE], 14), laws, mine.filter { !it.quiet }.sortedByDescending { it.rarity }.take(TROPHIES).map { it.id }) }
+    return Side(id, Side.clean(sn.data.name), ver, sn.today, e.daysLogged, e.cats, v, e.last(e[S.LIFE], 14), laws, mine.filter { !it.quiet }.sortedByDescending { it.rarity }.take(TROPHIES).map { it.id }, lookOf(sn, true)) }
 
 /** win: 1 the first side, -1 the second, 0 level. */
 class Result(val b: Bout, val a: Double, val z: Double, val win: Int)

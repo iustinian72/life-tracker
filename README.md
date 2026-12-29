@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-236-D46E00" alt="236 tests">
+<img src="https://img.shields.io/badge/tests-255-D46E00" alt="255 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -76,6 +76,10 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Ask your days** | "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck |
 | **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
 | **Experiment Lab** | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
+| **Finishing a day** | Slide to finish, and every category lights up a note higher, runs into your score and shows what was special about the day |
+| **Profile and friends** | A level from your own days, a shelf for your best medals, your scores as a web. Friends swap a short code in any messenger: no account, no messages |
+| **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
+| **Colours of the season** | Over 25 themes in light and dark. Without a choice they follow the season and the holidays |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
@@ -115,7 +119,7 @@ You can switch at any time. Nothing is deleted.
 <img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
 
 - **Streaks that wait** while you are sick or away, and a quick catch-up after a few empty days.
-- **555 achievements** in five rarities, many of them secret.
+- **621 achievements** in five rarities, many of them secret.
 - **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth. The code changes for every battle and everything between the phones is encrypted.
 - **Recaps** of every week, month and year, which you can share as pictures.
 - **16 home screen widgets, one with Tsar or Jenica** and 28 app icons.
@@ -253,7 +257,8 @@ flowchart LR
 
 - **The Android app contacts one thing only: a computer you connect yourself.** Since 1.13 it can share its data with Life Tracker Studio on your PC, encrypted, over the home Wi-Fi. Android asks for the internet permission even for that. Without a connected computer the app contacts nothing. The code is in [`data/Computer.kt`](app/src/main/java/com/lifetracker/app/data/Computer.kt) and [`sync/`](app/src/main/java/com/lifetracker/app/sync).
 - **Reading notifications is off** until you turn it on and allow it in Android's settings. Android then lets the app see every notification. It looks only for payments, keeps the sum, the shop and the app's name on the phone, and adds nothing to your log until you say yes. The code is in [`data/Catch.kt`](app/src/main/java/com/lifetracker/app/data/Catch.kt).
-- **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose.
+- **Android's cloud backup is switched off** for the app. Backups are files that you save where you choose. If you connect Google Drive, Android's own file service puts a copy into your account. The app never sees that account or its password.
+- **Friends work without a server.** Your card is a short text you send yourself. It never holds notes, purchases, weight or habit names.
 - **Data leaves the app only when you do it:** by sharing or exporting, saving a backup elsewhere, or accepting a Versus battle.
 - **Versus never sends** notes, purchases, weight, partner time, the addiction counter or your own trackers.
 - **Backups can have a password.** Without one they are plain text.
@@ -281,8 +286,8 @@ GitHub runs the same two commands after every push. The tests cover scoring rule
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.17 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
-| **Windows** | [Life Tracker Studio 4.0](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.17 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
+| **Android** | 1.18 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
+| **Windows** | [Life Tracker Studio 4.1](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.18 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
 

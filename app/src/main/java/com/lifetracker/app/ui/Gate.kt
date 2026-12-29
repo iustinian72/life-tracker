@@ -67,6 +67,17 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "1.18" to listOf(
+        News(Icons.Rounded.AccountCircle, Cat.HABITS, "Your profile", "A level that grows with your days, your scores as a web, a shelf for your best medals and a picture. Under More, at the top."),
+        News(Icons.Rounded.Groups, Cat.SCREEN, "Friends", "Swap a short code in any messenger and see how the other one is doing. No account and no messages in the app."),
+        News(Icons.Rounded.Celebration, Cat.MOOD, "A finished day feels like one", "Slide to finish and see the whole day light up. With sound, unless your phone is on silent."),
+        News(Icons.Rounded.CloudUpload, Cat.PROD, "Google Drive", "Connect your own Drive once, under Backup, and a fresh copy goes there every day you use the app."),
+        News(Icons.Rounded.RocketLaunch, Cat.NUTR, "Tsar and Jenica can fly", "Drag and let go. They are bigger too, and have far more to say."),
+        News(Icons.Rounded.Palette, Cat.HEALTH, "Colours follow the season", "By themselves, holidays included, unless you chose a theme. Eight new themes are waiting under Look."),
+        News(Icons.Rounded.VisibilityOff, Cat.SCREEN, "Tidy the log where you are", "Turn a category off or remove a tracker right on the page. The three dots and the crosses do it."),
+        News(Icons.Rounded.Widgets, Cat.FIN, "Four new widgets", "Your level, the year in colours, days until your next event, and the achievement you are closest to."),
+        News(Icons.Rounded.EmojiEvents, Cat.HABITS, "More than 60 new achievements", "For levels, friends, experiments, the full moon and throwing a cat."),
+        News(Icons.Rounded.Science, Cat.PROD, "Back stays in the app", "With sample data on, going back now closes the sample instead of the app.")),
     "1.17" to listOf(
         News(Icons.Rounded.Pets, Cat.MOOD, "Tsar and Jenica", "A borzoi who reads, or a cat who tells you hard truths and sometimes turns into bread. Choose one under Settings, Company."),
         News(Icons.Rounded.DonutLarge, Cat.SCREEN, "What phone time is made of", "Which apps, which hours, how many unlocks. The list never leaves your phone. On the Screen page."),

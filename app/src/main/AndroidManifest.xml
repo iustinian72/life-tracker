@@ -177,6 +177,22 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pet" />
         </receiver>
+        <receiver android:name=".LevelWidget" android:exported="true" android:label="Your level">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_level" />
+        </receiver>
+        <receiver android:name=".YearWidget" android:exported="true" android:label="Year in colours">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_year" />
+        </receiver>
+        <receiver android:name=".EventWidget" android:exported="true" android:label="Days until">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_event" />
+        </receiver>
+        <receiver android:name=".NearWidget" android:exported="true" android:label="Next achievement">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_near" />
+        </receiver>
         <receiver android:name=".ScoreWidget" android:exported="true" android:label="Life Score">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_score" />

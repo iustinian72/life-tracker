@@ -242,9 +242,9 @@ fun askTips(st: com.lifetracker.app.data.Store) { HINTS.keys.forEach { st.setPre
     val steps = listOfNotNull(
         Step1("Pick your goals", "What does a good day look like?", Icons.Rounded.Flag, st.pref("goalsdone").isNotEmpty() || ctx.data.goals.isNotEmpty()) { ctx.nav.go(Page.Sub("Goals")) },
         if (Cat.HABITS in ctx.cats) Step1("Add a habit or two", "Something you'd like to do every day", Icons.Rounded.Checklist, ctx.data.habitNames.isNotEmpty()) { ctx.nav.go(Page.Sub("Habits")) } else null,
-        Step1("Choose your colours", "20 themes, light and dark", Icons.Rounded.Palette, st.pref("scheme").isNotEmpty() || st.pref("look") == "1") { st.setPref("look", "1"); ctx.nav.go(Page.Sub("Look")) },
+        Step1("Choose your colours", "${SCHEMES.size} themes, light and dark", Icons.Rounded.Palette, st.pref("scheme").isNotEmpty() || st.pref("look") == "1") { st.setPref("look", "1"); ctx.nav.go(Page.Sub("Look")) },
         Step1("An evening reminder", "One a day, and none once you've logged", Icons.Rounded.NotificationsActive, Reminder.minutes(c) >= 0) { ctx.nav.go(Page.Sub("Settings")) },
-        Step1("Turn on backup", "Pick a folder once", Icons.Rounded.SaveAlt, st.folder.isNotEmpty()) { ctx.nav.go(Page.Sub("Backup")) },
+        Step1("Turn on backup", "Pick a folder once", Icons.Rounded.SaveAlt, st.folder.isNotEmpty() || st.cloud.isNotEmpty()) { ctx.nav.go(Page.Sub("Backup")) },
     )
     val left = steps.filter { !it.done }; LaunchedEffect(left.isEmpty()) { if (left.isEmpty()) st.setPref("first", "") }; if (left.isEmpty()) return
     Panel(pad = 14.dp) {

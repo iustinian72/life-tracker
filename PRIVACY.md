@@ -18,6 +18,8 @@ Everything you type (sleep, food, mood, money, notes, habits, your own trackers 
 Nothing, unless you do it yourself:
 
 - **Sharing or exporting** a picture, a file or a backup.
+- **Google Drive, if you connect it.** Android's file window asks for the account and the place. From then on the app writes one backup file there, through Android, every day you use it. The app itself has no access to your Google account. Without a backup password, Google could read that file.
+- **Your friend card, if you send it.** A text with your name, level, streaks and medals and, if you choose so, averages of the last 30 days. Whoever has the text can read it.
 - **A computer you connect.** If you pair Life Tracker Studio on your own PC, both keep the same data over your home network, encrypted. This is what the internet permission is for.
 - **Help and versions.** *Look for a new version*, *Report a problem* and *Life Tracker on Windows* open a GitHub page in your browser. The report is shown to you first and only goes there if you paste it. The page is public.
 - **Versus.** When you and a friend both accept a battle, the phones swap averages, records and streaks over Bluetooth, encrypted, with a new code each time. Notes, purchases, weight, partner time, the addiction counter and your own trackers are never part of it.

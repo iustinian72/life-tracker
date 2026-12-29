@@ -33,18 +33,23 @@ private fun pals(h: Float, s: Float, btn: Color): Pair<Pal, Pal> { var gl = .42f
     return Pal(false, Color.hsl(h, s * .55f, .915f), Color.hsl(h, s * .6f, .99f), Color.hsl(h, s * .5f, .95f), Color.hsl(h, s * .5f, .11f), Color.hsl(h, s * .22f, .36f), Color.hsl(h, s * .35f, .84f), go, btn) to Pal(true, Color.hsl(h, s * .42f, .075f), Color.hsl(h, s * .34f, .135f), Color.hsl(h, s * .3f, .2f), Color.hsl(h, s * .25f, .95f), Color.hsl(h, s * .22f, .7f), Color.hsl(h, s * .26f, .29f), Color.hsl(h, min(1f, s + .1f), .73f), btn) }
 /** One hue everywhere. The seven categories become shades of it, light next to dark so they stay apart. */
 private fun one(name: String, h: Float, s: Float = .72f): Scheme { val (l, d) = pals(h, s, underWhite(h, s, .44f, 4.3f)); val k = listOf(.40f to 0f, .27f to 14f, .47f to -12f, .33f to -20f, .22f to 4f, .50f to 18f, .30f to -6f); return Scheme(name, false, Fx.NONE, k.map { (li, dh) -> underWhite(hue(h + dh), s, li) }, l, d) }
+/** A mixed theme without a season. */
+private fun mix2(name: String, h: Float, s: Float, btn: Long, vararg c: Long): Scheme { val (l, d) = pals(h, s, Color(btn)); return Scheme(name, false, Fx.NONE, c.map { Color(it) }, l, d) }
 private fun mix(name: String, fx: Fx, h: Float, s: Float, btn: Long, vararg c: Long): Scheme { val (l, d) = pals(h, s, Color(btn)); return Scheme(name, true, fx, c.map { Color(it) }, l, d) }
 
 /** Order of colours: health, nutrition, productivity, mood, screen, habits, finances. */
 val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat.entries.map { Color(it.color) }, LightPal, DarkPal), one("Red", 356f), one("Orange", 22f, .82f), one("Yellow", 43f, .9f), one("Green", 148f, .62f), one("Blue", 218f, .8f), one("Purple", 268f, .66f), one("Pink", 328f, .7f),
+    mix2("Ocean", 196f, .62f, 0xFF0A6E8F, 0xFF3D5BB8, 0xFF0B7F6B, 0xFF0A6E8F, 0xFFC04A6E, 0xFFA8690B, 0xFF7A56B8, 0xFF1F6F8B), mix2("Forest", 128f, .38f, 0xFF2E6B3E, 0xFF5A5FA8, 0xFF2E6B3E, 0xFF2F6F9A, 0xFFB0485C, 0xFF94650F, 0xFF8A4F8E, 0xFF1F7264), mix2("Sunset", 14f, .68f, 0xFFC4432B, 0xFF7E4BB0, 0xFF3F7D3C, 0xFF2D6CB5, 0xFFC4432B, 0xFFB5610A, 0xFFC23A7A, 0xFF246F78), mix2("Lavender", 258f, .42f, 0xFF6C55B5, 0xFF6C55B5, 0xFF3F7F5C, 0xFF3C74BE, 0xFFB94D86, 0xFF9C6A12, 0xFF9A4FB0, 0xFF2D7682),
+    mix2("Coffee", 28f, .34f, 0xFF7B4B2A, 0xFF6A5A9A, 0xFF52762B, 0xFF3D6B8F, 0xFFA6454A, 0xFF9A5B14, 0xFF8C4A72, 0xFF3B6F66), mix2("Mint", 166f, .5f, 0xFF0B7A63, 0xFF4E63B5, 0xFF0B7A63, 0xFF1F73A8, 0xFFC2486B, 0xFFA0690A, 0xFF8552A8, 0xFF1A6C80), mix2("Midnight", 232f, .58f, 0xFF3B4BC0, 0xFF6A4FC4, 0xFF1D7C6A, 0xFF2A69C9, 0xFFB93D78, 0xFFA2660E, 0xFF9340B0, 0xFF2A6582), mix2("Slate", 215f, .08f, 0xFF4A5665, 0xFF6B5B9A, 0xFF3F7A52, 0xFF3F6D9E, 0xFFA84A5E, 0xFF8F6720, 0xFF87558F, 0xFF3C7078),
     mix("Christmas", Fx.LIGHTS, 12f, .5f, 0xFFB3202C, 0xFFB3202C, 0xFF17703A, 0xFF2B5C93, 0xFF8E2A5E, 0xFFA86A00, 0xFFD0393B, 0xFF0F5C52), mix("Winter", Fx.SNOW, 208f, .55f, 0xFF2A6FB0, 0xFF5B62C4, 0xFF1F7F86, 0xFF2A6FB0, 0xFF8A4F9E, 0xFF4C6A80, 0xFF3D8BC4, 0xFF1C4E80),
     mix("Spring", Fx.PETALS, 335f, .5f, 0xFFC93F7B, 0xFF9A58C9, 0xFF3F8A3A, 0xFF3B7FD1, 0xFFC93F7B, 0xFFB86B12, 0xFFD9568F, 0xFF2C8577), mix("Easter", Fx.EGGS, 268f, .5f, 0xFF7B57C2, 0xFF7B57C2, 0xFF4B8B3B, 0xFF3E84C6, 0xFFC94F7C, 0xFFB07400, 0xFFB4569F, 0xFF23877F),
     mix("Summer", Fx.SUN, 42f, .75f, 0xFFC95A0B, 0xFF0085A8, 0xFF2E8B45, 0xFF1D74D8, 0xFFE0384F, 0xFFC95A0B, 0xFFD43D86, 0xFF00857A), mix("Fall", Fx.LEAVES, 26f, .5f, 0xFFA8481A, 0xFF7C4A8A, 0xFF5E7A1F, 0xFF3F6B8C, 0xFFA32E2E, 0xFFB5651D, 0xFF9C3F5E, 0xFF3F6F5C),
     mix("New Year", Fx.FIREWORKS, 246f, .5f, 0xFF4B3FB5, 0xFF4B3FB5, 0xFF1F7F74, 0xFF2467C4, 0xFFC22F6B, 0xFFA66A00, 0xFF9A3FB8, 0xFF3D5A80), mix("Valentine", Fx.HEARTS, 346f, .6f, 0xFFC92A54, 0xFFA83279, 0xFF3F7F54, 0xFF5C6BC0, 0xFFC92A54, 0xFFB5562B, 0xFFE0457B, 0xFF7A3E57),
     mix("Martisor", Fx.TASSELS, 2f, .35f, 0xFFC1272D, 0xFFC1272D, 0xFF4A7D3A, 0xFF3C6E9F, 0xFFD6466A, 0xFF9C6B1E, 0xFF8E3B4A, 0xFF2F7A72), mix("Midsummer", Fx.FIREFLIES, 158f, .5f, 0xFF1B7A5A, 0xFF1B7A5A, 0xFF4F7F1C, 0xFF2D6FA3, 0xFFC04A63, 0xFFA3700A, 0xFF7E57B0, 0xFF17697A),
     mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) }
-/** The theme behind a setting. "Seasons" follows the calendar. */
-fun schemeOf(s: String, today: Int) = (if (s == "Seasons") seasonOf(today) else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
+/** The theme behind a setting. "Seasons" follows the calendar, and so does everyone who never chose a theme. */
+const val PLAIN_LOOK = "Classic"
+fun schemeOf(s: String, today: Int) = (if (s == "Seasons" || s.isEmpty()) seasonOf(today) else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
 
 /** Category colours in use. Every screen reads them through Cat.c. */
 internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
@@ -73,7 +78,7 @@ private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(
             Fx.NONE -> {} } } }
 
 /** Every theme as a small picture of itself. */
-@Composable fun SchemePicker(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { "Classic" }; val dark = pal.dark; val h = LocalHapticFeedback.current; val auto = cur == "Seasons"; val now = schemeOf(cur, today).name
+@Composable fun SchemePicker(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { "Seasons" }; val dark = pal.dark; val h = LocalHapticFeedback.current; val auto = cur == "Seasons"; val now = schemeOf(cur, today).name
     @Composable fun tile(s: Scheme, m: Modifier) { val on = now == s.name; val p = if (dark) s.dark else s.light; val z by animateFloatAsState(if (on) 1f else .94f, spring(.5f, 400f), label = "")
         Column(m.graphicsLayer { scaleX = z; scaleY = z }.tap(R20, give = .9f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); st.setPref("scheme", s.name) }.semantics { selected = on; role = Role.RadioButton; spoken = s.name }.border(3.dp, if (on) pal.go else pal.line, R20).padding(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(17.dp)).background(p.map).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().clip(CircleShape).background(p.btn).padding(5.dp), Arrangement.End) { Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White)) }; Spacer(Modifier.height(5.dp)); listOf(0, 2, 3).forEach { Box(Modifier.padding(vertical = 1.5.dp).fillMaxWidth().height(9.dp).clip(CircleShape).background(s.cats[it])) }; Txt(s.name, T.tiny, p.ink, Modifier.padding(top = 5.dp), 1) } }

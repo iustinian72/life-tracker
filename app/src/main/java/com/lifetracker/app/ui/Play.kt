@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
+import com.lifetracker.app.engine.Snd
 import kotlinx.coroutines.launch
 import kotlin.math.*
 
@@ -54,7 +55,7 @@ class Card(val c: Color, val c2: Color, val deco: Deco, val auto: Boolean = true
 /** Plays cards like a story: tap right or left, hold to pause. */
 @Composable fun Player(cards: List<Card>, title: String, paused: Boolean = false, onShare: ((Card) -> Unit)? = null, close: () -> Unit) { if (cards.isEmpty()) return; var at by rememberSaveable { mutableIntStateOf(0) }; var dir by remember { mutableIntStateOf(1) }; var hold by remember { mutableStateOf(false) }; val prog = remember { Animatable(0f) }; val calm = LocalCalm.current; val h = LocalHapticFeedback.current; val i = at.coerceIn(cards.indices); val card = cards[i]
     LightBars()
-    fun go(d: Int) { val n = i + d; if (n in cards.indices) { dir = d; at = n; h.performHapticFeedback(HapticFeedbackType.TextHandleMove) } else if (n > cards.lastIndex) close() }
+    fun go(d: Int) { val n = i + d; if (n in cards.indices) { dir = d; at = n; Sound.of(if (cards[n].party) Snd.POP else Snd.CARD, if (cards[n].party) 0 else n); h.performHapticFeedback(HapticFeedbackType.TextHandleMove) } else if (n > cards.lastIndex) close() }
     LaunchedEffect(at) { prog.snapTo(0f) }
     LaunchedEffect(at, hold, paused) { if (card.auto && !calm && !hold && !paused && i < cards.lastIndex) { if (prog.value >= 1f) prog.snapTo(0f); prog.animateTo(1f, tween(((1 - prog.value) * 8500).toInt().coerceAtLeast(1), easing = LinearEasing)); go(1) } }
     androidx.activity.compose.BackHandler { close() }
@@ -67,4 +68,4 @@ class Card(val c: Color, val c2: Color, val deco: Deco, val auto: Boolean = true
 
 /** Small round cloud of taps: pops when touched, grows back. For waiting rooms. */
 @Composable fun Poppers(m: Modifier = Modifier, onPop: (Int) -> Unit = {}) { val h = LocalHapticFeedback.current; Column(m, Arrangement.spacedBy(8.dp)) { for (r in 0 until 3) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { for (k in 0 until 7) { var n by remember { mutableIntStateOf(0) }; val s = remember { Animatable(1f) }; val sc = rememberCoroutineScope(); val c = com.lifetracker.app.engine.Cat.entries[(k + r) % 7].c
-    Box(Modifier.burst(n, c).size(38.dp).graphicsLayer { scaleX = s.value; scaleY = s.value }.clip(CircleShape).background(c).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { n++; onPop(1); h.performHapticFeedback(HapticFeedbackType.LongPress); sc.launch { s.animateTo(.1f, tween(90)); s.animateTo(1f, spring(.38f, 160f)) } }.semantics { spoken = "Bubble" }) } } } }
+    Box(Modifier.burst(n, c).size(38.dp).graphicsLayer { scaleX = s.value; scaleY = s.value }.clip(CircleShape).background(c).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { n++; onPop(1); Sound.of(Snd.TICK); h.performHapticFeedback(HapticFeedbackType.LongPress); sc.launch { s.animateTo(.1f, tween(90)); s.animateTo(1f, spring(.38f, 160f)) } }.semantics { spoken = "Bubble" }) } } } }

@@ -103,7 +103,7 @@ fun Modifier.burst(n: Int, c: Color): Modifier { if (LocalCalm.current) return t
         drawCircle(c.copy(alpha = .5f * (1 - k)), base + 30.dp.toPx() * k, o, style = Stroke((5 * (1 - k)).dp.toPx())) } } }
 
 /** What to celebrate. big fills the screen, small drops in from the top. */
-class Cheer(val title: String, val text: String, val icon: ImageVector, val c: Color, val big: Boolean = false, val streak: Int = 0, /** Show the last seven days under it. */ val week: Boolean = false, val id: Long = System.nanoTime())
+class Cheer(val title: String, val text: String, val icon: ImageVector, val c: Color, val big: Boolean = false, val streak: Int = 0, /** Show the last seven days under it. */ val week: Boolean = false, /** Every field of the day is filled in. */ val whole: Boolean = false, val id: Long = System.nanoTime())
 
 @Composable fun Celebrate(ctx: Ctx, q0: Cheer?, done: () -> Unit) { if (LocalEdition.current == Edition.PICO) { LaunchedEffect(q0?.id) { done() }; return }; val q = if (q0 != null && q0.big && LocalPlain.current) Cheer(q0.title, q0.text, q0.icon, q0.c, id = q0.id) else q0; var last by remember { mutableStateOf<Cheer?>(null) }; if (q != null) last = q; val h = LocalHapticFeedback.current; val calm = LocalCalm.current
     LaunchedEffect(q?.id) { if (q != null) { h.performHapticFeedback(HapticFeedbackType.LongPress); if (q.big && !calm) { kotlinx.coroutines.delay(420); h.performHapticFeedback(HapticFeedbackType.LongPress) }; kotlinx.coroutines.delay(if (q.big) 2900 else 2300); done() } }

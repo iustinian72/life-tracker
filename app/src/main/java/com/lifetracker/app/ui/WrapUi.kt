@@ -42,7 +42,7 @@ private val NIGHT = Color(0xFF15182B)
 /** Guess first, then see. */
 @Composable private fun Guess(real: Double, top: Double, step: Double, c: Color, fmt: (Double) -> String, icon: ImageVector, after: @Composable () -> Unit) { var g by remember { mutableDoubleStateOf(top * .3) }; var shown by remember { mutableStateOf(false) }; var n by remember { mutableIntStateOf(0) }
     Panel(Modifier.padding(top = 18.dp).burst(n, Color.White), pad = 16.dp) { var live by remember { mutableStateOf<Double?>(null) }; Row(verticalAlignment = Alignment.CenterVertically) { Txt("Your guess", T.h3, pal.dim, Modifier.weight(1f)); Txt(fmt(live ?: g), T.h1) }
-        if (!shown) { Slide(g, 0.0, top, step, c, icon = icon, label = "Your guess", say = fmt, onLive = { live = it }) { g = it }; Spacer(Modifier.height(10.dp)); BigButton("Reveal", c, icon = Icons.Rounded.Visibility) { shown = true; n++ } }
+        if (!shown) { Slide(g, 0.0, top, step, c, icon = icon, label = "Your guess", say = fmt, onLive = { live = it }) { g = it }; Spacer(Modifier.height(10.dp)); BigButton("Reveal", c, icon = Icons.Rounded.Visibility) { shown = true; n++; Sound.of(Snd.WIN) } }
         else { Bar(g / max(g, real), c.copy(alpha = .45f), h = 18.dp); Spacer(Modifier.height(10.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Txt("Really", T.h3, pal.dim, Modifier.weight(1f)); Count(real, T.huge, c, fmt = fmt) }; Bar(real / max(g, real), c, h = 18.dp); val off = abs(g / real - 1); Spacer(Modifier.height(8.dp)); Txt(if (off <= .1) "Spooky close." else if (off <= .3) "Not bad at all." else if (g < real) "More than you thought." else "A bit optimistic. Still counts.", T.h3) } }
     AnimatedVisibility(shown, enter = fadeIn(tween(500, 500)) + expandVertically()) { Column { after() } } }
 
