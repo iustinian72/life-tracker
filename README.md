@@ -81,7 +81,7 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
 | **Colours of the season** | Over 25 themes in light and dark. They can follow the season and the holidays |
 | **Lock in** | A black, sharp look, and a screen with nothing but the clock and your one thing |
-| **Moonshot** (in Ace) | One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions, each with its own tree of stages and ready-made objectives, a log of every change and what came after, and its own journal |
+| **Moonshot** (in Ace) | One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions in four groups, each with its own tree of stages, ready-made objectives and three tiers that open one after the other. A flight can fail: only 85% on the last day is a landing, and a debrief shows why it fell short. With a log of every change and what came after, and its own journal |
 | **Icarus** | The alerts: they say something before you fly too close to the sun |
 | **Levels** | 24 tiers, a level for every category, three quests a week, and the formulas with your own numbers in them |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
@@ -91,7 +91,7 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
 
-<img src="docs/moonshot.png" alt="Moonshot: choosing a mission, the rocket on the pad, lift-off, the way to the Moon and the mission tree">
+<img src="docs/moonshot.png" alt="Moonshot: choosing a mission in groups, the climb and what holds you back, the star map with three tiers for each mission, a debrief of a failed mission, and the warning before turning back">
 
 <img src="docs/lab-phone.png" alt="The Experiment Lab with a running experiment, the days falling into place, the verdict It helps you, and phone time by kind of app and by hour">
 
@@ -187,12 +187,18 @@ In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false p
 **Altitude = 50% engines + 30% stages + 20% good burns.**
 
 - **Engines** are the numbers you chose. Each counts how far it came from your usual value before the start (30 days) to your target, measured over the last ten days.
-- **Stages** are ideas you held on enough days. For a flight of 45 days, five of them count as all.
+- **Stages** are ideas you held on enough days. The app works out how many a perfect pilot could finish in the time you chose, and never asks for more.
 - **A good burn** is a day on which at least half of your engines reached their line. The line starts where you were and moves to the target over the first two thirds, so it never asks for everything at once.
+
+| | Stages | Targets | A missed day | A good burn needs | Moon, 45 days |
+|---|---|---|---|---|---|
+| **Tier I** | 5 to 21 days | your best fifth | costs time | half of the engines | 570 points |
+| **Tier II** | a quarter longer, one more | your best tenth | two in a row start the stage over | three out of five | 1,440 points |
+| **Tier III** | half as long again, two more | your best twentieth | a single one starts it over | three out of four | 3,100 points |
 
 Your rocket starts bare and gains a visible part with every stage, 16 mission patches mark what you reached, a flight report sums up every week, and you can refit names, targets and the length on the way. You can add stages of your own.
 
-40% is an orbit around the Earth, 65% one around the Moon, and 85% lands on it. For every change you write down, the app compares the ten days before with the days since. That shows what came after, not what caused it. To find out what causes something, use the laboratory.
+40% is an orbit around the Earth, 65% one around the Moon, and 85% lands on it. **Only a landing is a success** and opens the next tier. Between 65% and 85% you get a third of the points, below that the mission has failed, and turning back early brings none. The debrief lists what cost most height, taken from your own days. For every change you write down, the app compares the ten days before with the days since. That shows what came after, not what caused it. To find out what causes something, use the laboratory.
 
 ### Testing one change
 

@@ -70,6 +70,7 @@ val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
     "2.0" to listOf(
         News(Icons.Rounded.DashboardCustomize, Cat.PROD, "A new layout", "Home, Moonshot, Trends and You. Everything the app can do is one or two taps away, and nothing hides under More."),
         News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One goal, a rocket and a tree of stages. Hop to the space station, land on the Moon or fly to Mars. 18 missions, each with its own tree and objectives to take as they are. In Ace."),
+        News(Icons.Rounded.WorkspacePremium, Cat.FIN, "Three tiers, and flights that can fail", "Land a mission and its next tier opens, up to thousands of points. Fall short and a debrief shows the reasons, day by day."),
         News(Icons.Rounded.AccountCircle, Cat.MOOD, "Your profile, everywhere", "Your picture is in the corner of every main page. Over 130 pictures, 12 frames, 12 backgrounds, 24 colours, titles in groups, and three numbers of your choice under your name."),
         News(Icons.Rounded.IosShare, Cat.FIN, "Eleven cards to share", "Your level, streak, moonshot, year, skills, medals and more as a picture. They never show money, notes or weight."),
         News(Icons.AutoMirrored.Rounded.TrendingUp, Cat.HEALTH, "One page for Trends", "Pick one thing and see how it goes, what goes with it and what tomorrow looks like. The rest waits one tap deeper."),
