@@ -21,7 +21,7 @@ private val SLOTS = listOf(
     Slot("kcal", "Calories", Cat.NUTR, S.KCAL, 100.0, listOf(1600.0, 2000.0, 2400.0, 2800.0), { Fmt.n0(it) }, "food", { it.kcal }, { l, v -> l.copy(kcal = v) }),
     Slot("study", "Study", Cat.PROD, S.OUTSIDE, 15.0, listOf(0.0, 60.0, 120.0, 180.0), { if (it == 0.0) "None" else Fmt.dur(it / 60) }, "", { it.outside?.toDouble() }, { l, v -> l.copy(outside = v.toInt()) }),
     Slot("prod", "Productivity", Cat.PROD, S.PROD, 1.0, listOf(3.0, 5.0, 7.0, 9.0), { Fmt.n0(it) }, "", { it.prod }, { l, v -> l.copy(prod = v) }),
-    Slot("focus", "Focus", Cat.PROD, S.FOCUS, 1.0, listOf(3.0, 5.0, 7.0, 9.0), { Fmt.n0(it) }, "", { it.focus }, { l, v -> l.copy(focus = v) }),
+    Slot("focus", "Focus", Cat.PROD, S.FOCUS, 5.0, listOf(40.0, 60.0, 80.0, 100.0), { "${Fmt.n0(it)}%" }, "", { it.focus }, { l, v -> l.copy(focus = v) }),
     Slot("phone", "Phone", Cat.SCREEN, S.PHONE, 15.0, listOf(60.0, 120.0, 180.0, 240.0), { Fmt.dur(it / 60) }, "phone", { it.phone?.toDouble() }, { l, v -> l.copy(phone = v.toInt()) }),
     Slot("pc", "PC", Cat.SCREEN, S.PC, 15.0, listOf(0.0, 60.0, 120.0, 240.0), { if (it == 0.0) "None" else Fmt.dur(it / 60) }, "", { it.pc?.toDouble() }, { l, v -> l.copy(pc = v.toInt()) }),
     Slot("social", "Sociability", Cat.MOOD, S.SOCIAL, 1.0, listOf(3.0, 5.0, 7.0, 9.0), { Fmt.n0(it) }, "", { it.social }, { l, v -> l.copy(social = v) }),
