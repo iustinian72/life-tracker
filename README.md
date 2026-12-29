@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-255-D46E00" alt="255 tests">
+<img src="https://img.shields.io/badge/tests-314-D46E00" alt="314 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -277,7 +277,7 @@ flowchart LR
 | [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` and `Covariance.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 201 unit tests |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 314 unit tests |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
 
