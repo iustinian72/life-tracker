@@ -231,8 +231,8 @@ val HINTS: Map<String, HintText> = mapOf(
     "home" to HintText(Icons.Rounded.Home, "This is Home", "Your score on top, then today, then every category. Tap a category to open it, or hold it to log just that one."),
     "log" to HintText(Icons.Rounded.TouchApp, "Slide what you know", "Every field is optional. For an exact value keep holding the slider and move your finger away from it, and it slows down."),
     "line" to HintText(Icons.Rounded.Route, "One page for each part of life", "Swipe left and right to move between them. Charts and history are in the tabs."),
-    "insight" to HintText(Icons.Rounded.Insights, "What your numbers mean", "Averages show up right away and forecasts after 14 days. Links need two or three months, because the app only shows what is very unlikely to be luck."),
-    "more" to HintText(Icons.Rounded.MoreHoriz, "Everything else", "Your journal, recaps, games and setup. Search finds any page by name."),
+    "insight" to HintText(Icons.Rounded.Insights, "What your numbers mean", "Pick one thing at the top. Averages show up right away and forecasts after 14 days. Links need two or three months, because the app only shows what is very unlikely to be luck."),
+    "more" to HintText(Icons.Rounded.AccountCircle, "This is you", "Your level at the top, and below it a door to every part of the app. Search finds any page by name."),
 )
 fun askTips(st: com.lifetracker.app.data.Store) { HINTS.keys.forEach { st.setPref("tip.$it", "") }; st.setPref("tips", "1") }
 

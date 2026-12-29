@@ -67,12 +67,16 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
-    "1.19" to listOf(
+    "2.0" to listOf(
+        News(Icons.Rounded.DashboardCustomize, Cat.PROD, "A new layout", "Home, Moonshot, Trends and You. Everything the app can do is one or two taps away, and nothing hides under More."),
+        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One goal, a rocket and a tree of stages. Hop to the space station, land on the Moon or fly to Mars. 18 missions, each with its own tree and objectives to take as they are. In Ace."),
+        News(Icons.Rounded.AccountCircle, Cat.MOOD, "Your profile, everywhere", "Your picture is in the corner of every main page. Over 130 pictures, 12 frames, 12 backgrounds, 24 colours, titles in groups, and three numbers of your choice under your name."),
+        News(Icons.Rounded.IosShare, Cat.FIN, "Eleven cards to share", "Your level, streak, moonshot, year, skills, medals and more as a picture. They never show money, notes or weight."),
+        News(Icons.AutoMirrored.Rounded.TrendingUp, Cat.HEALTH, "One page for Trends", "Pick one thing and see how it goes, what goes with it and what tomorrow looks like. The rest waits one tap deeper."),
         News(Icons.Rounded.CenterFocusStrong, Cat.PROD, "Lock in", "A darker, sharper look for everyone who hasn't chosen a theme, and a screen with nothing but the clock and your one thing. Seasons and all other themes are under Look."),
-        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One thing, for one to three months: a rocket, a tree of ten stages, a log of every change you make, and a journal only for this. In Ace, under More."),
-        News(Icons.Rounded.NotificationsActive, Cat.FIN, "Icarus", "The alerts have a name now. Still under Insights, still only when something needs a look."),
+        News(Icons.Rounded.NotificationsActive, Cat.FIN, "Icarus", "The alerts have a name now. Under Trends, and only when something needs a look."),
         News(Icons.Rounded.Science, Cat.PROD, "Experiments moved to Ace", "Ace is the version with everything in it. Nothing you had is lost: switch under Settings, and it is all there."),
-        News(Icons.Rounded.Diamond, Cat.HABITS, "Eleven tiers", "From Paper to Aurora, each with its own stone. Under More, your profile."),
+        News(Icons.Rounded.Diamond, Cat.HABITS, "24 tiers", "From Paper to Singularity, each with its own stone. Under You, your profile."),
         News(Icons.Rounded.Assignment, Cat.PROD, "Weekly quests", "Three small tasks every Monday, from what you track. They count themselves."),
         News(Icons.Rounded.Star, Cat.HEALTH, "Skills", "Every category has its own level now, and grows by its own days."),
         News(Icons.Rounded.Functions, Cat.SCREEN, "The formulas", "Exactly how your level is made, with your own numbers in it. Move two sliders and see what other days would bring."),

@@ -40,7 +40,7 @@ A simple way to start:
 
 1. **Pick two or three categories** you're curious about and turn off the rest.
 2. **Log for 30 days.** It takes a minute or two each evening. Blank fields are fine.
-3. **Open Insights > Connections.** After two or three months the app can start to show what goes with your better days.
+3. **Open Trends.** After two or three months the app can start to show what goes with your better days.
 4. **Test one thing** in the Experiment Lab, or fly one Moonshot. Both are in Ace, the version with everything in it.
 
 **Why it may help.** Across 138 experiments, people who were prompted to monitor their progress were more likely to reach their goals ([Harkin et al., 2016](https://doi.org/10.1037/bul0000025)). In a study of new habits, missing a single day made no real difference ([Lally et al., 2010](https://doi.org/10.1002/ejsp.674)). The app includes 36 studies in plain words, with their sources.
@@ -72,18 +72,18 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **One place to log** | The round plus. Every other page only leads there. Sliders, number boxes, saved meals, a timer, and over 100 sports |
 | **Your own trackers** | Coffee, headaches or anything else, as a count, a number, a rating, a time or yes/no. They never change your score, and the app looks for what goes with them |
 | **One thing a day** | Pick it in the morning, tick it in the evening |
-| **Insights** | Trends, correlations, forecasts, alerts, and any two weeks, months or years side by side |
+| **Trends** | One thing at a time: how it goes, what goes with it and what tomorrow looks like. History, links and forecasts are one tap deeper |
 | **Ask your days** | "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck |
 | **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
 | **Experiment Lab** (in Ace) | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
 | **Finishing a day** | Slide to finish, and every category lights up a note higher, runs into your score and shows what was special about the day |
-| **Profile and friends** | A level from your own days, a shelf for your best medals, your scores as a web. Friends swap a short code in any messenger: no account, no messages |
+| **Profile and friends** | In the corner of every page. Over 130 pictures, frames, backgrounds, titles, three numbers of your choice, a shelf for medals, and eleven cards to share as a picture. Friends swap a short code in any messenger: no account, no messages |
 | **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
-| **Colours of the season** | Over 25 themes in light and dark. Without a choice they follow the season and the holidays |
+| **Colours of the season** | Over 25 themes in light and dark. They can follow the season and the holidays |
 | **Lock in** | A black, sharp look, and a screen with nothing but the clock and your one thing |
-| **Moonshot** (in Ace) | One personal focus for 30 to 90 days, flown to the Moon: engines that carry you, a tree of ten stages, a log of every change and what came after, and its own journal |
+| **Moonshot** (in Ace) | One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions, each with its own tree of stages and ready-made objectives, a log of every change and what came after, and its own journal |
 | **Icarus** | The alerts: they say something before you fly too close to the sun |
-| **Levels** | Eleven tiers, a level for every category, three quests a week, and the formulas with your own numbers in them |
+| **Levels** | 24 tiers, a level for every category, three quests a week, and the formulas with your own numbers in them |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **Search** | Finds pages, numbers, notes and purchases, with or without accents |
 | **Sounds** | A small sound for water, money, timers, breathing and medals; soft, usual, loud or off |

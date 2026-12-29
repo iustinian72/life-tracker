@@ -29,8 +29,9 @@ import com.lifetracker.app.engine.*
 sealed interface Page {
     data object Home : Page
     data class Line(val c: Cat) : Page
-    data class Insight(val tab: String = "Summary") : Page
-    data object More : Page
+    /** Moonshot, a main page of its own. */ data object Moon : Page
+    /** Trends. With a [tab] it leads to one of the pages behind it. */ data class Insight(val tab: String = "") : Page
+    /** Your profile and a door to everything else. */ data object You : Page
     /** [at]: where to start. A category, "plan", "trackers" or "note", or "+" and a kind of payment to add one. */ data class Log(val day: Int, val at: String = "") : Page
     data class Sub(val name: String) : Page
 }
@@ -46,7 +47,7 @@ class Nav(start: Page) {
     /** Grows when a tab is tapped again: its page goes back to the top. */
     var again by mutableIntStateOf(0)
     /** Tabs of the bottom bar replace the stack; everything else goes on top. */
-    fun go(p: Page) { move = if (p is Page.Log) 2 else if (p is Page.Sub) 1 else 0; if (p is Page.Home || p is Page.Line || p is Page.Insight || p is Page.More) { stack.clear(); stack += Page.Home; if (p != Page.Home) stack += p } else if (top != p) stack += p }
+    fun go(p0: Page) { val p = if (p0 is Page.Insight && p0.tab.isNotEmpty()) Page.Sub("trend:" + insightTab(p0.tab)) else if (p0 == Page.Sub("Moonshot")) Page.Moon else p0; move = if (p is Page.Log) 2 else if (p is Page.Sub) 1 else 0; if (p is Page.Home || p is Page.Line || p is Page.Insight || p is Page.Moon || p is Page.You) { stack.clear(); stack += Page.Home; if (p != Page.Home) stack += p } else if (top != p) stack += p }
     fun replace(p: Page) { stack[stack.lastIndex] = p }
     /** Leaves the log of a day that is over. */
     fun leave(day: Int) { if (stack.any { it is Page.Log && it.day == day }) { move = 0; stack.removeAll { it is Page.Log && it.day == day }; if (stack.isEmpty()) stack += Page.Home } }
@@ -104,7 +105,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
                     else -> (fadeIn(tween(220, 40)) + scaleIn(spring(.8f, 420f), .94f)) togetherWith fadeOut(tween(110))
                 } } }, contentKey = ::placeOf, label = "") { p -> known += placeOf(p); places.SaveableStateProvider(placeOf(p)) {
                 val story = locked && !plain && p !is Page.Sub || (p as? Page.Sub)?.name.let { it?.startsWith("recap:") == true || it?.startsWith("versus:") == true }
-                Box(Modifier.fillMaxSize().background(pal.map), Alignment.TopCenter) { Box(if (story) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) { if (LocalEdition.current == Edition.PICO && p !is Page.Sub && p !is Page.Log) PicoHome() else if (locked && p !is Page.Sub) { if (plain) LiteWait(ctx) else LockScreen(ctx) } else when (p) { Page.Home -> if (plain) LiteHome() else HomeScreen(); is Page.Line -> LineScreen(p.c); is Page.Insight -> InsightScreen(if (p.tab == "In short" && LocalEdition.current == Edition.ACE) (if (ctx.store.unseen(ctx.snap).isNotEmpty()) "Alerts" else "Everything") else p.tab); Page.More -> if (plain) LiteMore() else MoreScreen(); is Page.Log -> LogScreen(p.day, p.at); is Page.Sub -> SubScreen(p.name) } } }
+                Box(Modifier.fillMaxSize().background(pal.map), Alignment.TopCenter) { Box(if (story) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) { if (LocalEdition.current == Edition.PICO && p !is Page.Sub && p !is Page.Log) PicoHome() else if (locked && p !is Page.Sub) { if (plain) LiteWait(ctx) else LockScreen(ctx) } else when (p) { Page.Home -> if (plain) LiteHome() else HomeScreen(); is Page.Line -> LineScreen(p.c); is Page.Insight -> TrendsScreen(); Page.Moon -> if (LocalEdition.current == Edition.ACE) WarScreen() else AceOnly("Moonshot"); Page.You -> if (plain) LiteMore() else YouScreen(); is Page.Log -> LogScreen(p.day, p.at); is Page.Sub -> SubScreen(p.name) } } }
             } }
             val top by animateColorAsState(if (nav.top is Page.Line) pal.card else pal.map.copy(alpha = .94f), label = "")
             if ((nav.top as? Page.Sub)?.name.let { it?.startsWith("recap:") != true && it?.startsWith("versus:") != true } && !(locked && nav.top !is Page.Sub) && com.lifetracker.app.data.Versus.step == com.lifetracker.app.data.Versus.Step.OFF) { if (!store.demo) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(top))
@@ -136,13 +137,13 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
 }
 
 /** Pages that share one place on the screen, such as the days of the log, share a name. */
-private fun placeOf(p: Page): String = when (p) { Page.Home -> "home"; is Page.Line -> "line"; is Page.Insight -> "ins"; Page.More -> "more"; is Page.Log -> "log"; is Page.Sub -> "sub:" + p.name }
+private fun placeOf(p: Page): String = when (p) { Page.Home -> "home"; is Page.Line -> "line"; is Page.Insight -> "ins"; Page.Moon -> "moon"; Page.You -> "you"; is Page.Log -> "log"; is Page.Sub -> "sub:" + p.name }
 
 /** Seven stops lighting up in turn. */
 @Composable private fun Loading() { val t by rememberInfiniteTransition(label = "").animateFloat(0f, 7f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = ""); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Cat.entries.forEachIndexed { i, c -> val d = kotlin.math.abs(t - i - .5f).coerceAtMost(1.6f); Box(Modifier.size((24 - 8 * d).dp).clip(CircleShape).background(c.c)) } } }
 
 @Composable
-private fun NavBar(nav: Nav, ctx: Ctx, m: Modifier) { val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480; val dn = androidx.compose.ui.platform.LocalDensity.current; val tallBar = if (low) 46.dp else 60.dp; CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dn.density, minOf(dn.fontScale, 1.15f))) { val h = LocalHapticFeedback.current; val t = nav.top; val k = when { t == Page.Home -> 0; t is Page.Line -> 1; t is Page.Insight -> 3; t == Page.More -> 4; else -> 0 }
+private fun NavBar(nav: Nav, ctx: Ctx, m: Modifier) { val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480; val dn = androidx.compose.ui.platform.LocalDensity.current; val tallBar = if (low) 46.dp else 60.dp; CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dn.density, minOf(dn.fontScale, 1.15f))) { val h = LocalHapticFeedback.current; val t = nav.top; val k = when { t == Page.Home -> 0; t is Page.Line -> 0; t == Page.Moon -> 1; t is Page.Insight -> 3; t == Page.You -> 4; else -> 0 }
     BoxWithConstraints(m.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = if (low) 4.dp else 10.dp).widthIn(max = 560.dp).fillMaxWidth().shadow(14.dp, CircleShape).clip(CircleShape).background(pal.card).padding(6.dp)) {
         val mid = 72.dp; val w = (maxWidth - mid) / 4; val x by animateDpAsState(w * (if (k > 2) k - 1 else k) + if (k > 2) mid else 0.dp, spring(.66f, 340f), label = "nav")
         Box(Modifier.offset(x = x).size(w, tallBar).clip(CircleShape).background(pal.btn.copy(alpha = if (pal.dark) .35f else .14f)))
@@ -150,10 +151,10 @@ private fun NavBar(nav: Nav, ctx: Ctx, m: Modifier) { val low = androidx.compose
             @Composable fun item(i: ImageVector, l: String, on: Boolean, badge: Int = 0, f: () -> Unit) { val c by animateColorAsState(if (on) pal.go else pal.dim, label = ""); val s by animateFloatAsState(if (on) 1.14f else 1f, spring(.4f, 400f), label = "")
                 Column(Modifier.width(w).height(tallBar).tap(CircleShape, give = .88f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); f() }.semantics { selected = on; role = Role.Tab }, Arrangement.Center, Alignment.CenterHorizontally) { Box { Icon(i, null, Modifier.graphicsLayer { scaleX = s; scaleY = s }, tint = c); if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-5).dp).pop(badge).size(17.dp).clip(CircleShape).background(Color(0xFFCF3339)), Alignment.Center) { Txt("$badge", T.tiny, Color.White, max = 1) } }; if (!low) Fit(l, T.tiny, c, Modifier.padding(horizontal = 4.dp)) } }
             item(Icons.Rounded.Home, "Home", k == 0) { if (nav.top == Page.Home) nav.again++ else nav.go(Page.Home) }
-            item(Icons.Rounded.Route, "Categories", k == 1) { nav.go(Page.Line(ctx.cats.firstOrNull { it.name == ctx.store.pref("line") } ?: ctx.cats.first())) }
+            item(Icons.Rounded.RocketLaunch, "Moonshot", k == 1) { if (nav.top == Page.Moon) nav.again++ else nav.go(Page.Moon) }
             Box(Modifier.width(mid), Alignment.Center) { if (!ctx.e.logged[ctx.e.ti] && !LocalCalm.current) { val beat = remember { Animatable(1f) }; LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(2600); beat.snapTo(0f); beat.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) } }; Box(Modifier.size(60.dp).graphicsLayer { val z = beat.value; scaleX = 1 + .3f * z; scaleY = scaleX; alpha = .45f * (1 - z) }.clip(CircleShape).background(pal.btn)) }; Box(Modifier.size(tallBar).tap(CircleShape, give = .84f, onLong = { h.performHapticFeedback(HapticFeedbackType.LongPress); ctx.quick(if (Cat.FIN in ctx.cats) "Expense" else "menu") }) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); nav.go(Page.Log(ctx.today)) }.background(pal.btn).semantics { spoken = if (Cat.FIN in ctx.cats) "Log today. Hold to add a purchase" else "Log today"; role = Role.Button }, Alignment.Center) { Icon(Icons.Rounded.Add, null, Modifier.size(34.dp), tint = Color.White) } }
-            item(Icons.Rounded.Insights, "Insights", k == 3, ctx.store.unseen(ctx.snap).size) { nav.go(Page.Insight()) }
-            item(Icons.Rounded.MoreHoriz, "More", k == 4) { nav.go(Page.More) }
+            item(Icons.AutoMirrored.Rounded.TrendingUp, "Trends", k == 3, ctx.store.unseen(ctx.snap).size) { nav.go(Page.Insight()) }
+            item(Icons.Rounded.AccountCircle, "You", k == 4) { nav.go(Page.You) }
         }
     }
 } }
@@ -161,9 +162,9 @@ private fun NavBar(nav: Nav, ctx: Ctx, m: Modifier) { val low = androidx.compose
 /** Standard page: back button, title, list of cards. */
 @Composable
 fun PageList(title: String, back: Boolean = true, top: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
-    val ctx = LocalCtx.current
+    val ctx = LocalCtx.current; /* the main pages have your picture where others have a way back */ val main = ctx.nav.top !is Page.Sub && ctx.nav.top !is Page.Log && !LocalPlain.current
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), state, PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (Pending.all.isEmpty()) 130.dp else 240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) { if (back) { RoundBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { ctx.nav.back() }; Spacer(Modifier.width(12.dp)) }; iconFor(title)?.let { Sym(it, size = 38.dp); Spacer(Modifier.width(10.dp)) }; Title(title, T.h1, Modifier.weight(1f)); PageSeat(ctx, title) } }
+        item { Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) { if (back && !main) { RoundBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { ctx.nav.back() }; Spacer(Modifier.width(12.dp)) }; iconFor(title)?.let { Sym(it, size = 38.dp); Spacer(Modifier.width(10.dp)) }; Title(title, T.h1, Modifier.weight(1f)); if (main && ctx.nav.top != Page.You) CornerFace(ctx) else PageSeat(ctx, title) } }
         if (top != null) item { top() }
         content()
     }

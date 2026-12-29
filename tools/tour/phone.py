@@ -26,11 +26,11 @@ def tap(w,wait=1.5,scroll=0,last=False):
     print("NOT THERE:",w,"| on screen:",words()[:25]); return False
 def shot(p): open(p,"wb").write(subprocess.run(ADB+["exec-out","screencap","-p"],capture_output=True,timeout=30).stdout)
 
-P="com.lifetracker.app"; X1="/data/data/"+P+"/shared_prefs/app.xml"
+LOW=2270; P="com.lifetracker.app"; X1="/data/data/"+P+"/shared_prefs/app.xml"
 def at(b,w=1.5): sh("shell","input","tap",str((b[0]+b[2])//2),str((b[1]+b[3])//2)); time.sleep(w)
 def hit(w,wait=1.6,n=1,exact=False):
     for _ in range(n):
-        m=[b for t,b in nodes() if (t==w if exact else w.lower() in t.lower()) and 60<b[1] and b[3]<2270]
+        m=[b for t,b in nodes() if (t==w if exact else w.lower() in t.lower()) and 60<b[1] and b[3]<LOW]
         if m: at(m[0],wait); return True
         sh("shell","input","swipe","540","1650","540","850","250"); time.sleep(.6)
     print("no",w,words()[:14]); return False

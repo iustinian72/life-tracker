@@ -87,7 +87,7 @@ private fun DrawScope.days(p: Pen, s: Subject, y0: Float, low: Float) { val r = 
 private val MONTH1 get() = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December").map { tr(it).take(1) }
 
 /** The finished file, 1080 pixels wide. */
-private fun bitmap(story: Boolean, draw: DrawScope.() -> Unit): Pic { val h = if (story) 1920 else 1350; val b = ImageBitmap(1080, h); CanvasDrawScope().draw(Density(3f, 1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(b), Size(1080f, h.toFloat()), draw); return b.pic() }
+internal fun bitmap(story: Boolean, draw: DrawScope.() -> Unit): Pic { val h = if (story) 1920 else 1350; val b = ImageBitmap(1080, h); CanvasDrawScope().draw(Density(3f, 1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(b), Size(1080f, h.toFloat()), draw); return b.pic() }
 
 @Composable fun ShotView(a: Art, s: Subject, ink: Ink, m: Modifier) { val tm = rememberTextMeasurer(64); com.lifetracker.app.data.Words.turn.intValue; val say = say(if (a.shot.id == "all") "Your picture" else "${a.shot.big} ${a.shot.unit}"); Canvas(m.semantics { contentDescription = say }) { shotPicture(tm, ink, a, s) } }
 /** The picture on the last card of a recap. */
