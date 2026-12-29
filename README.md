@@ -64,7 +64,7 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 
 ### Log, look back and write
 
-<img src="docs/daily.png" alt="Home with a tile for every category, logging a day, Trends with one line for the last 30 days, and the You page with the profile">
+<img src="docs/daily.png" alt="Home with a line for every category, logging a day in a few taps, Trends with one line for the last 30 days, and the You page with the profile">
 
 | | |
 |---|---|
@@ -316,8 +316,8 @@ GitHub runs the same two commands after every push. The tests cover scoring rule
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 2.0 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
-| **Windows** | [Life Tracker Studio 5.0](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 2.0 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
+| **Android** | 2.1 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
+| **Windows** | [Life Tracker Studio 5.1](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 2.1 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
 

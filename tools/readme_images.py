@@ -39,7 +39,7 @@ def hero():
     im = im.resize((W, H), Image.LANCZOS).convert("RGBA"); d = ImageDraw.Draw(im)
     ic = Image.open(f"{OUT}/../tools/icon.png").convert("RGBA").resize((104, 104), Image.LANCZOS); m = Image.new("L", (416, 416), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 415, 415), 96, fill=255); ic.putalpha(m.resize((104, 104), Image.LANCZOS)); im.alpha_composite(ic, (80, 88))
     d.text((80, 216), "Life Tracker", font=font(96), fill="white"); d.text((82, 330), "See what your good days\nhave in common.", font=font(38, b"SemiBold"), fill="#A9BDB8", spacing=10)
-    for n, x, y, w in (("d_tr2", 1230, 92, 300), ("h_ace", 730, 92, 300), ("d_home", 960, 40, 340)):
+    for n, x, y, w in (("d_tr2", 1230, 92, 300), ("d_log2", 730, 92, 300), ("d_home", 960, 40, 340)):
         p = phone(n, w); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x, y + 14, x + w, y + p.height + 14), 40, fill=(0, 0, 0, 150)); im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20))); im.alpha_composite(p, (x, y)) 
     save(im.convert("RGB"), "hero.png")
 hero()
