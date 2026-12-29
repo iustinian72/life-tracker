@@ -144,6 +144,8 @@ fun perWeek(have: Int) = if (have < 12) 4 else if (have < 36) 3 else 2
 class Wins(/** Earned but not shown yet, easiest first. */ val waiting: List<Feat>, /** How many may still be opened today. */ val today: Int)
 /** Everything earned by now that hasn't been handed out. */
 fun earned(d: Deeds): List<Feat> = FEATS.filter { it.id !in d.d.feats && d.ok(it.cat) && runCatching { it.have(d) >= it.need }.getOrDefault(false) }.sortedWith(compareBy({ it.rarity }, { it.need })).let { l -> val (now, old) = l.partition { it.need > 1 && it.have(d) == it.need }; now + old.indices.map { k -> if (k % 2 == 0) old[k / 2] else old[old.size - 1 - k / 2] } } // just reached first, then the easiest and the rarest in turn, so a rare one never waits behind fifty common ones
+/** The sample year with what it would have earned by now, spread over its days. */
+fun medals(a: AppData, today: Int): Map<String, Int> = earned(Deeds(Snap(a, today))).withIndex().associate { (i, f) -> f.id to today - (i * 37) % (today - a.start + 1).coerceIn(1, 380) }
 fun wins(sn: Snap): Wins { if (!sn.data.featsOn) return Wins(emptyList(), 0); val l = earned(Deeds(sn)); val had = sn.data.feats.values; val n = minOf(PER_DAY - had.count { it == sn.today }, perWeek(sn.data.feats.size) - had.count { it > sn.today - 7 && it <= sn.today && (sn.today < LOCK || it >= LOCK) }).coerceAtLeast(0)
     // while waiting for 1 January the balloons are the whole game, so their achievements open at once
     if (sn.today >= LOCK) return Wins(l, n); val (pops, rest) = l.partition { it.balloon }; return Wins(pops + rest, max(n, pops.size)) }

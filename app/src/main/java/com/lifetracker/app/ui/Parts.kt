@@ -56,6 +56,9 @@ private fun shrink(t: TextStyle, to: Float) = androidx.compose.foundation.text.T
 @Composable fun Fit(s: String, style: TextStyle, color: Color = LocalContentColor.current, m: Modifier = Modifier) =
     Text(say(s), m, color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, autoSize = shrink(style, .55f))
 
+/** A title that wraps between words and gets smaller before a word would be torn apart. */
+@Composable fun Title(s: String, style: TextStyle, m: Modifier = Modifier) = BoxWithConstraints(m) { val tm = androidx.compose.ui.text.rememberTextMeasurer(); val w = constraints.maxWidth; val t = say(s); val f = remember(t, style, w) { val need = t.split(' ').maxOf { tm.measure(it, style, softWrap = false).size.width }; if (need > w) w * .98f / need else 1f }; Txt(s, if (f < 1f) style.copy(fontSize = style.fontSize * f) else style, m = Modifier.semantics { heading() }) }
+
 @Composable
 fun Panel(m: Modifier = Modifier, color: Color = pal.card, on: Color = pal.ink, pad: Dp = 18.dp, rise: Boolean = true, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     CompositionLocalProvider(LocalContentColor provides on) {
@@ -260,7 +263,7 @@ fun faceOf(share: Double): ImageVector = when { share < .25 -> Icons.Rounded.Sen
     Panel(pad = 16.dp, onClick = onClick) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(if (l.good > 0) Icons.AutoMirrored.Rounded.TrendingUp else if (l.good < 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.Rounded.Link, k, 38.dp, if (l.good > 0) "Goes with better results" else if (l.good < 0) "Goes with worse results" else null); Txt(l.text, T.body, m = Modifier.padding(start = 12.dp).weight(1f)) }; Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) { Bar(l.strength.coerceAtMost(1.0), if (lv > 0) t.fill else c, Modifier.weight(1f), h = 8.dp); Spacer(Modifier.width(12.dp)); LevelTag(l.value, lv, mark = "") }; if (LocalEdition.current == Edition.ACE) Certainty(l)
         Spacer(Modifier.height(4.dp)); Txt(listOf(l.status, "${l.days} days").filter { it.isNotEmpty() }.joinToString(", "), T.small, pal.dim) } }
-@Composable fun Empty(text: String) = Panel(color = pal.sunk) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.HourglassEmpty, null, Modifier.size(22.dp), tint = LocalTint.current ?: pal.go); Txt(text, T.body, pal.dim, Modifier.padding(start = 12.dp)) } }
+@Composable fun Empty(text: String) = Panel(color = pal.sunk) { Row(verticalAlignment = Alignment.CenterVertically) { PetArt("sit", 1.5.dp); Txt(text, T.body, pal.dim, Modifier.padding(start = 12.dp)) } }
 
 /** Decoration a screen reader should skip. */
 fun Modifier.quiet() = clearAndSetSemantics {}

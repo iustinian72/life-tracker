@@ -44,7 +44,7 @@ fun win(ctx: Ctx, day: Int, a: DayLog, b: DayLog): Cheer? { val d = ctx.data; va
     if (cross(g(G.WATER)) { it.water }) return Cheer("Water goal reached", "${Fmt.n0(b.water!!)} ml", Icons.Rounded.WaterDrop, Cat.PROD.c)
     if (cross(sg?.times(60), ::st)) return Cheer("Study goal reached", Fmt.dur(st(b)!! / 60) + " of study", Icons.AutoMirrored.Rounded.MenuBook, Cat.PROD.c)
     if (cross(g(G.FOCUS)) { it.focus }) return Cheer("Focus goal reached", "${Fmt.n0(b.focus!!)}% focused", Icons.Rounded.CenterFocusStrong, Cat.PROD.c)
-    fun slept(l: DayLog) = if (l.bed != null && l.wake != null) Math.floorMod(l.wake - l.bed, 1440) / 60.0 else null
+    fun slept(l: DayLog) = if (l.bed != null && l.wake != null) Night.slept(day, l.bed, l.wake) else null
     val lo = g(G.SLEEP_MIN); val hi = g(G.SLEEP_MAX); fun good(l: DayLog) = slept(l)?.let { lo != null && it >= lo && (hi == null || it <= hi) } == true
     if (good(b) && !good(a)) return Cheer("Good night's sleep", Fmt.dur(slept(b)!!), Icons.Rounded.Bedtime, Cat.HEALTH.c)
     if (b.counter == 0 && a.counter != 0) return Cheer("Clean day", "Zero times. Well done.", Icons.Rounded.VerifiedUser, YES)

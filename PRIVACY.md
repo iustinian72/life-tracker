@@ -1,6 +1,6 @@
 # Privacy policy of Life Tracker
 
-Last changed: 28 December 2026, for version 1.16.1.
+Last changed: 29 December 2026, for version 1.17.
 
 Life Tracker is a free personal project. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
 
@@ -10,6 +10,7 @@ Everything you type (sleep, food, mood, money, notes, habits, your own trackers 
 
 - **Backups** are files that you save where you choose. Without a password they are plain text, so anyone who has the file can read it. With a password they are encrypted (AES-256-GCM, key from PBKDF2). A forgotten password can't be recovered.
 - **Automatic copies** stay inside the app's private storage.
+- **Phone time by app** is a separate file: for each day which apps were open, for how long and at what hours, and how often the phone was unlocked. It exists only if you allow usage access, stays on this phone, is never synced, and is in no backup. *Phone time* has a button that deletes it. Only the total of a day goes into your log.
 - **Errors** are written to a small file in the same place: the time, the version and where in the code it happened. Nothing sends it.
 
 ## What leaves the phone

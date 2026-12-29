@@ -173,6 +173,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_dash" />
         </receiver>
+        <receiver android:name=".PetWidget" android:exported="true" android:label="Tsar or Jenica">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pet" />
+        </receiver>
         <receiver android:name=".ScoreWidget" android:exported="true" android:label="Life Score">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_score" />

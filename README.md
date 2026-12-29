@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-201-D46E00" alt="201 tests">
+<img src="https://img.shields.io/badge/tests-236-D46E00" alt="236 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -69,14 +69,18 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | | |
 |---|---|
 | **Categories** | Health, nutrition, productivity, mood, screen time, habits and finances. Each can be turned off |
-| **Logging** | Sliders, number boxes, saved meals, a timer, and over 100 sports |
+| **One place to log** | The round plus. Every other page only leads there. Sliders, number boxes, saved meals, a timer, and over 100 sports |
 | **Your own trackers** | Coffee, headaches or anything else, as a count, a number, a rating, a time or yes/no. They never change your score, and the app looks for what goes with them |
 | **One thing a day** | Pick it in the morning, tick it in the evening |
 | **Insights** | Trends, correlations, forecasts, alerts, and any two weeks, months or years side by side |
+| **Ask your days** | "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck |
 | **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
-| **Experiment Lab** | "Does no phone after 22:00 help my sleep?" The app picks on and off days by chance and tests the difference |
+| **Experiment Lab** | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
+| **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
+
+<img src="docs/lab-phone.png" alt="The Experiment Lab with a running experiment, the days falling into place, the verdict It helps you, and phone time by kind of app and by hour">
 
 ### Plan your money
 
@@ -114,7 +118,13 @@ You can switch at any time. Nothing is deleted.
 - **555 achievements** in five rarities, many of them secret.
 - **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth. The code changes for every battle and everything between the phones is encrypted.
 - **Recaps** of every week, month and year, which you can share as pictures.
-- **15 home screen widgets** and 28 app icons.
+- **16 home screen widgets, one with Tsar or Jenica** and 28 app icons.
+
+### Tsar and Jenica
+
+<img src="docs/pets.png" alt="Tsar, a black and white borzoi, and Jenica, a white and orange cat, in several poses, one of them as a loaf of bread">
+
+Choose who keeps you company. **Tsar** is a borzoi with a very long nose who quotes studies. **Jenica** is a cat who tells you hard truths and sometimes turns into bread. They live on Home, sit in the corner of most pages with something that belongs there, and can be hidden.
 
 ### Themes
 
@@ -143,6 +153,7 @@ People who start in Lite or Pico get a simpler rule: whatever they log counts, e
 | Step | Method |
 |---|---|
 | Remove the weekly rhythm | Subtract the average for that weekday, so "Saturdays are different" isn't mistaken for a pattern |
+| Remove the seasons | From 90 days on, compare every value with the three weeks before and after it. Steps and mood both rise in spring, and without this step 200 of 200 simulated people were shown a link that only came from the calendar |
 | Measure the link | Pearson correlation, for the same day and for the next day |
 | Count independent days | Neighbouring days resemble each other, so $T$ days are worth $T_e = T \cdot \frac{1-ab}{1+ab}$, where $a$ and $b$ are the day-to-day correlations of the two values |
 | Filter out chance | $z = \sqrt{T_e - 9} \cdot \mathrm{artanh}(r)$ gives a p-value, and the Benjamini-Hochberg rule at 5% decides, given how many links were checked |
@@ -160,9 +171,9 @@ In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false p
 
 ### Testing one change
 
-The Experiment Lab splits the days into pairs and lets chance decide which half of each pair is "on". Good weeks and weekends can't lean on one side. Results stay hidden until the end, and the difference has to pass the same correction for days that resemble each other ($p \le 0.05$). When it finds nothing, the app also says how small a difference it could have seen.
+The Experiment Lab splits the days into pairs and lets chance decide which half of each pair is "on". Good weeks and weekends can't lean on one side. Results stay hidden until the end. Then the app replays the experiment: it picks the days again, 4,000 times, and counts how often chance alone makes a difference at least as large ($p \le 0.05$). This is a randomisation test for a single person. Before the start, the same is done with your past days, which shows how large a change the plan would find 8 times out of 10.
 
-In simulations, 5% of experiments without any effect still "found" one, which is what the test allows. An effect of 1.5 standard deviations was found in 97% of 28-day experiments.
+Repeating an experiment until it works would always work in the end, so all tries at the same question are also weighed together. In simulations, 2.3 to 7% of experiments without any effect still "found" one, around the 5% the test allows. Plans that promised to find a change 8 times out of 10 found it in 78% of cases.
 
 ### When a goal will be reached
 
@@ -184,7 +195,7 @@ Four models compete on your last 60 days, and the one with the smallest error (R
 | Smoothing | Holt's method with a damped trend |
 | Regression | Yesterday's value plus sleep or screen time |
 
-Forecasts are shown with an 80% range and a confidence level.
+Forecasts are shown with an 80% range and a confidence level. The range is measured for each of the next seven days separately, so it grows with the distance, and it gets wider by itself when fewer than 8 in 10 real values landed inside. The app shows how often it was right.
 
 ## Architecture
 
@@ -270,8 +281,8 @@ GitHub runs the same two commands after every push. The tests cover scoring rule
 
 | Platform | Version | Status |
 |---|---|---|
-| **Android** | 1.16.1 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
-| **Windows** | [Life Tracker Studio 3.4](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.16 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
+| **Android** | 1.17 | Ready to use. Tested on virtual phones, also with 60,000 random inputs, sudden kills, wrong clocks, huge letters and other languages. Not yet systematically on real phones |
+| **Windows** | [Life Tracker Studio 4.0](https://github.com/iustinian72/life-tracker-studio) | Ready to use. Syncs with Android 1.17 over your own Wi-Fi. Tested with this app in an emulator, not yet with real phones |
 
 Found a bug or have an idea? [Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data from your logs. Reports from real phones are especially useful.
 

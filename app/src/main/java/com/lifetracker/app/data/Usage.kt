@@ -20,11 +20,13 @@ object Usage {
     /** Home screens are left out: looking at your wallpaper isn't an app. */
     private fun homes(c: Context) = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }.toSet() - "com.android.settings"
 
-    /** Milliseconds per app for each day the log still covers from midnight on. */
-    fun days(c: Context, from: Int, to: Int): Map<Int, Map<String, Long>> { val z = ZoneId.systemDefault(); val now = System.currentTimeMillis(); val a = from.date().atStartOfDay(z).toInstant().toEpochMilli()
-        val ev = c.getSystemService(UsageStatsManager::class.java).queryEvents(a - 86400000L, now) ?: return emptyMap(); val l = ArrayList<Use>(); val e = UsageEvents.Event(); var first = Long.MAX_VALUE
-        while (ev.hasNextEvent()) { ev.getNextEvent(e); first = minOf(first, e.timeStamp); val k = when (e.eventType) { 1 -> 1; 2, 23 -> 2; 16, 17, 26 -> 0; else -> continue }; l += Use(e.timeStamp, e.packageName ?: "", e.className ?: "", k) } // resumed; paused, stopped; screen off, locked, shut down
-        val whole = foreground(l, now, z, homes(c) + "com.android.systemui"); return whole.filterKeys { it in from..to && it.date().atStartOfDay(z).toInstant().toEpochMilli() >= first } }
+    /** Each day the log still covers from midnight on, taken apart by app and hour. */
+    fun days(c: Context, from: Int, to: Int): Map<Int, PhoneUse> { val z = ZoneId.systemDefault(); val now = System.currentTimeMillis(); val a = from.date().atStartOfDay(z).toInstant().toEpochMilli()
+        val ev = c.getSystemService(UsageStatsManager::class.java).queryEvents(a - 86400000L, now) ?: return emptyMap(); val l = ArrayList<Use>(); val keys = ArrayList<Long>(); val e = UsageEvents.Event(); var first = Long.MAX_VALUE
+        while (ev.hasNextEvent()) { ev.getNextEvent(e); first = minOf(first, e.timeStamp); if (e.eventType == 18) keys += e.timeStamp; val k = when (e.eventType) { 1 -> 1; 2, 23 -> 2; 16, 17, 26 -> 0; else -> continue }; l += Use(e.timeStamp, e.packageName ?: "", e.className ?: "", k) } // resumed; paused, stopped; screen off, locked, shut down. 18: unlocked
+        return phoneDays(l, keys, now, z, homes(c) + "com.android.systemui").filterKeys { it in from..to && it.date().atStartOfDay(z).toInstant().toEpochMilli() >= first } }
+    /** What the app says it is for, or -1. */
+    fun declared(c: Context, app: String) = if (Build.VERSION.SDK_INT < 26) -1 else runCatching { c.packageManager.getApplicationInfo(app, 0).category }.getOrDefault(-1)
     fun name(c: Context, app: String) = runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(app, 0)).toString() }.getOrDefault(app)
 }
 

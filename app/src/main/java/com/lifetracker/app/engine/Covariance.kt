@@ -26,6 +26,21 @@ fun cutoff(ps: List<Double>, q: Double = .05): Double { val s = ps.sorted(); var
 /** The same series without its weekday pattern. */
 fun Engine.flat(a: DoubleArray): DoubleArray { val s = DoubleArray(7); val k = IntArray(7); for (i in a.indices) if (a[i].ok) { s[wd[i] - 1] += a[i]; k[wd[i] - 1]++ }; return DoubleArray(a.size) { if (a[it].ok) a[it] - s[wd[it] - 1] / k[wd[it] - 1] else NA } }
 
+/** Fewer values than this say too little about seasons to take them out. */
+const val SEASONS = 90
+/**
+ * What is left of a series when its slow ups and downs are taken out: every value against the three weeks before and after it.
+ * Steps and mood both rise in spring. Without this, two things that only share the seasons are "linked" for everyone after 200 days.
+ */
+fun quick(v: DoubleArray, half: Int = 21): DoubleArray { val sum = DoubleArray(v.size + 1); val cnt = IntArray(v.size + 1); for (i in v.indices) { sum[i + 1] = sum[i] + if (v[i].ok) v[i] else 0.0; cnt[i + 1] = cnt[i] + if (v[i].ok) 1 else 0 }
+    return DoubleArray(v.size) { i -> if (!v[i].ok) NA else { val a = max(0, i - half); val b = min(v.size, i + half + 1); val k = cnt[b] - cnt[a]; if (k < 6) v[i] else v[i] - (sum[b] - sum[a]) / k } } }
+/** Without seasons, once there is enough to know them. */
+fun unseason(v: DoubleArray): DoubleArray = if (v.count { it.ok } >= SEASONS) quick(v) else v
+/** Without weekdays and, from [SEASONS] values on, without seasons. This is what links are looked for in. */
+fun Engine.calm(a: DoubleArray): DoubleArray = unseason(flat(a))
+/** The same for a stat. */
+fun Engine.near(s: S): DoubleArray = nearCache.getOrPut(s) { unseason(adj(s)) }
+
 // ---------- habits ----------
 /** 1 on days a habit was done, 0 on logged days without it, blank before it existed. */
 fun Engine.habitDays(h: Int) = DoubleArray(n) { if (use[it] && logged[it] && habitNames[h][it].isNotBlank()) (if (habitDone[h][it]) 1.0 else 0.0) else NA }
@@ -37,7 +52,7 @@ class HabitGroup(val slots: List<Int>, val names: List<String>, val days: Int, v
 /** Every pair of habits in use, tested. Habits done always or never have nothing to compare and are left out. */
 class HabitLinks(val e: Engine, minDays: Int) {
     val slots = (0 until HABIT_SLOTS).filter { e.habitNames[it][e.ti].isNotBlank() }
-    val raw = slots.associateWith { e.habitDays(it) }; private val flat = raw.mapValues { e.flat(it.value) }; private val like = flat.mapValues { dayToDay(it.value) }
+    val raw = slots.associateWith { e.habitDays(it) }; private val flat = raw.mapValues { e.calm(it.value) }; private val like = flat.mapValues { dayToDay(it.value) }
     val tested: Map<Pair<Int, Int>, Tested> = buildMap { for (i in slots.indices) for (j in i + 1 until slots.size) { val a = slots[i]; val b = slots[j]; linkOf(flat.getValue(a), flat.getValue(b), 0, like.getValue(a), like.getValue(b))?.takeIf { it.n >= minDays }?.let { put(a to b, it) } } }
     val real: Map<Pair<Int, Int>, Tested> = cutoff(tested.values.map { it.p }).let { c -> tested.filterValues { it.p <= c } }
 }

@@ -69,21 +69,13 @@ class TrialAnswer(
 
 fun Engine.metric(t: Trial): DoubleArray? = if (t.metric.startsWith("own:")) data.trackers.firstOrNull { it.id == t.metric.drop(4) }?.let { own(it) }
     else S.entries.firstOrNull { it.name == t.metric }?.let { this[it] }
-private fun Engine.goodWay(t: Trial): Int = if (t.metric.startsWith("own:")) data.trackers.firstOrNull { it.id == t.metric.drop(4) }?.good ?: 0
+internal fun Engine.goodWay(t: Trial): Int = if (t.metric.startsWith("own:")) data.trackers.firstOrNull { it.id == t.metric.drop(4) }?.good ?: 0
     else S.entries.first { it.name == t.metric }.let { if (it == S.SLEEP) 1 else it.dir }
 
-/** Null until there are at least five days of each kind. Only days that could show a result count. */
+/** The short answer, for places that need no more. [labReport] has everything. */
 fun Engine.answer(t: Trial): TrialAnswer? {
-    val y = metric(t) ?: return null; val lag = if (t.next) 1 else 0
-    val x = DoubleArray(n) { i ->
-        val d = date(i); val k = i + lag
-        if (d in t.missed || k >= n || !use[i] || !use[k] || !y[k].ok) NA else when (t.on(d)) { true -> 1.0; false -> 0.0; null -> NA }
-    }
-    val on = (0 until n).filter { x[it] == 1.0 }.map { y[it + lag] }; val off = (0 until n).filter { x[it] == 0.0 }.map { y[it + lag] }
-    if (on.size < 5 || off.size < 5) return null
-    val q = linkOf(x, y, lag, lost = LOST_RAW); val diff = avg(on) - avg(off); val real = q != null && q.p <= .05
-    val r = q?.let { tanh(1.96 / sqrt(max(1.0, it.eff - LOST_RAW))) } ?: NA
-    return TrialAnswer(avg(on), avg(off), on.size, off.size, q, real, if (real) goodWay(t) * (if (diff > 0) 1 else -1) else 0, 2 * r * sd((on + off)))
+    val r = labReport(t) ?: return null
+    return TrialAnswer(r.on, r.off, r.daysOn, r.daysOff, Tested(r.size / sqrt(r.size * r.size + 4), r.points.size, r.points.size.toDouble(), r.p), r.real, r.better, (r.high - r.low) / 3.92 * 2.8)
 }
 
 fun AppData.setTrial(t: Trial) = copy(trials = if (trials.any { it.id == t.id }) trials.map { if (it.id == t.id) t else it } else trials + t)

@@ -190,6 +190,9 @@ enum class Cat(val label: String, val short: String, val color: Long, val tint: 
     FIN("Finances", "Finances", 0xFF007781, 0xFFF8F4DB, "F"),
 }
 
+/** The order everyone starts with. */
+val USUAL: List<Cat> = listOf(Cat.FIN) + (Cat.entries - Cat.FIN)
+
 /** Metric weights inside each category. */
 val WEIGHTS: List<Triple<String, String, Pair<Cat, Double>>> = listOf(
     Triple("w_sleep", "Sleep", Cat.HEALTH to 35.0), Triple("w_workout", "Workout or rest day", Cat.HEALTH to 25.0), Triple("w_steps", "Steps", Cat.HEALTH to 15.0),
@@ -268,8 +271,8 @@ data class AppData(
     /** The Life Score is part average, part lowest category. The two parts always make up the whole, so it never passes 100. */
     val lowShare: Double get() { val a = max(0.0, num("shareAvg")); val b = max(0.0, num("shareMin")); return if (a + b > 0) b / (a + b) else 0.0 }
     val cats: List<Cat> get() = order.filter { on(it) }
-    /** Every category, in the order you put them. */
-    val order: List<Cat> get() = prefs["order"]?.split(",")?.mapNotNull { n -> Cat.entries.firstOrNull { it.name == n } }?.distinct()?.let { it + (Cat.entries - it.toSet()) } ?: Cat.entries
+    /** Every category, in the order you put them. Money comes first until you say otherwise. */
+    val order: List<Cat> get() = prefs["order"]?.split(",")?.mapNotNull { n -> Cat.entries.firstOrNull { it.name == n } }?.distinct()?.let { it + (USUAL - it.toSet()) } ?: USUAL
 
     /** The goal in force on a day: the latest change on or before it, else the preset. */
     fun goal(k: String, d: Int): Double? {

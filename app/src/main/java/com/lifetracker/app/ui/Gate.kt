@@ -67,6 +67,15 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "1.17" to listOf(
+        News(Icons.Rounded.Pets, Cat.MOOD, "Tsar and Jenica", "A borzoi who reads, or a cat who tells you hard truths and sometimes turns into bread. Choose one under Settings, Company."),
+        News(Icons.Rounded.DonutLarge, Cat.SCREEN, "What phone time is made of", "Which apps, which hours, how many unlocks. The list never leaves your phone. On the Screen page."),
+        News(Icons.Rounded.Science, Cat.HABITS, "A new Experiment Lab", "See what your plan can find before you start, then open the sealed answer and watch chance try to do the same."),
+        News(Icons.Rounded.QuestionAnswer, Cat.PROD, "Ask your days", "How is my mood on days with more sleep? Build a question and see if the answer could be luck. Under Insights, Connections."),
+        News(Icons.Rounded.Widgets, Cat.NUTR, "A widget with a face", "Tsar or Jenica on your home screen, with something new to say every half hour."),
+        News(Icons.Rounded.EditNote, Cat.HEALTH, "One place to log", "Everything goes in through the round plus. Hold it to add a purchase. Other pages only lead there."),
+        News(Icons.Rounded.Payments, Cat.FIN, "Money comes first", "What you can still spend today stands on Home, with budgets, bills and pots one tap away. Finances is the first category. Change the order under Edit Home."),
+        News(Icons.Rounded.School, Cat.PROD, "A guide to everything", "Every feature in a few lines, with a button that goes there. Under More.")),
     "1.16.1" to listOf(
         News(Icons.Rounded.Update, Cat.HEALTH, "Help and versions", "Look for a new version, report a problem and see whose work is inside. At the end of Settings. The app still never goes online by itself."),
         News(Icons.Rounded.Event, Cat.FIN, "Safe from a wrong clock", "After a long gap the app asks if the date is right before it writes down subscriptions and bills."),

@@ -34,7 +34,9 @@ fun foodSource(kcalByApp: Map<String, Double>): String? = kcalByApp.keys.firstOr
 
 // ---------- StayFree's export ----------
 /** Splits CSV text, with quotes and either comma, semicolon or tab between the cells. */
-fun csv(text: String): List<List<String>> { val t = text.removePrefix("\uFEFF"); val sep = listOf(',', ';', '\t').maxByOrNull { c -> t.lineSequence().take(5).sumOf { l -> var q = false; l.count { if (it == '"') q = !q; it == c && !q } } }!!
+fun csv(text: String): List<List<String>> { val t = text.removePrefix("\uFEFF"); fun cuts(c: Char, l: String): Int { var q = false; return l.count { if (it == '"') q = !q; it == c && !q } }
+    // a table has the same sign several times in a line; a comma in the sentences above it doesn't count
+    val top = t.lineSequence().take(60).toList(); val seps = listOf(',', ';', '\t'); val sep = seps.maxByOrNull { c -> top.sumOf { l -> cuts(c, l).let { if (it >= 2) it else 0 } } * 1000 + top.sumOf { l -> cuts(c, l) } }!!
     val rows = ArrayList<List<String>>(); var row = ArrayList<String>(); val b = StringBuilder(); var q = false; var i = 0
     fun cell() { row += b.toString().trim(); b.clear() }; fun line() { cell(); if (row.any { it.isNotEmpty() }) rows += row; row = ArrayList() }
     while (i < t.length) { val c = t[i]; when { q && c == '"' && t.getOrNull(i + 1) == '"' -> { b.append('"'); i++ }; c == '"' -> q = !q; q -> b.append(c); c == sep -> cell(); c == '\n' -> line(); c != '\r' -> b.append(c) }; i++ }

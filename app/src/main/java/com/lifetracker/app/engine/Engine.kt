@@ -43,15 +43,17 @@ enum class Streak(val label: String, val ms: String) {
 }
 
 object Fmt {
-    fun n0(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%,.0f", v)
-    fun n1(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%,.1f", v)
-    fun trim(v: Double): String = if (v.isNaN()) "–" else if (abs(v - v.roundToLong()) < .05) n0(v) else n1(v)
+    /** Nothing has no sign: -0.3 lei is 0 lei, not -0. */
+    fun String.zero() = if (length > 1 && (this[0] == '-' || this[0] == '+') && all { it in "+-0.," }) drop(1) else this
+    fun n0(v: Double): String = if (!v.isFinite()) "–" else String.format(Locale.US, "%,.0f", v).zero()
+    fun n1(v: Double): String = if (!v.isFinite()) "–" else String.format(Locale.US, "%,.1f", v).zero()
+    fun trim(v: Double): String = if (!v.isFinite()) "–" else if (abs(v - v.roundToLong()) < .05) n0(v) else n1(v)
     /** Money to the last ban: 24, 23.99, 45.50. */
-    fun sum(v: Double): String = if (v.isNaN()) "–" else if (abs(v - v.roundToLong()) < .005) n0(v) else String.format(Locale.US, "%,.2f", v)
-    fun pct(v: Double): String = if (v.isNaN()) "–" else "${(v * 100).roundToInt()}%"
-    fun signed(v: Double): String = if (v.isNaN()) "–" else String.format(Locale.US, "%+.1f", v)
-    fun clock(h: Double): String { if (h.isNaN()) return "–"; val m = Math.floorMod((h * 60).roundToInt(), 1440); return "%02d:%02d".format(m / 60, m % 60) }
-    fun dur(h: Double): String { if (h.isNaN()) return "–"; val m = (h * 60).roundToInt(); return if (abs(m) < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${"%02d".format(abs(m % 60))}" }
+    fun sum(v: Double): String = if (!v.isFinite()) "–" else if (abs(v - v.roundToLong()) < .005) n0(v) else String.format(Locale.US, "%,.2f", v).zero()
+    fun pct(v: Double): String = if (!v.isFinite()) "–" else "${(v * 100).roundToInt()}%"
+    fun signed(v: Double): String = if (!v.isFinite()) "–" else String.format(Locale.US, "%+.1f", v).zero()
+    fun clock(h: Double): String { if (!h.isFinite()) return "–"; val m = Math.floorMod((h * 60).roundToInt(), 1440); return "%02d:%02d".format(m / 60, m % 60) }
+    fun dur(h: Double): String { if (!h.isFinite()) return "–"; val m = (h * 60).roundToInt(); return if (abs(m) < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${"%02d".format(abs(m % 60))}" }
     fun date(d: Int) = d.date().let { "%02d/%02d/%d".format(it.dayOfMonth, it.monthValue, it.year) }
     val MON = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     val WD = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -149,7 +151,7 @@ class Engine(val data: AppData, val today: Int) {
             use[i] = (logged[i] || l.auto.isNotEmpty()) && !excl
 
             // raw stats
-            val sleep = if (l.bed != null && l.wake != null) Math.floorMod(l.wake - l.bed, 1440) / 60.0 else NA
+            val sleep = if (l.bed != null && l.wake != null) Night.slept(date(i), l.bed, l.wake) else NA
             val bed = l.bed?.let { it / 60.0 + if (it < 720) 24 else 0 }.na()
             val wake = l.wake?.let { it / 60.0 }.na()
             val km = l.distance
@@ -264,8 +266,10 @@ class Engine(val data: AppData, val today: Int) {
     fun last(a: DoubleArray, k: Int) = (max(0, ti - k + 1)..ti).map { a[it] }
     val weekdayMeans: Array<DoubleArray> by lazy { Array(S.entries.size) { s -> DoubleArray(7) { w -> avg((0 until n).filter { use[it] && wd[it] == w + 1 }.map { stat[s][it] }) } } }
     /** Weekday pattern removed, event days left out. */
+    /** The weekday with the lowest [s], 1 for Monday. Only after three of each, and only when it is further below the others than luck usually manages: some weekday is always the lowest. */
+    fun lowWeekday(s: S): Int? { val v = this[s]; val by = (1..7).map { w -> (0 until n).filter { use[it] && wd[it] == w && v[it].ok }.map { v[it] } }; if (by.any { it.size < 3 }) return null; val w = by.indices.minByOrNull { avg(by[it]) }!!; val rest = by.indices.filter { it != w }.flatMap { by[it] }; val se = sqrt(sd(by[w]).pow(2) / by[w].size + sd(rest).pow(2) / rest.size); return if (avg(rest) - avg(by[w]) >= max(if (s.f == "0") 2.0 else 0.0, 2.6 * se)) w + 1 else null }
     fun adj(s: S): DoubleArray = adjCache.getOrPut(s) { val m = weekdayMeans[s.ordinal]; DoubleArray(n) { if (use[it] && this[s][it].ok) this[s][it] - (m[wd[it] - 1].orNull() ?: 0.0) else NA } }
-    private val adjCache = java.util.concurrent.ConcurrentHashMap<S, DoubleArray>()
+    private val adjCache = java.util.concurrent.ConcurrentHashMap<S, DoubleArray>(); internal val nearCache = java.util.concurrent.ConcurrentHashMap<S, DoubleArray>()
     fun streakNow(s: Streak) = if (logged[ti]) this[s][ti] else this[s][max(0, ti - 1)]
     fun streakBest(s: Streak) = this[s].max()
     fun habitNow(h: Int) = if (habitDone[h][ti]) habitStreak[h][ti] else if (ti > 0) habitStreak[h][ti - 1] else 0

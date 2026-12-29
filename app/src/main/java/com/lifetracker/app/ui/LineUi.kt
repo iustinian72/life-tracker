@@ -114,6 +114,7 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
         item { Head("Your sports", "Tap one for its details") }; item { SportList(ctx) }
         item { EtaPanel(ctx, Cat.HEALTH) }
     }
+    if (c == Cat.SCREEN) item { PhoneTeaser(ctx) }
     if (c == Cat.MOOD) {
         item { Head("Mood stability", "Average change from one day to the next") }; item { Panel { ins.stability.forEach { KV(it.label, if (it.avgChange.ok) Fmt.n1(it.avgChange) else "–", listOfNotNull(it.word.takeIf { w -> w.isNotEmpty() }, if (it.sd.ok) "spread ${Fmt.n1(it.sd)}" else null, if (it.swing.ok) "largest swing ${Fmt.n0(it.swing)}" else null).joinToString(", ").ifEmpty { null }, when (it.word) { "Very steady" -> 6; "Steady" -> 5; "Up and down" -> 3; "Big swings" -> 1; else -> 0 }) } } }
         item { Head("Steadier days", "What goes with smaller mood changes") }; if (ins.steadier.isEmpty()) item { Empty("Needs 5 days with and 5 without each factor.") } else items(ins.steadier) { LawCard(it, c.mark) }
@@ -121,7 +122,7 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
 
 // ---------- habits ----------
 private fun LazyListScope.habitTabs(ctx: Ctx, tab: String) { val e = ctx.e; val c = Cat.HABITS; val hs = ctx.data.habitSlots(ctx.today)
-    if (tab == "Today") { item { Panel { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { HabitTicks(ctx.today) } } }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
+    if (tab == "Today") { item { HabitLink(ctx) }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
         if (!ctx.store.lite && ctx.snap.ins.groups.isNotEmpty()) item { GroupCard(ctx) }
         if (hs.isNotEmpty()) item { HabitGrid(ctx, hs) } }
     else { if (hs.isEmpty()) item { Empty("Add habits to see their streaks.") }

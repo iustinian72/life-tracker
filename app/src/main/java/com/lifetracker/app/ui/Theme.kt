@@ -22,7 +22,9 @@ val pal: Pal @Composable get() = LocalPal.current
 val Cat.c get() = CATS.value[ordinal]
 val Cat.on get() = Color.White
 /** Category colour that stays readable as text or thin marks. */
-val Cat.mark @Composable get() = if (pal.dark) lerp(c, Color.White, .32f) else c
+val Cat.mark @Composable get() = words(c, pal)
+/** A colour for words and thin lines on a card: closer to the ink until it reads well, 4.5 to 1 as the accessibility rules ask. */
+fun words(c: Color, p: Pal): Color { val a = if (p.dark) lerp(c, Color.White, .32f) else c; if (contrast(a, p.card) >= 4.5f) return a; for (i in 1..20) lerp(a, p.ink, i / 20f).let { if (contrast(it, p.card) >= 4.5f) return it }; return p.ink }
 val Cat.soft @Composable get() = lerp(pal.card, c, if (pal.dark) .3f else .12f)
 val GREY = Color(0xFF9AA8A6)
 

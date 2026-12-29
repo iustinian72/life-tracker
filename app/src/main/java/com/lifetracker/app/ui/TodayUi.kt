@@ -90,10 +90,16 @@ import kotlin.math.*
 }
 private fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Page.Line(c)) }
 
+/** Money on Home: what is left for today, and one tap to everything about it. */
+@Composable fun MoneyNow(ctx: Ctx) { if (Cat.FIN !in ctx.cats || !ctx.home("money")) return; val m = ctx.snap.money; val c = Cat.FIN; val tb = m.totalBudget
+    Column(Modifier.rise().fillMaxWidth().clip(R28).background(c.c).padding(12.dp)) { Row(Modifier.fillMaxWidth().tap(R16, give = .98f) { openFin(ctx, "Overview") }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Safe to spend today", T.small, Color.White); if (m.known) Count(m.safeToSpend, T.huge, Color.White) { Fmt.n0(it) + " lei" } else Txt("–", T.huge, Color.White); Txt(if (!m.known) (if (m.now.spent > 0) "${Fmt.n0(m.now.spent)} lei this month. Set a budget to see what is left." else "Set a budget or your balance, and this becomes a real number.") else if (tb.ok && m.now.spent > tb) "${Fmt.n0(m.now.spent - tb)} lei over the budget of ${Fmt.n0(tb)}" else if (tb.ok) "${Fmt.n0(m.now.spent)} of ${Fmt.n0(tb)} lei this month" else "${Fmt.n0(m.now.spent)} lei this month", T.small, Color.White) }; Box(Modifier.size(56.dp).tap(CircleShape, give = .86f) { ctx.quick("Expense") }.background(Color.White).semantics { spoken = "Add a purchase"; role = Role.Button }, Alignment.Center) { Icon(Icons.Rounded.AddShoppingCart, null, tint = c.c) } }
+        if (tb.ok && tb > 0) { Spacer(Modifier.height(10.dp)); Bar(m.now.spent / tb, Color.White, bg = Color.White.copy(alpha = .28f), h = 8.dp, mark = m.dom.toDouble() / m.dim) }
+        Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf("Can I afford it?" to { ctx.quick("Afford") }, "Budgets" to { openFin(ctx, "Budgets") }, "Subscriptions" to { openFin(ctx, "Subscriptions") }, "Pots" to { openFin(ctx, "Pots") }, "Charts" to { openFin(ctx, "Charts") }, "Plan the month" to { ctx.nav.go(Page.Sub("Plan the month")) }).forEach { (n, f) -> Pill(n, c = Color.White.copy(alpha = .2f), on = true, onC = Color.White, pad = 13.dp) { f() } } } } }
+
 @Composable private fun CatTile(ctx: Ctx, c: Cat, m: Modifier) {
     val e = ctx.e; val i = e.li; val v = e[S.of(c)][i]; val lv = Level.score(v, e.target(c)); val hap = LocalHapticFeedback.current
     Box(m.rise().tap(R20, give = .95f, onLong = { hap.performHapticFeedback(HapticFeedbackType.LongPress); ctx.quick("cat:" + c.name) }) { openCat(ctx, c) }
-        .background(c.c).semantics(true) { role = Role.Button; spoken = "${c.label}, " + if (v.ok) "score ${Fmt.n0(v)}. Hold to log" else "no score yet. Hold to log" }) {
+        .background(c.c).semantics(true) { role = Role.Button; spoken = "${c.label}, " + if (v.ok) "score ${Fmt.n0(v)}. Hold to open its log" else "no score yet. Hold to open its log" }) {
         Box(Modifier.matchParentSize()) { Icon(c.icon, null, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp, y = 8.dp).requiredSize(86.dp).graphicsLayer { rotationZ = -14f }, tint = Color.White.copy(alpha = .1f)) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(c.icon, null, Modifier.size(21.dp), tint = Color.White); Txt(c.short, T.h3, Color.White, Modifier.weight(1f).padding(start = 8.dp), 1) }
@@ -118,23 +124,23 @@ private fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.n
 // ---------- one thing for today ----------
 
 /** In the morning it asks, during the day it reminds, and one tap finishes it. */
-@Composable fun OneThing(ctx: Ctx, day: Int = ctx.today, always: Boolean = false) {
+@Composable fun OneThing(ctx: Ctx, day: Int = ctx.today, always: Boolean = false, /** On Home: shows it, and leads to the log. */ link: Boolean = false) {
     if (!ctx.home("plan")) return
-    val l = ctx.store.day(day); val hr = rememberHour(); var edit by remember { mutableStateOf(false) }; var pops by remember { mutableIntStateOf(0) }; val hap = LocalHapticFeedback.current
+    val l = ctx.store.day(day); val hr = rememberHour(); var edit0 by remember { mutableStateOf(false) }; fun open() { if (link) ctx.nav.go(Page.Log(day, "plan")) else edit0 = true }; var pops by remember { mutableIntStateOf(0) }; val hap = LocalHapticFeedback.current
     if (l.plan.isBlank() && !always && (day != ctx.today || hr !in 4..14)) return
-    fun set(done: Boolean?) { hap.performHapticFeedback(HapticFeedbackType.LongPress); if (done == true) pops++; ctx.store.setDay(day, ctx.store.day(day).copy(planDone = done)) }
+    fun set(done: Boolean?) { if (link) return open(); hap.performHapticFeedback(HapticFeedbackType.LongPress); if (done == true) pops++; ctx.store.setDay(day, ctx.store.day(day).copy(planDone = done)) }
     val done = l.planDone == true
-    if (l.plan.isBlank()) Row(Modifier.rise().fillMaxWidth().tap(R20, give = .97f) { edit = true }.background(pal.card).semantics { role = Role.Button }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (l.plan.isBlank()) Row(Modifier.rise().fillMaxWidth().tap(R20, give = .97f) { open() }.background(pal.card).semantics { role = Role.Button }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Flag, null, tint = pal.go); Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt("One thing for today", T.h3); Txt("What would make this a good day?", T.small, pal.dim) }; Icon(Icons.Rounded.Add, null, tint = pal.go)
     } else Row(Modifier.rise().burst(pops, YES).fillMaxWidth().clip(R20).background(if (done) tone(5).soft else pal.card).padding(start = 4.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         val ink = if (done) tone(5).text else pal.ink
         Box(Modifier.size(52.dp).tap(CircleShape, give = .84f) { set(if (done) null else true) }.semantics { role = Role.Checkbox; selected = done; spoken = "Done" }, Alignment.Center) { Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, Modifier.pop(done).size(28.dp), tint = if (done) ink else pal.go) }
-        Column(Modifier.weight(1f).clickable { edit = true }.padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f).clickable { open() }.padding(vertical = 10.dp)) {
             Txt(if (done) "Done" else if (l.planDone == false) "Not this time. Tomorrow is another day" else "One thing for today", T.small, if (done) ink else pal.dim); Txt(l.plan, T.h3, ink, max = 2, raw = true)
         }
         if (!done && l.planDone == null && (hr >= 19 || day < ctx.today)) TextButton({ set(false) }) { Txt("Not today", T.small, pal.dim) }
     }
-    if (edit) PlanSheet(ctx, day) { edit = false }
+    if (edit0) PlanSheet(ctx, day) { edit0 = false }
 }
 
 @Composable private fun PlanSheet(ctx: Ctx, day: Int, close: () -> Unit) {

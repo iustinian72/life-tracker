@@ -77,7 +77,7 @@ class OwnStats(val e: Engine) {
     private val planned = DoubleArray(e.n) { i -> e.data.days[e.date(i)]?.planDone?.let { if (it) 1.0 else 0.0 } ?: NA }
 
     private val factors: List<Factor> by lazy {
-        fun clean(a: DoubleArray) = e.flat(DoubleArray(e.n) { if (e.use[it]) a[it] else NA })
+        fun clean(a: DoubleArray) = e.calm(DoubleArray(e.n) { if (e.use[it]) a[it] else NA })
         list.map { t -> val q = "\u201C${t.name}\u201D"
             Factor(t.id, clean(values(t)), if (t.kind == "yes") "days with $q" else if (t.kind == "scale") "days with a higher $q" else "days with more $q", t.good) } +
             Factor(PLAN, clean(planned), "days when you finish your one thing", 1)
@@ -89,7 +89,7 @@ class OwnStats(val e: Engine) {
         for (f in factors) for (y in outs) for (lag in 0..1) {
             // the night in a day's log is over before that day begins
             if (y == S.SLEEP && lag == 0) continue
-            val b = e.adj(y); val q = linkOf(f.v, b, lag)?.takeIf { it.n >= need } ?: continue
+            val b = e.near(y); val q = linkOf(f.v, b, lag)?.takeIf { it.n >= need } ?: continue
             ps += q.p; if (abs(q.r) < .15) continue
             val hi = ArrayList<Double>(); val lo = ArrayList<Double>()
             for (i in 0 until e.n - lag) if (f.v[i].ok && b[i + lag].ok) (if (f.v[i] >= 0) hi else lo).add(b[i + lag])

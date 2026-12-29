@@ -79,6 +79,6 @@ class OwnTest {
     @Test fun noReminderWhileAway() { val s = NoteState(days = (LOCK..LOCK + 10).toSet(), streak = 11); assertNotNull(noteFor(LOCK + 11, s)); assertNull(noteFor(LOCK + 11, s.copy(rest = true))); assertTrue("Essay" in noteFor(LOCK + 11, s.copy(plan = "Essay"))!!.text) }
 
     // ---------- order ----------
-    @Test fun categoriesFollowYourOrder() { val a = AppData(prefs = mapOf("order" to "MOOD,FIN,nonsense,MOOD"), nums = mapOf("off_FIN" to 1.0)); assertEquals(listOf(Cat.MOOD, Cat.FIN), a.order.take(2)); assertEquals(7, a.order.size); assertEquals(Cat.MOOD, a.cats[0]); assertEquals(6, a.cats.size); assertEquals(Cat.entries, AppData().order)
+    @Test fun categoriesFollowYourOrder() { val a = AppData(prefs = mapOf("order" to "MOOD,FIN,nonsense,MOOD"), nums = mapOf("off_FIN" to 1.0)); assertEquals(listOf(Cat.MOOD, Cat.FIN), a.order.take(2)); assertEquals(7, a.order.size); assertEquals(Cat.MOOD, a.cats[0]); assertEquals(6, a.cats.size); assertEquals("money first until you say otherwise", listOf(Cat.FIN) + (Cat.entries - Cat.FIN), AppData().order)
         assertArrayEquals("the order never changes a score", Engine(demo, today)[S.LIFE], Engine(demo.copy(prefs = demo.prefs + ("order" to "FIN,HABITS,SCREEN")), today)[S.LIFE], 1e-9) }
 }

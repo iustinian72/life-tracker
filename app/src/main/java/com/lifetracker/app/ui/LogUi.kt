@@ -27,7 +27,7 @@ fun filled(l: DayLog, c: Cat, habits: Int, d: AppData): Pair<Int, Int> { val f =
     return f.count { it } to f.size }
 
 @Composable
-fun LogScreen(day: Int) {
+fun LogScreen(day: Int, at: String = "") {
     val ctx = LocalCtx.current; val st = ctx.store; val today = ctx.today; val l = st.day(day); var cal by remember { mutableStateOf(false) }; var clear by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
     fun set(f: (DayLog) -> DayLog) = ctx.log(day, f)
     fun go(d: Int) { if (d <= today) ctx.nav.replace(Page.Log(d)) }
@@ -36,11 +36,14 @@ fun LogScreen(day: Int) {
     val pw = ctx.data.days.filterKeys { it < day }.maxByOrNull { if (it.value.weight != null) it.key else -1 }?.value?.weight; val chk = Engine.checks(l, pw ?: NA); val y = st.day(day - 1)
     val parts = cats.flatMap { c -> if (c == Cat.HEALTH) listOf(c to 0, c to 1) else listOf(c to 0) }; val base = 3 + (if (ctx.hint("log")) 1 else 0) + (if (late) 1 else 0) + (if (chk.isNotEmpty()) 1 else 0); val total = cats.map { filled(l, it, names, ctx.data) }; val done = total.sumOf { it.first }; val all = total.sumOf { it.second }
     val full = cats.filterIndexed { k, _ -> total[k].let { it.second > 0 && it.first == it.second } }.toSet()
+    var add by rememberSaveable { mutableStateOf(if (at.startsWith("+")) at.drop(1) else "") }; val own = if (ctx.data.live.isNotEmpty()) 1 else 0
+    LaunchedEffect(Unit) { val to = when { at.isEmpty() -> -1; at == "trackers" -> parts.size; at == "plan" -> parts.size + own; at == "note" -> parts.size + own + if (!plain && (l.plan.isNotBlank() || day == today)) 1 else 0; else -> parts.indexOfFirst { it.first.name == if (at.startsWith("+")) Cat.FIN.name else at } }; if (to >= 0) list.scrollToItem(base - (if (plain) 1 else 0) + to) }
     CompositionLocalProvider(LocalFull provides full) { LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), list, PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Row(verticalAlignment = Alignment.CenterVertically) { RoundBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { ctx.nav.back() }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt(if (day == today) "Today" else if (day == today - 1) "Yesterday" else Fmt.WDL[Fmt.wd(day) - 1], T.h1, max = 1); Txt(Fmt.date(day), T.small, pal.dim) }
             if (!l.blank || ctx.data.txs.any { it.date == day }) { RoundBtn(Icons.Rounded.DeleteSweep, "Clear this day", fg = tone(1).text) { clear = true }; Spacer(Modifier.width(8.dp)) }
-            RoundBtn(Icons.Rounded.CalendarMonth, "Choose a day") { cal = true } } }
+            RoundBtn(Icons.Rounded.CalendarMonth, "Choose a day") { cal = true } }
+            if (day == today) { Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { if (Cat.FIN in cats) Pill("Purchase", true, Cat.FIN.c, Cat.FIN.on, Icons.Rounded.ShoppingBag) { add = "Expense" }; if (Cat.NUTR in cats) Pill("+${ctx.data.cup} ml", icon = Icons.Rounded.WaterDrop) { ctx.addWater(ctx.data.cup.toDouble()) }; Pill("Timer", icon = Icons.Rounded.Timer) { ctx.quick("Timer") }; if (Cat.FIN in cats) Pill("Can I afford it?", icon = Icons.Rounded.QuestionAnswer) { ctx.quick("Afford") } }; Box(Modifier.padding(top = 10.dp)) { BackCard(ctx) } } }
         if (late) item { Panel(color = tone(6).soft, on = tone(6).text, pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.DarkMode, null, Modifier.size(32.dp)); Column(Modifier.padding(start = 12.dp)) { Txt("It's past midnight", T.h2); Txt("Do you mean the day that just ended?", T.body) } }; Spacer(Modifier.height(12.dp)); BigButton("Log yesterday", tone(6).text, if (pal.dark) pal.card else Color.White, icon = Icons.AutoMirrored.Rounded.ArrowBack) { go(day - 1) } } }
         if (plain) item { DaySteps(day, today, ::go) } else item { val mon = day - Fmt.wd(day) + 1; Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { RoundBtn(Icons.Rounded.ChevronLeft, "Week before", size = 40.dp) { go(day - 7) }
             for (d in mon..mon + 6) { val sel = d == day; val k = ctx.e.idx(d); val sc = if (k in 0 until ctx.e.n) ctx.e[S.LIFE][k] else NA; val has = ctx.data.days[d]?.let { !it.isEmpty || it.auto.isNotEmpty() } == true || ctx.data.txs.any { it.date == d }; val lv = Level.score(sc, ctx.e.target(null))
@@ -64,6 +67,7 @@ fun LogScreen(day: Int) {
             if (!y.isEmpty && done < all) BigButton("Copy yesterday", pal.card, pal.ink, Modifier.weight(1f)) { ctx.undoable("Blanks filled from yesterday") { st.day(day).let { d -> st.setDay(day, d.copy(bed = d.bed ?: y.bed, wake = d.wake ?: y.wake, kcal = d.kcal ?: y.kcal, carbs = d.carbs ?: y.carbs, fats = d.fats ?: y.fats, protein = d.protein ?: y.protein, water = d.water ?: y.water, school = d.school ?: y.school, outside = d.outside ?: y.outside, pc = d.pc ?: y.pc, phone = d.phone ?: y.phone)) } } }
             if (!l.blank) BigButton("Clear day", tone(1).soft, tone(1).text, Modifier.weight(1f)) { clear = true } } }
     } }
+    if (add.isNotEmpty()) { val t = remember(add) { Tx(date = day, type = add) }; TxSheet(t) { add = "" } }
     if (cal) DateDialog(day, today, onClose = { cal = false }) { cal = false; go(it) }
     if (clear) ClearDay(ctx, day) { clear = false }
 }
@@ -85,9 +89,6 @@ val YES = Color(0xFF0B8A4D); val NO = Color(0xFFCF3339)
 
 /** Categories that are completely filled in on the open day. */
 val LocalFull = compositionLocalOf<kotlin.collections.Set<Cat>> { emptySet() }
-/** Today's fields of one category, for the sheet behind a long press. */
-@Composable fun CatLog(ctx: Ctx, c: Cat) { val d = ctx.today; val l = ctx.store.day(d); val set: Set = { f -> ctx.log(d, f) }; when (c) { Cat.HEALTH -> { SleepCard(l, d, set); TrainCard(l, d, set) }; Cat.NUTR -> FoodCard(l, d, set); Cat.PROD -> StudyCard(l, d, set); Cat.MOOD -> MoodCard(l, d, set); Cat.SCREEN -> ScreenCard(l, d, set); Cat.HABITS -> Section(c) { HabitTicks(d) }; Cat.FIN -> MoneyCard(d) } }
-
 /** Yesterday's value and the usual one of the last 30 days. */
 @Composable private fun <A : Any> hints(day: Int, f: (DayLog) -> A?, v: (A) -> Double, back: (Double) -> A): List<Pair<String, A>> { val d = LocalCtx.current.data.days; return remember(d, day) { val y = d[day - 1]?.let(f); val u = (day - 30 until day).mapNotNull { d[it]?.let(f)?.let(v) }.takeIf { it.size >= 5 }?.let { median(it) }?.let(back); listOfNotNull(y?.let { "Yesterday" to it }, u?.takeIf { it != y }?.let { "Usual" to it }) } }
 private typealias Set = ((DayLog) -> DayLog) -> Unit
@@ -113,7 +114,7 @@ private typealias Set = ((DayLog) -> DayLog) -> Unit
 @Composable private fun SleepCard(l: DayLog, d: Int, set: Set) = Section(Cat.HEALTH, "Sleep and body", true) { val c = Cat.HEALTH; val gb = g(G.BED, d); val gw = g(G.WAKE, d); val gs = g(G.STEPS, d); val ctx = LocalCtx.current
     fun nb(m: Double) = if (m < 720) m + 1440 else m
     Two({ ClockTile("Went to bed", l.bed, c, it, l.bed?.let { b -> Level.late((nb(b.toDouble()) - nb(gb)) / 60) } ?: 0, 1380, hints(d, { it.bed }, { nb(it.toDouble()) }, { Math.floorMod(Math.round(it / 5).toInt() * 5, 1440) })) { v -> set { x -> x.copy(bed = v) } } }, { ClockTile("Woke up", l.wake, c, it, l.wake?.let { w -> if (w < 240) 3 else Level.late((w - gw) / 60) } ?: 0, 420, hints(d, { it.wake }, { it.toDouble() }, { Math.round(it / 5).toInt() * 5 })) { v -> set { x -> x.copy(wake = v) } } })
-    if (l.bed != null && l.wake != null) { val h = Math.floorMod(l.wake - l.bed, 1440) / 60.0; Row(verticalAlignment = Alignment.CenterVertically) { LevelTag("Slept ${Fmt.dur(h)}", Level.sleep(h, g(G.SLEEP_MIN, d), g(G.SLEEP_MAX, d))) } }
+    if (l.bed != null && l.wake != null) { val h = Night.slept(d, l.bed, l.wake); val jump = Night.shift(d, l.bed, l.wake); Row(verticalAlignment = Alignment.CenterVertically) { LevelTag("Slept ${Fmt.dur(h)}", Level.sleep(h, g(G.SLEEP_MIN, d), g(G.SLEEP_MAX, d))) }; if (jump != 0.0) Txt(if (jump < 0) "The clocks went forward, so this night was an hour shorter than it looks." else "The clocks went back, so this night was an hour longer than it looks.", T.small, pal.dim) }
     else Extra { Row(verticalAlignment = Alignment.CenterVertically) { if (LocalPlain.current) Spacer(Modifier.weight(1f)) else Txt("The night that ends on this morning. Drag the moon and the sun.", T.small, pal.dim, Modifier.weight(1f)); Pill("No sleep", icon = Icons.Rounded.LocalCafe, pad = 12.dp) { set { x -> x.copy(bed = 420, wake = 420) } } } }
     NightSlide(l.bed, l.wake, gb.orNull()?.toInt() ?: 1380, gw.orNull()?.toInt() ?: 420, c.c) { b, w -> set { x -> x.copy(bed = b ?: x.bed, wake = w ?: x.wake) } }
     if ("sleep" in l.auto || "steps" in l.auto) Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.PhoneAndroid, null, Modifier.size(16.dp), tint = pal.dim); Txt((if ("sleep" in l.auto && "steps" in l.auto) "Sleep and steps" else if ("sleep" in l.auto) "Sleep" else "Steps") + " came from your phone. Change a value and it stays yours.", T.small, pal.dim, Modifier.padding(start = 6.dp)) }
@@ -183,6 +184,9 @@ private typealias Set = ((DayLog) -> DayLog) -> Unit
     if ("phone" in l.auto) FromPhone("Phone time")
     if (LocalCtx.current.data.counterOn) Rating("Addiction counter", l.counter, c.c, c.on, listOf("0: none today", "1", "2", "3 or more", "How many times today. 0 is a clean day"), 3, 0, level = { if (it == 0) 5 else 4 - it }, face = { faceOf(1 - it / 3.0) }) { v -> set { it.copy(counter = v) } } }
 
+/** Today's habits at a glance. Ticking them happens in the log. */
+@Composable fun HabitLink(ctx: Ctx) { val l = ctx.store.day(ctx.today); val hs = ctx.data.habitSlots(ctx.today); val c = Cat.HABITS; val n = hs.count { it in l.habits }; if (hs.isEmpty()) { Empty("No habits yet. Pick a few small things you want to do most days."); return }
+    Panel(onClick = { ctx.nav.go(Page.Log(ctx.today, c.name)) }) { Row(verticalAlignment = Alignment.CenterVertically) { Txt("$n of ${hs.size} done today", T.h2, m = Modifier.weight(1f)); Icon(Icons.Rounded.ChevronRight, null, tint = pal.dim) }; Spacer(Modifier.height(10.dp)); Bar(n.toDouble() / hs.size, c.c); Spacer(Modifier.height(10.dp)); @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { hs.forEach { h -> val on = h in l.habits; Row(Modifier.clip(CircleShape).background(if (on) c.c else pal.sunk).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (on) Icons.Rounded.Check else Icons.Rounded.RadioButtonUnchecked, if (on) "Done" else "Not yet", Modifier.size(16.dp), tint = if (on) c.on else pal.dim); Txt(ctx.data.habitName(h, ctx.today), T.small, if (on) c.on else pal.ink, Modifier.padding(start = 6.dp), 1, raw = true) } } }; Spacer(Modifier.height(14.dp)); BigButton("Tick them in the log", c.c, c.on, icon = Icons.Rounded.EditNote) { ctx.nav.go(Page.Log(ctx.today, c.name)) } } }
 @Composable fun HabitTicks(day: Int) { val ctx = LocalCtx.current; val l = ctx.store.day(day); val c = Cat.HABITS; val hs = ctx.data.habitSlots(day); val e = ctx.e
     if (hs.isEmpty()) { Txt("No habits yet. Add up to 20, from this day on.", T.small, pal.dim); BigButton("Add habits", c.c, c.on) { ctx.nav.go(Page.Sub("Habits")) }; return }
     val n = hs.count { it in l.habits }; Row(verticalAlignment = Alignment.CenterVertically) { Txt("$n of ${hs.size} done", T.h3, m = Modifier.weight(1f)); LevelTag(Fmt.pct(n.toDouble() / hs.size), Level.higher(n.toDouble(), hs.size.toDouble())) }; Bar(n.toDouble() / hs.size, tone(Level.higher(n.toDouble(), hs.size.toDouble())).fill)
@@ -192,6 +196,7 @@ private typealias Set = ((DayLog) -> DayLog) -> Unit
         if (on) Icon(Icons.Rounded.CheckCircle, null, Modifier.burst(sparks, c.c).pop(), tint = c.on) else Icon(Icons.Rounded.RadioButtonUnchecked, null, tint = pal.dim); Icon(iconFor(name) ?: Icons.Rounded.Grade, null, Modifier.padding(start = 10.dp).size(20.dp), tint = if (on) c.on else c.mark); Txt(name, T.h3, if (on) c.on else pal.ink, Modifier.weight(1f).padding(start = 8.dp)); if (day == ctx.today) { val s = e.habitNow(h); if (s > 0) { Icon(Icons.Rounded.LocalFireDepartment, null, Modifier.size(16.dp), tint = if (on) c.on else LEVELS[2]); Txt("$s", T.h3, if (on) c.on else pal.dim) } } } } }
 
 @Composable private fun MoneyCard(day: Int) = Section(Cat.FIN) { val ctx = LocalCtx.current; val c = Cat.FIN; var edit by remember { mutableStateOf<Tx?>(null) }; val xs = ctx.data.txs.filter { it.date == day }
+    if (day == ctx.today) CaughtCard(ctx, true)
     if (xs.isEmpty()) Txt("Nothing logged. A logged day without purchases counts as a no-spend day.", T.small, pal.dim); xs.forEach { TxRow(it) { edit = it } }
     MoneyAdd(pal.sunk) { edit = Tx(date = day, type = it) }
     edit?.let { TxSheet(it) { edit = null } } }
