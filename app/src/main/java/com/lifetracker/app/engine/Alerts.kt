@@ -106,4 +106,6 @@ class Snap(val data: AppData, val today: Int) {
     val say = Briefs(this)
     /** Achievements earned but not handed out yet. */
     val wins by lazy { wins(this) }
+    /** Your level, your skills and this week's quests. */
+    val levels by lazy { Levels(this) }
 }

@@ -101,7 +101,7 @@ private val GREYED = Color(0xFF54645F)
             item { Duo(listOf(Triple("Average, 7 days", t.say(own.mean(t, 7)), Icons.Rounded.DateRange), Triple("Average, 30 days", t.say(own.mean(t, 30)), Icons.Rounded.CalendarMonth), Triple("Most in a day", t.say(all.max()), Icons.AutoMirrored.Rounded.TrendingUp), Triple("Days with it", "${all.count { it > 0 }} of ${all.size}", Icons.Rounded.EventAvailable))) { (l, x, i), m -> Stat(l, x, m, icon = i) } }
             item { Head("What goes with it", "Tested against chance, like every other link", icon = Icons.Rounded.Link) }
             if (laws.isEmpty()) item { Empty("Nothing certain yet. It takes at least ${ctx.data.num("a_lawn").toInt()} days, and often two or three months.") } else items(laws) { LawCard(it.law, t.c) }
-            if (!LocalPlainNow(ctx)) item { BigButton("Test it with an experiment", pal.card, pal.ink, icon = Icons.Rounded.Science) { ctx.nav.go(Page.Sub("Experiment Lab:own:$id")) } } }
+            if (ctx.store.edition == Edition.ACE) item { BigButton("Test it with an experiment", pal.card, pal.ink, icon = Icons.Rounded.Science) { ctx.nav.go(Page.Sub("Experiment Lab:own:$id")) } } }
         item { BigButton("Edit tracker", pal.card, pal.ink, icon = Icons.Rounded.Edit) { ed = true } } }
     if (ed) TrackerSheet(ctx, t) { ed = false } }
 /** For lists, which can't ask the composition. */

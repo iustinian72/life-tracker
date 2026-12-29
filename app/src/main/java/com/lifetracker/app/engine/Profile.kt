@@ -14,15 +14,14 @@ import kotlin.math.*
 // ---------- level ----------
 /** Points for the levels, by where they come from. All of it is counted from your data, so nothing has to be stored and nothing can get lost. */
 class Points(val parts: List<Pair<String, Int>>) { val all = parts.sumOf { it.second }
-    val level: Int by lazy { var l = 1; while (l < 999 && all >= start(l + 1)) l++; l }
+    val level: Int by lazy { Xp.level(all, ::start) }
     /** Points inside this level, and how many it has. */ val into get() = all - start(level); val size get() = start(level + 1) - start(level)
     val rank get() = rankOf(level)
-    companion object { /** Points a level starts at: every level is 30 longer than the one before. */ fun start(l: Int): Int = (l - 1) * 70 + 15 * (l - 1) * (l - 2) } }
-val RANKS = listOf(1 to "Newcomer", 3 to "Note-taker", 5 to "Regular", 8 to "Early riser at heart", 11 to "Pathfinder", 14 to "Keeper of days", 18 to "Pattern hunter", 22 to "Quiet achiever", 26 to "Navigator", 30 to "Master of mornings", 35 to "Time traveller", 40 to "Living archive", 50 to "Legend of the log")
+    companion object { /** Points a level starts at. */ fun start(l: Int): Int = Xp.start(l) } }
+val RANKS = listOf(1 to "Newcomer", 3 to "Note-taker", 5 to "Regular", 8 to "Early riser at heart", 11 to "Pathfinder", 14 to "Keeper of days", 18 to "Pattern hunter", 22 to "Quiet achiever", 26 to "Navigator", 30 to "Master of mornings", 35 to "Time traveller", 40 to "Living archive", 50 to "Legend of the log", 60 to "Keeper of the archive", 70 to "Weather of your own", 80 to "Quiet mountain", 90 to "Almost a myth", 100 to "The one who stayed")
 fun rankOf(l: Int) = RANKS.last { it.first <= l }.second
 fun worth(r: Rarity) = when (r) { Rarity.COMMON -> 20; Rarity.UNCOMMON -> 35; Rarity.RARE -> 60; Rarity.EPIC -> 110; Rarity.LEGENDARY -> 200 }
-fun points(sn: Snap): Points { val e = sn.e; val a = sn.data; val t = a.num("t_LIFE"); val good = e[S.LIFE].indices.count { e.logged[it] && e[S.LIFE][it] >= t }
-    return Points(listOf("Days logged" to e.daysLogged * 15, "Days at your target" to good * 10, "Your longest streak" to e.streakBest(Streak.LOG) * 5, "Experiments finished" to a.trials.count { a.opened(it) } * 80, "Achievements" to if (a.featsOn) a.feats.keys.sumOf { k -> BY_ID[k]?.let { worth(it.rarity) } ?: 0 } else 0).filter { it.second > 0 }) }
+fun points(sn: Snap): Points = sn.levels.points
 private val BY_ID by lazy { FEATS.associateBy { it.id } }
 fun feat(id: String?): Feat? = BY_ID[id]
 
