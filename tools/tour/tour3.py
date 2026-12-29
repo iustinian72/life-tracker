@@ -20,9 +20,9 @@ for _ in range(9):
     hit('Next',1.1)
 b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4)
 phone.LOW=1930 # the bar lies below
-pref("ui.edition",'<string name="ui.edition">ACE</string>'); start(6); tab(1); snap("planner"); down(); snap("groups"); hit("Iron Core",2.5,4,exact=True); snap("objectives"); down(); snap("tiers"); down(); snap("tree"); flush()
+pref("ui.edition",'<string name="ui.edition">ACE</string>'); start(6); tab(1); snap("planner"); down(); snap("groups"); start(2,"home"); tab(1); hit("Iron Core",2.5,4,exact=True); snap("objectives"); down(); snap("tiers"); down(); snap("tree"); flush()
 start(3,"home"); tab(4); hit("Settings",2.5,6,exact=True); hit("ample data",6,10); start(5,"home"); tab(1); snap("flight"); down(); snap("control"); down(); snap("tree")
 def deck(w,n): start(2,"home"); tab(1); hit(w,1.8,exact=True); snap(n); down(); snap(n+"2")
-deck("Engines","engines"); deck("Log","log"); deck("Star map","map"); down(2); snap("map3"); hit("Under two hours of phone",2.5,5,exact=True); snap("debrief"); down(); snap("debrief2"); down(); snap("debrief3"); back(); hit("10,000 steps a day",2.5,4,exact=True); snap("landed"); back()
+deck("Engines","engines"); deck("Log","log"); deck("Star map","map"); down(2); snap("map3"); hit("Under two hours of phone",2.5,5,exact=True); snap("debrief"); down(); snap("debrief2"); down(); snap("debrief3"); back(); start(2,"home"); tab(1); hit("Star map",1.8,exact=True); hit("10,000 steps a day",2.5,9,exact=True); snap("landed"); down(2); snap("landed2")
 start(2,"home"); tab(1); hit("Abort the mission",2,12,exact=True); snap("abort"); flush()
 print("crash",[l for l in sh("logcat","-d","-b","crash").split("\n") if "lifetracker" in l or "FATAL" in l or "Caused" in l][:8])

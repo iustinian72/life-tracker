@@ -15,6 +15,7 @@ def phone(name, w):
 def save(im, name):
     im.save(f"{OUT}/{name}", optimize=True); print(name, im.size, os.path.getsize(f"{OUT}/{name}") // 1024, "KB")
 def row(name, shots, labels=None, w=300, gap=28):
+    if not all(os.path.exists(f"{SRC}/{x}.png") for x in shots): print("skipped, no shots:", name); return
     ps = [phone(s, w) for s in shots]; top = 56 if labels else 0; im = Image.new("RGBA", (len(ps) * (w + gap) - gap, ps[0].height + top), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     for i, p in enumerate(ps):
         x = i * (w + gap); im.alpha_composite(p, (x, top))
@@ -42,7 +43,7 @@ def hero():
         p = phone(n, w); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x, y + 14, x + w, y + p.height + 14), 40, fill=(0, 0, 0, 150)); im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20))); im.alpha_composite(p, (x, y)) 
     save(im.convert("RGB"), "hero.png")
 hero()
-row("daily.png", ["d_lines", "d_log2", "d_tr", "h_jour"], ["Seven categories", "Log a day", "Look back", "Journal"])
+row("daily.png", ["d_home2", "d_log2", "d_tr2", "d_you"], ["Home", "Log a day", "Trends", "You"])
 row("editions.png", ["e_pico", "e_lite", "d_home", "h_ace"], ["Pico", "Lite", "Core", "Ace"])
 row("themes.png", ["t_dark", "t_purple", "t_hall", "t_xmas", "t_fall", "t_spring"], w=230, gap=20)
 row("play.png", ["g_streak", "h_w1", "g_v3", "i_w1"], ["Streaks", "Achievements", "Versus", "Wrapped"])

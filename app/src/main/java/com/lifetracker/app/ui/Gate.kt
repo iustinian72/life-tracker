@@ -89,7 +89,7 @@ val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
         News(Icons.Rounded.Snooze, Cat.HABITS, "Remind me in an hour", "A button on the evening reminder, which now also follows you to another time zone."),
         News(Icons.Rounded.Pets, Cat.NUTR, "Scroll past your pet", "A quick swipe moves the page. Hold for a moment, or pull sideways, to pick them up.")),
     "1.18" to listOf(
-        News(Icons.Rounded.AccountCircle, Cat.HABITS, "Your profile", "A level that grows with your days, your scores as a web, a shelf for your best medals and a picture. Under More, at the top."),
+        News(Icons.Rounded.AccountCircle, Cat.HABITS, "Your profile", "A level that grows with your days, your scores as a web, a shelf for your best medals and a picture. Under You, at the top."),
         News(Icons.Rounded.Groups, Cat.SCREEN, "Friends", "Swap a short code in any messenger and see how the other one is doing. No account and no messages in the app."),
         News(Icons.Rounded.Celebration, Cat.MOOD, "A finished day feels like one", "Slide to finish and see the whole day light up. With sound, unless your phone is on silent."),
         News(Icons.Rounded.CloudUpload, Cat.PROD, "Google Drive", "Connect your own Drive once, under Backup, and a fresh copy goes there every day you use the app."),
