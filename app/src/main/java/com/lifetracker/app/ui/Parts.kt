@@ -38,7 +38,11 @@ import androidx.compose.ui.unit.dp
 import com.lifetracker.app.engine.*
 import kotlin.math.*
 
-val R28 = RoundedCornerShape(28.dp); val R20 = RoundedCornerShape(20.dp); val R16 = RoundedCornerShape(16.dp)
+/** True while the theme is a serious one: sharper corners, no play. */
+val STERN = mutableStateOf(false)
+private val SOFT = listOf(28, 20, 16).map { RoundedCornerShape(it.dp) }; private val HARD = listOf(12, 9, 7).map { RoundedCornerShape(it.dp) }; private val EDGE = RoundedCornerShape(10.dp)
+val R28: RoundedCornerShape get() = if (STERN.value) HARD[0] else SOFT[0]; val R20: RoundedCornerShape get() = if (STERN.value) HARD[1] else SOFT[1]; val R16: RoundedCornerShape get() = if (STERN.value) HARD[2] else SOFT[2]
+/** Buttons: a pill, or a plain block. */ val PILL: RoundedCornerShape get() = if (STERN.value) EDGE else CircleShape
 
 val Cat.icon: ImageVector get() = when (this) {
     Cat.HEALTH -> Icons.Rounded.FitnessCenter; Cat.NUTR -> Icons.Rounded.Restaurant; Cat.PROD -> Icons.AutoMirrored.Rounded.MenuBook; Cat.MOOD -> Icons.Rounded.Mood
@@ -79,7 +83,7 @@ fun Sym(i: ImageVector, c: Color = LocalTint.current ?: pal.go, size: Dp = 34.dp
 @Composable
 fun Pill(text: String, on: Boolean = false, c: Color = pal.btn, onC: Color = Color.White, icon: ImageVector? = iconFor(text), m: Modifier = Modifier, pad: Dp = 16.dp, onClick: () -> Unit) {
     val h = LocalHapticFeedback.current; val bg by animateColorAsState(if (on) c else pal.sunk, label = ""); val fg by animateColorAsState(if (on) onC else pal.ink, label = "")
-    Row(m.heightIn(min = 44.dp).tap(CircleShape, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { selected = on; role = Role.Button }.background(bg).padding(horizontal = pad, vertical = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(m.heightIn(min = 44.dp).tap(PILL, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { selected = on; role = Role.Button }.background(bg).padding(horizontal = pad, vertical = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (on) onC else LocalTint.current ?: pal.go); if (text.isNotEmpty()) Spacer(Modifier.width(6.dp)) }
         if (text.isNotEmpty()) Txt(text, T.h3, fg, max = 1)
     }
@@ -92,7 +96,7 @@ fun ActionTile(text: String, icon: ImageVector, c: Color, m: Modifier = Modifier
 @Composable
 fun BigButton(text: String, color: Color = pal.btn, on: Color = Color.White, m: Modifier = Modifier, icon: ImageVector? = iconFor(text), enabled: Boolean = true, onClick: () -> Unit) {
     val bg by animateColorAsState(if (enabled) color else pal.line, label = ""); val h = LocalHapticFeedback.current
-    Row(m.fillMaxWidth().height(58.dp).tap(CircleShape, enabled) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.background(bg).padding(horizontal = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(m.fillMaxWidth().height(58.dp).tap(PILL, enabled) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.background(bg).padding(horizontal = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
         val f = if (enabled) on else pal.dim
         if (icon != null) { Icon(icon, null, tint = f); Spacer(Modifier.width(8.dp)) }; Fit(text, T.h2, f)
     } }

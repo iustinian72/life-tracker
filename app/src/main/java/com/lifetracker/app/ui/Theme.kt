@@ -52,7 +52,7 @@ fun paint(dark: Boolean, accent: String, black: Boolean, sc: Scheme, ownCats: Bo
 @Composable
 fun LifeTheme(mode: String, accent: String = "", black: Boolean = false, scheme: Scheme? = null, ownCats: Boolean = false, content: @Composable () -> Unit) {
     val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-    val p = remember(dark, accent, black, scheme, ownCats) { paint(dark, accent, black, scheme ?: SCHEMES[0], ownCats).let { (x, c) -> CATS.value = c; x } }
+    val p = remember(dark, accent, black, scheme, ownCats) { paint(dark, accent, black, scheme ?: SCHEMES[0], ownCats).let { (x, c) -> CATS.value = c; x } }; val hard = scheme?.stern == true; if (STERN.value != hard) SideEffect { STERN.value = hard }
     val cs = if (dark) darkColorScheme(primary = p.btn, onPrimary = Color.White, background = p.map, onBackground = p.ink, surface = p.card, onSurface = p.ink, surfaceVariant = p.sunk, onSurfaceVariant = p.dim, outline = p.line, surfaceContainerHigh = p.card, surfaceContainer = p.card, surfaceContainerLow = p.card, surfaceContainerHighest = p.sunk, secondaryContainer = p.sunk, onSecondaryContainer = p.ink)
     else lightColorScheme(primary = p.btn, onPrimary = Color.White, background = p.map, onBackground = p.ink, surface = p.card, onSurface = p.ink, surfaceVariant = p.sunk, onSurfaceVariant = p.dim, outline = p.line, surfaceContainerHigh = p.card, surfaceContainer = p.card, surfaceContainerLow = p.card, surfaceContainerHighest = p.sunk, secondaryContainer = p.sunk, onSecondaryContainer = p.ink)
     CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides T.body, content = content) } }

@@ -23,6 +23,9 @@ object Lang {
     private val GAP = Regex("""\{\d+\}"""); private val WORD = Regex("""\p{L}{2,}"""); private val CUT = Regex("""(?<=[.!?:;,])\s+|(?<=\S)(?=\n)|\s(?=\()""")
 
     fun tr(s: String): String { val p = pack ?: return s; if (s.length < 2 || s.length > 900) return s; seen[s]?.let { return it }; val r = polish(look(p, s, 0) ?: s.also { if (LETTERS.containsMatchIn(it)) missing?.add(it) }); if (seen.size > 4000) seen.clear(); seen[s] = r; return r }
+    /** "Stars and comets: on" is a whole name before its state, so that no pattern cuts the name apart. */
+    private fun state(p: Pack, t: String): String? { val i = t.lastIndexOf(": "); if (i < 3 || t.substring(i + 2) !in STATES) return null; val name = exact(p, t.substring(0, i)) ?: return null; val how = exact(p, t.substring(i + 2)) ?: return null; return name + ": " + how }
+    private val STATES = setOf("on", "off", "held", "not yet", "held today")
     private val USUAL = Regex("""\(usual """)
     private val NUMBERED = Regex("""^(\D{3,40}?) ([+\-–]?\d\S*(?: (?:h|kg|km|ml|lei|kcal|g)(?: \d\d)?)?)$""")
     private val LETTERS = Regex("""[a-z]{3}""")
@@ -31,6 +34,7 @@ object Lang {
         fun out(x: String) = a + x.trim() + z
         exact(p, t)?.let { return out(it) }; if (deep > 4) return null
         if (name.isNotBlank() && ", $name" in t) { look(p, t.replaceFirst(", $name", ""), deep + 1)?.let { r -> val i = r.indexOfFirst { it == '.' || it == '!' || it == '?' }; return out(if (i < 0) "$r, $name" else r.substring(0, i) + ", $name" + r.substring(i)) } }
+        state(p, t)?.let { return out(it) }
         // lists of "habits done 77% (usual 61%)"
         if (USUAL.findAll(t).count() > 1 && !t.contains(": ")) { val l = t.trimEnd('.').split(Regex("(?<=\\)), ")); return out(l.joinToString(", ") { look(p, it, deep + 1) ?: it } + (if (t.endsWith(".")) "." else "")) }
         val c = WORD.findAll(t).map { it.value }.toSet().flatMap { p.by[it] ?: emptyList() }.sortedByDescending { it.size }

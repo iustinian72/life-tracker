@@ -41,7 +41,7 @@ A simple way to start:
 1. **Pick two or three categories** you're curious about and turn off the rest.
 2. **Log for 30 days.** It takes a minute or two each evening. Blank fields are fine.
 3. **Open Insights > Connections.** After two or three months the app can start to show what goes with your better days.
-4. **Test one thing** in the Experiment Lab, under More.
+4. **Test one thing** in the Experiment Lab, or fly one Moonshot. Both are in Ace, the version with everything in it.
 
 **Why it may help.** Across 138 experiments, people who were prompted to monitor their progress were more likely to reach their goals ([Harkin et al., 2016](https://doi.org/10.1037/bul0000025)). In a study of new habits, missing a single day made no real difference ([Lally et al., 2010](https://doi.org/10.1002/ejsp.674)). The app includes 36 studies in plain words, with their sources.
 
@@ -75,11 +75,14 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Insights** | Trends, correlations, forecasts, alerts, and any two weeks, months or years side by side |
 | **Ask your days** | "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck |
 | **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
-| **Experiment Lab** | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
+| **Experiment Lab** (in Ace) | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
 | **Finishing a day** | Slide to finish, and every category lights up a note higher, runs into your score and shows what was special about the day |
 | **Profile and friends** | A level from your own days, a shelf for your best medals, your scores as a web. Friends swap a short code in any messenger: no account, no messages |
 | **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
 | **Colours of the season** | Over 25 themes in light and dark. Without a choice they follow the season and the holidays |
+| **Lock in** | A black, sharp look, and a screen with nothing but the clock and your one thing |
+| **Moonshot** (in Ace) | One personal focus for 30 to 90 days, flown to the Moon: engines that carry you, a tree of ten stages, a log of every change and what came after, and its own journal |
+| **Icarus** | The alerts: they say something before you fly too close to the sun |
 | **Levels** | Eleven tiers, a level for every category, three quests a week, and the formulas with your own numbers in them |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **Search** | Finds pages, numbers, notes and purchases, with or without accents |
@@ -176,6 +179,18 @@ Most people see no personal law in the first two months. That's on purpose: the 
 In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false pair. The method follows a proposal by Andrei Pana, who also reviewed version 1.15 and suggested many of the safety fixes in 1.16.
 
 **Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". About 1 in 20 links shown can still be chance. The numbers above come from simulated people, not real ones.
+
+## How a Moonshot counts
+
+**Altitude = 50% engines + 30% stages + 20% good burns.**
+
+- **Engines** are the numbers you chose. Each counts how far it came from your usual value before the start (30 days) to your target, measured over the last ten days.
+- **Stages** are ideas you held on enough days. For a flight of 45 days, five of them count as all.
+- **A good burn** is a day on which at least half of your engines reached their line. The line starts where you were and moves to the target over the first two thirds, so it never asks for everything at once.
+
+Your rocket starts bare and gains a visible part with every stage, 16 mission patches mark what you reached, a flight report sums up every week, and you can refit names, targets and the length on the way. You can add stages of your own.
+
+40% is an orbit around the Earth, 65% one around the Moon, and 85% lands on it. For every change you write down, the app compares the ten days before with the days since. That shows what came after, not what caused it. To find out what causes something, use the laboratory.
 
 ### Testing one change
 

@@ -23,7 +23,7 @@ class Pet(val key: String, val name: String, val about: String, val colors: Map<
 /** Something it says. [title], [source] and [more], a tip for today, can be empty. [place] is a page worth opening, one of [PLACES]. */
 class Bark(val text: String, val title: String = "", val source: String = "", val place: String = "", val cat: Cat? = null, val more: String = "")
 /** Pages they know the way to. */
-val PLACES = listOf("log", "money", "lab", "ask", "phone", "goals", "journal", "patterns", "habits", "guide")
+val PLACES = listOf("log", "money", "lab", "ask", "phone", "goals", "journal", "patterns", "habits", "guide", "moon")
 /** The word for a page, from its title in either app. */
 fun placeOf(title: String): String = when (title) {
     "Log" -> "log"; "Money", "Plan the month", "Money ahead", "Bank statement", "Money check-in", "Finances" -> "money"; "Laboratory", "Experiments", "Experiment Lab" -> "lab"; "Phone time", "PC time", "Sensors", "Connect a computer" -> "phone"; "Journal", "Letters" -> "journal"
@@ -33,6 +33,7 @@ fun placeOf(title: String): String = when (title) {
 /** What there is to say today, the most useful first. */
 fun barks(pet: Pet, sn: Snap, desk: Boolean, hour: Int): List<Bark> {
     val a = sn.data; val e = sn.e; val t = e.today; val cat = pet === JENICA; val now = ArrayList<Bark>(); val day = a.days[t]
+    sn.campaign()?.let { g -> val y = g.today - 1; when { g.due -> now += Bark(if (cat) "We are out of fuel, out of days and out of snacks. Land." else "The flight is over. Shall we land? I packed the flag.", "Ready to land", place = "moon"); g.stumble -> now += Bark(if (cat) "Yesterday exploded a little. Rockets do that. Go again." else "Yesterday wasn't one of our burns. Never miss twice, that is the whole trick.", if (cat) "Houston" else "", place = "moon"); g.atWork.isEmpty() && g.ideas.any { it.stand == Stand.OPEN } -> now += Bark(if (cat) "The rocket has no stage burning. I looked. I also sat in it." else "No stage is burning. The tree has something ready.", place = "moon"); g.run >= 3 -> now += Bark(if (cat) "${g.run} good burns in a row. My tail is a little singed." else "${g.run} good burns in a row. I can feel it in my ears.", place = "moon"); g.atWork.any { y !in it.held!!.days && it.held.since < y } -> now += Bark(if (cat) "Something on the rocket is waiting to be ticked. Not me, I never wait." else "Mission control asks whether you held it today.", place = "moon") } }
     // on the phone these two already have a card of their own on Home
     if (desk) a.trials.lastOrNull { it.done(t) && !a.opened(it) && e.labPoints(it).size >= 10 }?.let { now += Bark(if (cat) "I sat on the envelope for weeks. It is warm now. Open it." else "I guarded the envelope the whole time. Shall we open it?", "Your answer is here", place = "lab") }
     if (desk) a.trialOn(t)?.let { x -> x.on(t)?.let { on -> now += Bark(if (on) (if (cat) "${x.what}. No excuses, I'm watching. With one eye." else "${x.what}. Chance says today counts.") else if (cat) "Do nothing special. We are both good at that." else "Do as you usually would. Off days matter just as much.", if (on) "Today you do it" else "Today you don't", place = "lab") } }

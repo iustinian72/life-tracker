@@ -100,7 +100,7 @@ private fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.n
     val e = ctx.e; val i = e.li; val v = e[S.of(c)][i]; val lv = Level.score(v, e.target(c)); val hap = LocalHapticFeedback.current
     Box(m.rise().tap(R20, give = .95f, onLong = { hap.performHapticFeedback(HapticFeedbackType.LongPress); ctx.quick("cat:" + c.name) }) { openCat(ctx, c) }
         .background(c.c).semantics(true) { role = Role.Button; spoken = "${c.label}, " + if (v.ok) "score ${Fmt.n0(v)}. Hold to open its log" else "no score yet. Hold to open its log" }) {
-        Box(Modifier.matchParentSize()) { Icon(c.icon, null, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp, y = 8.dp).requiredSize(86.dp).graphicsLayer { rotationZ = -14f }, tint = Color.White.copy(alpha = .1f)) }
+        if (!STERN.value) Box(Modifier.matchParentSize()) { Icon(c.icon, null, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp, y = 8.dp).requiredSize(86.dp).graphicsLayer { rotationZ = -14f }, tint = Color.White.copy(alpha = .1f)) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(c.icon, null, Modifier.size(21.dp), tint = Color.White); Txt(c.short, T.h3, Color.White, Modifier.weight(1f).padding(start = 8.dp), 1) }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
