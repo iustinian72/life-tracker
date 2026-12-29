@@ -68,6 +68,9 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
     "1.19" to listOf(
+        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One thing, for one to three months: a rocket, a tree of ten stages, a log of every change you make, and a journal only for this. In Ace, under More."),
+        News(Icons.Rounded.NotificationsActive, Cat.FIN, "Icarus", "The alerts have a name now. Still under Insights, still only when something needs a look."),
+        News(Icons.Rounded.Science, Cat.PROD, "Experiments moved to Ace", "Ace is the version with everything in it. Nothing you had is lost: switch under Settings, and it is all there."),
         News(Icons.Rounded.Diamond, Cat.HABITS, "Eleven tiers", "From Paper to Aurora, each with its own stone. Under More, your profile."),
         News(Icons.Rounded.Assignment, Cat.PROD, "Weekly quests", "Three small tasks every Monday, from what you track. They count themselves."),
         News(Icons.Rounded.Star, Cat.HEALTH, "Skills", "Every category has its own level now, and grows by its own days."),

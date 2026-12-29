@@ -46,17 +46,18 @@ class Formula(val name: String, val rule: String, val now: String, val why: Stri
 
 class Levels(val sn: Snap) { private val e = sn.e; private val a = sn.data
     /** Points of each day, from being logged alone, and what the run added. */ val plain = IntArray(e.n); val extra = IntArray(e.n)
-    private val quests = IntArray(e.n); private val medals = IntArray(e.n); private val trials = IntArray(e.n)
+    private val quests = IntArray(e.n); private val medals = IntArray(e.n); private val trials = IntArray(e.n); private val wars = IntArray(e.n)
     /** The quests of the week a day lies in. */ fun week(day: Int = sn.today): List<Quest> { val mon = day - (Fmt.wd(day) - 1); return aimsOf(mon, e.cats).map { q -> var n = 0; var at = -1; for (d in mon..mon + 6) { val i = d - e.first; if (i in 0 until e.n && q.met(e, i)) { n++; if (n == q.need) at = i } }; Quest(q, min(n, q.need), at) } }
     init {
         for (i in 0 until e.n) if (e.logged[i]) { val b = Xp.base(e[S.LIFE][i]); plain[i] = b.roundToInt(); extra[i] = Xp.day(e[S.LIFE][i], e[Streak.LOG][i]) - plain[i] }
         var mon = e.first - (Fmt.wd(e.first) - 1); while (mon <= sn.today) { val w = week(mon); w.forEach { if (it.done) quests[it.at] += it.aim.xp }; if (w.isNotEmpty() && w.all { it.done }) quests[w.maxOf { it.at }] += SWEEP; mon += 7 }
         fun at(day: Int) = (day - e.first).coerceIn(0, e.n - 1)
         if (a.featsOn) a.feats.forEach { (k, d) -> feat(k)?.let { medals[at(d)] += worth(it.rarity) } }
-        a.trials.filter { a.opened(it) }.forEach { trials[at(a.nums["labopen_${it.id}"]?.toInt()?.takeIf { d -> d in e.first..sn.today } ?: sn.today)] += 80 } }
-    val points = Points(listOf("Days logged" to plain.sum(), "Bonus for days in a row" to extra.sum(), "Weekly quests" to quests.sum(), "Experiments finished" to trials.sum(), "Achievements" to medals.sum()).filter { it.second > 0 })
+        a.trials.filter { a.opened(it) }.forEach { trials[at(a.nums["labopen_${it.id}"]?.toInt()?.takeIf { d -> d in e.first..sn.today } ?: sn.today)] += 80 }
+        a.conquests().filter { it.over != null }.forEach { c -> wars[at(c.over!!)] += Campaign(sn, c).worth } }
+    val points = Points(listOf("Days logged" to plain.sum(), "Bonus for days in a row" to extra.sum(), "Weekly quests" to quests.sum(), "Experiments finished" to trials.sum(), "Moonshots flown" to wars.sum(), "Achievements" to medals.sum()).filter { it.second > 0 })
     /** Points for quests finished on a day. */ fun quested(i: Int) = quests[i]
-    /** Everything a day brought. */ fun gained(i: Int) = plain[i] + extra[i] + quests[i] + medals[i] + trials[i]
+    /** Everything a day brought. */ fun gained(i: Int) = plain[i] + extra[i] + quests[i] + medals[i] + trials[i] + wars[i]
     /** Points at the end of each day. */ val sum = IntArray(e.n).also { s -> var t = 0; for (i in s.indices) { t += gained(i); s[i] = t } }
     /** Every level with the day it was reached, the first one left out. */ val ups: List<Pair<Int, Int>> = buildList { var l = 1; for (i in sum.indices) { val n = Xp.level(sum[i], Xp::start); while (l < n) { l++; add(l to e.date(i)) } } }
     val level get() = points.level; val tier get() = Tier.of(level)

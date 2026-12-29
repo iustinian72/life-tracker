@@ -56,6 +56,7 @@ class Nav(start: Page) {
 class Msg(val text: String, val undo: (() -> Unit)? = null)
 /** What every screen needs. */
 class Ctx(val store: Store, val snap: Snap, val nav: Nav, val show: (Msg) -> Unit, val quick: (String?) -> Unit, val cheer: (Cheer) -> Unit) { /** Starts the show for a finished day. */ var finale: (Int) -> Unit = {}
+    /** A rocket over the whole screen. */ var shot: (Blast) -> Unit = {}
     val e get() = snap.e; val data get() = store.data; val today get() = store.today
     /** Categories switched on in Settings. */
     val cats get() = store.data.cats
@@ -83,6 +84,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
         val seen = store.pref("news"); if (!store.demo && (seen == "again" || seen != store.version && newsSince(seen).isNotEmpty())) { WhatsNew(if (seen == "again") "" else seen.ifEmpty { store.hadVersion }, store.version) { store.setPref("news", store.version) }; return@Box }
         if (snap == null) { Box(Modifier.fillMaxSize(), Alignment.Center) { if (store.error != null) Panel(Modifier.padding(20.dp)) { Txt(store.error!!) } else Loading() }; return@Box }
         val ctx = remember(store, snap, nav) { Ctx(store, snap, nav, { toast = it }, { k -> val p = k?.let { logPlace(store.today, it) }; if (p == null) quick = k else { quick = null; nav.go(p) } }) { c -> cheer = c; if (c.big) { quick = null; party++ }; Sound.of(if (c.big) Snd.POP else Snd.WIN) }.also { c -> c.finale = { d -> quick = null; ending = d } } } // one per calculation, so a message or a sheet no longer redraws every screen
+        var rocket by remember { mutableStateOf<Blast?>(null) }; ctx.shot = { rocket = it }
         CompositionLocalProvider(LocalCtx provides ctx, LocalPet provides store.pet) { Stage(store.demo, { store.switchDemo(false) }) {
             LaunchedEffect(Unit) { store.phoneSync() }; LaunchedEffect(store.demo) { Pending.of(store.demo) }
             LaunchedEffect(locked) { if (!locked && !store.demo && store.pref("unlocked") != "1") { store.setPref("unlocked", "1"); if (store.today < LOCK + 15) ctx.cheer(Cheer(called("It's time", store.data.name), "2027 starts now. Make it a good one.", Icons.Rounded.RocketLaunch, YES, true)) } }
@@ -127,7 +129,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
             val due = !store.demo && !locked && store.today > LOCK && store.edition != Edition.PICO && /* not on the first evening: a new person should see Home first */ (snap.e.daysLogged >= 3 || store.data.snaps.isNotEmpty()) && store.data.checkinDue(store.today) && store.pref("checkin") != "${store.today.date().withDayOfMonth(1).ep()}"
             LaunchedEffect(due, nav.top, show.isEmpty(), cheer == null, quick) { if (due && nav.top == Page.Home && show.isEmpty() && cheer == null && quick == null) { kotlinx.coroutines.delay(1400); store.setPref("checkin", "${store.today.date().withDayOfMonth(1).ep()}"); nav.go(Page.Sub("Money check-in")) } }
             if (show.isNotEmpty()) FeatShow(ctx, show) { show = emptyList() }
-            if (!plain) Confetti(party); ended?.let { FinaleShow(ctx, it) { ended = null } }
+            if (!plain) Confetti(party); ended?.let { FinaleShow(ctx, it) { ended = null } }; rocket?.let { MoonShow(it) { rocket = null } }
         } }
     }
 }

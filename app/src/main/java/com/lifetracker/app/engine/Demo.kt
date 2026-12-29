@@ -66,8 +66,14 @@ object Demo {
                 Sub("s5", "Video streaming", 40.0, "Monthly", today + 5, "Card", trial = today + 5), Sub("s6", "Allowance", 1500.0, "Monthly", start.date().withDayOfMonth(1).ep(), "Card", type = "Income"), Sub("s7", "News app", 25.0, "Monthly", start + 3, "Card", active = false, ended = today - 80)),
             wishes = listOf(Wish("w1", "Headphones", 450.0, today - 8, 7), Wish("w2", "Concert ticket", 220.0, today - 2, 7), Wish("w3", "Third hoodie", 180.0, today - 40, 7, "dropped", today - 33)), owes = listOf(Owe("o1", "Andrei", 60.0, false, today - 6, note = "Pizza night")),
             snaps = listOf(1, 2, 3).map { k -> val m = today.date().withDayOfMonth(1).minusMonths((3 - k).toLong()).ep(); Snapshot(m, 180.0, 2500.0 + 350 * k, 900.0 + 500 * k, null) },
-            nums = mapOf("startCash" to 400.0, "startCard" to 2600.0))
+            prefs = if (today - start >= 60) war(today) else emptyMap(), nums = mapOf("startCash" to 400.0, "startCard" to 2600.0))
     }
+    /** A warpath in its third week. */
+    private fun war(today: Int): Map<String, String> { val s = today - 17; val c = Conquest("war1", "Win back the night", "sleep", s, 45, listOf(Front("SLEEP", 8.5), Front("BED", 22.75), Front("own:energy", 7.5), Front("habit:3", .85)), "I wake up before the alarm and I am not tired.")
+        fun days(from: Int, vararg gone: Int, n: Int) = (from until from + n + gone.size).filter { it - from !in gone.toList() }.joinToString(",") { "${s + it}" }
+        return mapOf("cq:war1" to c.json().toString(), "cqi:war1:a" to "$s|${days(0, n = 3)}", "cqi:war1:b" to "${s + 3}|${days(3, 2, n = 5)}", "cqi:war1:c" to "${s + 9}|${days(9, n = 5)}", "cqi:war1:e" to "${s + 13}|${days(13, 1, n = 3)}",
+            "cqd:war1:1" to "$s|Lights out at 22:45, written on the door", "cqd:war1:2" to "${s + 3}|No more phones in the bedroom", "cqd:war1:3" to "${s + 8}|Last coffee at one", "cqd:war1:4" to "${s + 14}|Reading instead of scrolling",
+            "cqn:war1:${s + 1}" to "3|Lay awake for half an hour. It felt strange without the phone, even though it was only on the desk.", "cqn:war1:${s + 4}" to "2|Bad night. The neighbours had a party.", "cqn:war1:${s + 9}" to "4|Woke up before the alarm for the first time in months.", "cqn:war1:${s + 15}" to "4|Less tired in the afternoon. I notice it most at training.") }
 
     /** Trackers and plans. They have their own dice, so the rest of the sample stays as it always was. */
     private fun own(map: HashMap<Int, DayLog>, today: Int, walk: Trial?) {

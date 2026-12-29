@@ -91,7 +91,7 @@ fun HomeScreen() {
             }
             if (!ctx.store.demo && e.warmup) Row(Modifier.padding(top = 10.dp).tap(CircleShape) { nav.go(Page.Sub("Settings")) }.background(pal.btn).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Science, null, Modifier.size(16.dp), tint = Color.White); Txt("Practice until ${Fmt.date(ctx.data.start)}", T.small, Color.White, Modifier.padding(start = 6.dp)) }
         } }
-        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Hint(ctx, "home"); BreakCard(ctx); TodayCard(ctx); MoneyNow(ctx); OneThing(ctx, link = true); TrialCard(ctx); CatGrid(ctx); PetCard(ctx) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Hint(ctx, "home"); BreakCard(ctx); TodayCard(ctx); MoneyNow(ctx); OneThing(ctx, link = true); WarCard(ctx); TrialCard(ctx); CatGrid(ctx); PetCard(ctx) } }
         item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) {
             LetterHere(ctx); CheckinCard(ctx); CaughtCard(ctx); if (e.gap() < 2) Missed(ctx); FirstSteps(ctx)
             val rl = remember(sn) { RecapList(sn, ctx.store.demo) }; rl.onHome?.let { WrappedCard(ctx, it, "Play your year") }

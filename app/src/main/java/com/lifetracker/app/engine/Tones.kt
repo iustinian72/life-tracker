@@ -9,7 +9,7 @@ import kotlin.math.*
 
 /** What can be heard. [label] is for the settings and tests. */
 enum class Snd(val label: String) { /** One value went in. Climbs with every further one. */ STEP("A value logged"), TICK("A small click"), POP("Confetti"), WIN("A goal reached"), DONE("The day is finished"), MEDAL("An achievement"), LEVEL("A new level"), CARD("The next card of a story"), DRUM("Before an answer"), YES("An answer that helps"), MEH("No difference found"), THROW("A pet in the air"), THUD("A pet lands"), CATCH("A pet is caught"), REST("A focus round is over"),
-    DROP("A glass of water"), COIN("Money in or out"), ON("A switch goes on"), OFF("A switch goes off"), BACK("Something taken back"), GO("A timer starts"), IN("Breathe in"), OUT("Breathe out"), BEEP("Counting down"), OPEN("A letter opens"), HIT("A blow in Versus"), PURR("Jenica is stroked"), WOOF("Tsar is stroked"), MEOW("Jenica speaks up") }
+    DROP("A glass of water"), COIN("Money in or out"), ON("A switch goes on"), OFF("A switch goes off"), BACK("Something taken back"), GO("A timer starts"), IN("Breathe in"), OUT("Breathe out"), BEEP("Counting down"), OPEN("A letter opens"), HIT("A blow in Versus"), PURR("Jenica is stroked"), WOOF("Tsar is stroked"), MEOW("Jenica speaks up"), ROAR("Engines at full power"), CLUNK("A stage comes off"), LAND("Touchdown") }
 
 object Tones { const val RATE = 44_100
     private val SCALE = doubleArrayOf(523.25, 587.33, 659.25, 783.99, 880.0) // C5 D5 E5 G5 A5
@@ -61,4 +61,8 @@ object Tones { const val RATE = 44_100
         // the animals: a purr is a slow flutter of a low hum, a bark falls quickly in pitch, a meow rises and sinks
         Snd.PURR -> Tape(1.5).apply { val r = java.util.Random(3); for (i in a.indices) { val t = i / RATE.toDouble(); val wave = .5 + .5 * sin(2 * PI * 25.0 * t); val env = sin(PI * t / 1.5).pow(.6) * (.65 + .35 * sin(2 * PI * 1.35 * t)); a[i] = ((sin(2 * PI * 92.0 * t) + .5 * sin(2 * PI * 184.0 * t) + .28 * (r.nextDouble() * 2 - 1)) * wave.pow(2) * env).toFloat() } }.out(.4)
         Snd.WOOF -> Tape(.42).apply { voice(.0, .16, 330.0, 170.0, 1.0); air(0.0, .1, 1500.0, 500.0, .5); if (step % 2 == 1) voice(.21, .15, 300.0, 160.0, .8) }.out(.44)
+        // a rocket: rolling noise that swells, a hum under it, and it fades as it leaves
+        Snd.ROAR -> Tape(5.6).apply { val r = java.util.Random(11); var b = 0.0; var c = 0.0; for (i in a.indices) { val t = i / RATE.toDouble(); val env = min(1.0, t / .35) * exp(-max(0.0, t - 2.4) / 1.3); b += (r.nextDouble() * 2 - 1 - b) * .035; c += (r.nextDouble() * 2 - 1 - c) * .16; a[i] = ((b * 5.2 * (.75 + .25 * sin(2 * PI * 7.3 * t)) + c * .9 + .32 * sin(2 * PI * 43 * t)) * env).toFloat() } }.out(.62)
+        Snd.CLUNK -> Tape(1.3).apply { thud(0.0, 120.0, 1.0); air(.02, .5, 3000.0, 300.0, .8); ding(hz(5), .18, .5, .2, true); ding(hz(8), .30, .6, .3, true) }.out(.52)
+        Snd.LAND -> Tape(3.0).apply { thud(0.0, 90.0, 1.0); air(.0, .9, 900.0, 160.0, .6); listOf(0, 3, 5, 8, 10, 13).forEachIndexed { i, n -> ding(hz(n), .5 + i * .11, .7, .6, true) }; pad(listOf(hz(0) / 2, hz(3) / 2, hz(5) / 2), .5, 2.4, .35) }.out(.6)
         Snd.MEOW -> Tape(.62).apply { voice(0.0, .24, 520.0, 760.0, .8); voice(.22, .34, 760.0, 470.0, 1.0) }.out(.34) } }

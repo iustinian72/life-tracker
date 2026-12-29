@@ -25,7 +25,7 @@ fun insightTab(s: String) = when (s) { "Alerts" -> "Alerts"; "Laws", "Connection
 fun InsightScreen(start: String) {
     val ctx = LocalCtx.current; var tab by rememberSaveable(start) { mutableStateOf(insightTab(start)) }; val st = rememberLazyListState(); LaunchedEffect(tab) { st.scrollToItem(0) }; val open = ctx.snap.w.open; LaunchedEffect(tab, open) { if (tab == "Alerts") ctx.store.see(open.map { it.no }) }
     var law by remember { mutableStateOf<Law?>(null) }; var stat by remember { mutableStateOf<S?>(null) }; var pick by rememberSaveable { mutableStateOf(S.LIFE) }; var per by rememberSaveable { mutableStateOf("Weeks") }; var kind by rememberSaveable { mutableStateOf("In words") }; var year by rememberSaveable { mutableIntStateOf(ctx.today.date().year) }; var long by rememberSaveable { mutableStateOf(false) }
-    PageList("Insights", false, { Tabs(listOf("Summary", "Trends", "Connections", "Alerts"), tab) { tab = it } }, st) {
+    PageList("Insights", false, { Tabs(listOf("Summary", "Trends", "Connections", "Alerts"), tab, label = { if (it == "Alerts") "Icarus" else it }) { tab = it } }, st) {
         if (ctx.hint("insight")) item { Hint(ctx, "insight") }
         when (tab) { "Summary" -> summary(ctx, pick, { pick = it }) { stat = it }; "Trends" -> trends(ctx, pick, { pick = it }, year, { year = it }, per, { per = it }, long, { long = it }) { stat = it }; "Connections" -> { item { AskLink(ctx) }; laws(ctx, kind, { kind = it }) { law = it } }; else -> alertsTab(ctx) }
     }
