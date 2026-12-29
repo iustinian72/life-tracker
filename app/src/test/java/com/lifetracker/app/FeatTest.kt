@@ -27,6 +27,6 @@ class FeatTest {
     /** The sample year shows medals too, on days that exist. */
     @Test fun theSampleHasMedals() { val t = day(2028, 3, 10); val d = Demo.make(t); val m = medals(d, t); assertTrue("${m.size}", m.size > 40); assertTrue(m.values.all { it in d.start..t }); assertTrue(m.values.toSet().size > 30) }
     /** A log left open in the evening is not there any more the next day, whatever lies on top of it or below. */
-    @Test fun theLogOfAnEndedDayIsLeft() { val d = LOCK + 40; val n = com.lifetracker.app.ui.Nav(com.lifetracker.app.ui.Page.Home); n.go(com.lifetracker.app.ui.Page.More); n.go(com.lifetracker.app.ui.Page.Log(d)); n.go(com.lifetracker.app.ui.Page.Sub("Habits")); n.leave(d); assertEquals(listOf(com.lifetracker.app.ui.Page.Home, com.lifetracker.app.ui.Page.More, com.lifetracker.app.ui.Page.Sub("Habits")), n.stack.toList())
+    @Test fun theLogOfAnEndedDayIsLeft() { val d = LOCK + 40; val n = com.lifetracker.app.ui.Nav(com.lifetracker.app.ui.Page.Home); n.go(com.lifetracker.app.ui.Page.You); n.go(com.lifetracker.app.ui.Page.Log(d)); n.go(com.lifetracker.app.ui.Page.Sub("Habits")); n.leave(d); assertEquals(listOf(com.lifetracker.app.ui.Page.Home, com.lifetracker.app.ui.Page.You, com.lifetracker.app.ui.Page.Sub("Habits")), n.stack.toList())
         n.go(com.lifetracker.app.ui.Page.Log(d + 1)); n.leave(d); assertEquals("another day stays", com.lifetracker.app.ui.Page.Log(d + 1), n.top); n.leave(d + 1); assertEquals(com.lifetracker.app.ui.Page.Sub("Habits"), n.top) }
 }
