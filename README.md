@@ -91,6 +91,8 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
 
+<img src="docs/moonshot.png" alt="Moonshot: choosing a mission, the rocket on the pad, lift-off, the way to the Moon and the mission tree">
+
 <img src="docs/lab-phone.png" alt="The Experiment Lab with a running experiment, the days falling into place, the verdict It helps you, and phone time by kind of app and by hour">
 
 ### Plan your money

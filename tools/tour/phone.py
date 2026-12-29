@@ -34,7 +34,8 @@ def hit(w,wait=1.6,n=1,exact=False):
         if m: at(m[0],wait); return True
         sh("shell","input","swipe","540","1650","540","850","250"); time.sleep(.6)
     print("no",w,words()[:14]); return False
-def start(w=7,go=None): sh("shell","am","start","-n",P+"/.AppActivity",*(["--es","go",go] if go else [])); time.sleep(w)
+def start(w=7,go=None):
+    sh("shell","am","start","-n",P+"/.AppActivity",*(["--es","go",go] if go else [])); time.sleep(w)
     for _ in range(4):
         b=[b for t,b in nodes() if t=="Great"]
         if not b: break
