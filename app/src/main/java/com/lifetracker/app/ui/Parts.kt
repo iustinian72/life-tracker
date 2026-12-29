@@ -20,6 +20,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,6 +47,10 @@ import kotlin.math.*
 val STERN = mutableStateOf(false)
 private val SOFT = listOf(28, 20, 16).map { RoundedCornerShape(it.dp) }; private val HARD = listOf(12, 9, 7).map { RoundedCornerShape(it.dp) }; private val EDGE = RoundedCornerShape(10.dp)
 val R28: RoundedCornerShape get() = if (STERN.value) HARD[0] else SOFT[0]; val R20: RoundedCornerShape get() = if (STERN.value) HARD[1] else SOFT[1]; val R16: RoundedCornerShape get() = if (STERN.value) HARD[2] else SOFT[2]
+/** The back of a large card with white words on it: a sweep of colour, or in a serious theme black with one line of that colour. */
+fun Modifier.hero(from: Color, to: Color = from): Modifier = if (!STERN.value) background(Brush.linearGradient(listOf(from, to))) else background(Color(0xFF12151A)).drawBehind { drawRect(Color(0xFF2A3038), style = Stroke(1.dp.toPx())); drawRect(lerp(from, Color.White, .25f), size = Size(4.dp.toPx(), size.height)) }
+/** A sign in the colour of its card: white on colour, or that colour itself on black. */
+fun mark(c: Color) = if (STERN.value) lerp(c, Color.White, .45f) else Color.White
 /** Buttons: a pill, or a plain block. */ val PILL: RoundedCornerShape get() = if (STERN.value) EDGE else CircleShape
 
 val Cat.icon: ImageVector get() = when (this) {
@@ -67,7 +76,7 @@ private fun shrink(t: TextStyle, to: Float) = androidx.compose.foundation.text.T
 fun Panel(m: Modifier = Modifier, color: Color = pal.card, on: Color = pal.ink, pad: Dp = 18.dp, rise: Boolean = true, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     CompositionLocalProvider(LocalContentColor provides on) {
         val b = (if (rise) m.rise() else m).fillMaxWidth()
-        Column((if (onClick != null) b.tap(R28, give = .97f, onClick = onClick) else b.clip(R28)).background(color).padding(pad), content = content)
+        Column((if (onClick != null) b.tap(R28, give = .97f, onClick = onClick) else b.clip(R28)).then(if (STERN.value && on == Color.White && color.alpha == 1f && color != pal.btn) Modifier.hero(color) else Modifier.background(color)).padding(pad), content = content)
     }
 }
 
