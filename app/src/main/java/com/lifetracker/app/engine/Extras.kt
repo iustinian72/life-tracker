@@ -34,4 +34,4 @@ fun Clock.add(l: DayLog, ms: Long): DayLog? { val min = (ms / 60000.0).roundToIn
 
 // ---------- search ----------
 /** Every word has to appear somewhere. Names that start with the text come first. */
-fun <A> find(q: String, all: List<A>, text: (A) -> String): List<A> { val w = q.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }; if (w.isEmpty()) return emptyList(); return all.filter { a -> val t = text(a).lowercase(); w.all { it in t } }.sortedBy { a -> val t = text(a).lowercase(); if (t.startsWith(w[0])) 0 else if (" ${w[0]}" in t) 1 else 2 } }
+fun <A> find(q: String, all: List<A>, text: (A) -> String): List<A> { val w = bare(q.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }; if (w.isEmpty()) return emptyList(); return all.filter { a -> val t = bare(text(a)); w.all { it in t } }.sortedBy { a -> val t = bare(text(a)); if (t.startsWith(w[0])) 0 else if (" ${w[0]}" in t) 1 else 2 } }

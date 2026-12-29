@@ -57,13 +57,13 @@ val LocalFx = staticCompositionLocalOf { Fx.NONE }
 
 // ---------- the seasons, drawn behind Home ----------
 private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(it) }.toFloat()
-@Composable fun Modifier.season(fx: Fx): Modifier { if (fx == Fx.NONE) return this; val t = loop(26000, .35f, gap = 30); val c = SCHEMES.firstOrNull { it.fx == fx }?.cats ?: CATS.value; val dark = pal.dark; val paper = pal.map
+@Composable fun Modifier.season(fx: Fx, /** Something already covers the clock, so hang higher and stay clear of the greeting. */ high: Boolean = false): Modifier { if (fx == Fx.NONE) return this; val t = loop(26000, .35f, gap = 30); val c = SCHEMES.firstOrNull { it.fx == fx }?.cats ?: CATS.value; val dark = pal.dark; val paper = pal.map
     return drawBehind { val k = t.value; val W = size.width; val H = size.height; val u = 1.dp.toPx(); fun fade(y: Float) = (1.15f - y / H).coerceIn(0f, 1f)
         fun fall(n: Int, draw: DrawScope.(Int, Offset, Float, Float) -> Unit) { for (i in 0 until n) { val v = (rnd(i, 311.7) + k * (1 + i % 2)) % 1f; val o = Offset(W * rnd(i, 127.1) + sin(v * 6.28f * (1 + i % 2) + i) * 22 * u, H * (v * 1.12f - .06f)); draw(i, o, v, fade(o.y)) } }
         when (fx) {
             Fx.SNOW -> fall(44) { i, o, _, f -> drawCircle((if (dark) Color.White else c[i % 7]).copy(alpha = (if (dark) .55f else .28f) * f), (1.4f + 2.6f * rnd(i, 74.7)) * u, o) }
             Fx.LIGHTS -> { fall(26) { i, o, _, f -> drawCircle((if (dark) Color.White else c[2]).copy(alpha = .3f * f), (1.2f + 2f * rnd(i, 74.7)) * u, o) }
-                val p = Path(); val n = 11; fun at(x: Float) = 20 * u + abs(sin(x * PI.toFloat() * 3)) * 9 * u
+                val p = Path(); val n = 11; fun at(x: Float) = (if (high) -4 else 20) * u + abs(sin(x * PI.toFloat() * 3)) * 9 * u
                 p.moveTo(0f, at(0f)); for (q in 1..60) p.lineTo(W * q / 60, at(q / 60f)); drawPath(p, c[1].copy(alpha = .7f), style = Stroke(2 * u)); for (q in 0..n) { val x = (q + .5f) / (n + 1); val on = .45f + .55f * abs(sin(k * 6.28f * 13 + q * 1.7f)); val o = Offset(W * x, at(x) + 7 * u); val col = listOf(c[5], c[1], c[4], c[2])[q % 4]; drawCircle(col.copy(alpha = .22f * on), 12 * u, o); drawOval(col.copy(alpha = on), Offset(o.x - 4 * u, o.y - 6 * u), Size(8 * u, 12 * u)) } }
             Fx.SUN -> { val o = Offset(W * .97f, 30 * u); rotate(k * 360, o) { for (q in 0 until 14) { val p = Path(); val a = q * 6.2832f / 14; val r = H * .75f; p.moveTo(o.x, o.y); p.lineTo(o.x + cos(a) * r, o.y + sin(a) * r); p.lineTo(o.x + cos(a + .2f) * r, o.y + sin(a + .2f) * r); p.close(); drawPath(p, Color(0xFFFFB300).copy(alpha = if (dark) .07f else .13f)) } }; drawCircle(Color(0xFFFFC93C).copy(alpha = .35f), 62 * u, o); drawCircle(Color(0xFFFFC93C).copy(alpha = .8f), 42 * u, o) }
             Fx.PETALS -> fall(24) { i, o, v, f -> rotate(v * 540 + i * 40, o) { val s = (5 + 5 * rnd(i, 74.7)) * u; drawOval((if (i % 3 == 0) c[5] else Color(0xFFF7A8C9)).copy(alpha = .6f * f), Offset(o.x - s, o.y - s * .5f), Size(2 * s, s)) } }

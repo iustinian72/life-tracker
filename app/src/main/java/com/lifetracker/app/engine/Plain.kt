@@ -13,3 +13,7 @@ fun String.format(locale: Locale, vararg args: Any?): String = java.lang.String.
 
 /** What somebody typed, with the digits of any script turned into 0 to 9. */
 fun plainDigits(s: String): String = if (s.all { it.code < 128 }) s else buildString { s.forEach { c -> if (c.isDigit()) append(Character.getNumericValue(c)) else if (c == '٫') append('.') else append(c) } }
+
+private val MARKS = Regex("\\p{Mn}+")
+/** For searching: small letters without their accents, so "paine" finds "Pâine". */
+fun bare(s: String): String = if (s.all { it.code < 128 }) s.lowercase(Locale.ROOT) else MARKS.replace(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD), "").lowercase(Locale.ROOT)

@@ -81,6 +81,9 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
 | **Colours of the season** | Over 25 themes in light and dark. Without a choice they follow the season and the holidays |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
+| **Search** | Finds pages, numbers, notes and purchases, with or without accents |
+| **Sounds** | A small sound for water, money, timers, breathing and medals; soft, usual, loud or off |
+| **Reminder** | At most one a day, and it can wait an hour |
 | **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
 | **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
 

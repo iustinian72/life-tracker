@@ -175,18 +175,20 @@ fun NumSheet(title: String, unit: String, start: Double?, quick: List<Double> = 
     fun str(x: Double) = if (x == floor(x)) x.toLong().toString() else ((x * 100).roundToLong() / 100.0).toString()
     var s by rememberSaveable { mutableStateOf(start?.let { str(it) } ?: "") }
     var fresh by rememberSaveable { mutableStateOf(true) }
-    val v = s.toDoubleOrNull(); val bad = v != null && v > max; val h = LocalHapticFeedback.current
+    /** What was typed before each plus. */ var sum by rememberSaveable { mutableDoubleStateOf(0.0) }
+    val v = (s.toDoubleOrNull() ?: if (sum > 0) 0.0 else null)?.let { ((it + sum) * 100).roundToLong() / 100.0 }; val bad = v != null && v > max; val h = LocalHapticFeedback.current
     fun key(k: String) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         s = when (k) { "del" -> if (fresh) "" else s.dropLast(1); "." -> if (fresh) "0." else if ('.' in s || s.isEmpty()) s.ifEmpty { "0." } else "$s."; else -> if (fresh || s == "0") k else if (s.length < 9 && !(s.contains('.') && s.substringAfter('.').length >= 2)) s + k else s }; fresh = false }
     Sheet(title, onClose) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.Bottom) { Roll(shown(s).ifEmpty { "–" }, T.giant, if (bad) tone(1).text else pal.ink); if (unit.isNotEmpty()) Txt(" $unit", T.h2, pal.dim, Modifier.padding(bottom = 10.dp)) }
         if (bad) Txt("The highest value here is ${Fmt.n0(max)}.", T.small, tone(1).text)
-        Hints(hints, { Fmt.trim(it) }) { s = str(it); fresh = true }
-        if (quick.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { quick.forEach { q -> Pill("+" + Fmt.n0(q), icon = null) { s = str((v ?: 0.0) + q); fresh = false } } }
+        if (sum > 0) Txt("${Fmt.trim(sum)} + ${s.ifEmpty { "0" }} = ${Fmt.trim(v ?: sum)}", T.h3, pal.dim, Modifier.align(Alignment.CenterHorizontally))
+        Hints(hints, { Fmt.trim(it) }) { s = str(it); sum = 0.0; fresh = true }
+        if (quick.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { quick.forEach { q -> Pill("+" + Fmt.n0(q), icon = null) { s = str((v ?: 0.0) + q); sum = 0.0; fresh = false } } }
         listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "del")).forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { k -> Box(Modifier.weight(1f).height(56.dp).tap(R20, give = .9f) { key(k) }.background(pal.sunk).semantics { spoken = if (k == "del") "Delete digit" else k }, Alignment.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { k -> Box(Modifier.weight(1f).height(56.dp).tap(R20, give = .9f, onLong = if (k == "del") ({ h.performHapticFeedback(HapticFeedbackType.LongPress); s = ""; sum = 0.0; fresh = false }) else null) { key(k) }.background(pal.sunk).semantics { spoken = if (k == "del") "Delete digit" else k }, Alignment.Center) {
                 if (k == "del") Icon(Icons.AutoMirrored.Rounded.Backspace, null, tint = pal.ink) else Txt(shown(k), T.h1) } } } }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton(ok, c, on, Modifier.weight(1f), Icons.Rounded.Check, !bad && (v != null || clear)) { onSave(v) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (unit.startsWith("lei") || unit in setOf("kcal", "g", "ml")) RoundBtn(Icons.Rounded.Add, "Add another amount", pal.sunk, size = 56.dp) { if (v != null && v > 0 && !bad) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); sum = v; s = ""; fresh = false } }; if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton(ok, c, on, Modifier.weight(1f), Icons.Rounded.Check, !bad && (v != null || clear)) { onSave(v) } }
     }
 }
 
@@ -252,7 +254,7 @@ fun Rating(label: String, v: Int?, c: Color, on: Color, anchors: List<String>, m
 /** Faces from very unhappy to very happy. */
 fun faceOf(share: Double): ImageVector = when { share < .25 -> Icons.Rounded.SentimentVeryDissatisfied; share < .45 -> Icons.Rounded.SentimentDissatisfied; share < .62 -> Icons.Rounded.SentimentNeutral; share < .85 -> Icons.Rounded.SentimentSatisfied; else -> Icons.Rounded.SentimentVerySatisfied }
 
-@Composable fun Toggle(label: String, on: Boolean, c: Color = pal.btn, sub: String? = null, icon: ImageVector? = iconFor(label), onSet: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().tap(R20, give = .98f) { onSet(!on) }.semantics(true) { role = Role.Switch; toggleableState = androidx.compose.ui.state.ToggleableState(on) }.padding(vertical = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+@Composable fun Toggle(label: String, on: Boolean, c: Color = pal.btn, sub: String? = null, icon: ImageVector? = iconFor(label), onSet: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().tap(R20, give = .98f) { onSet(!on); Sound.of(if (on) Snd.OFF else Snd.ON) }.semantics(true) { role = Role.Switch; toggleableState = androidx.compose.ui.state.ToggleableState(on) }.padding(vertical = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     if (icon != null) { val b by animateColorAsState(if (on) c else pal.sunk, label = ""); Box(Modifier.size(36.dp).clip(CircleShape).background(b), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = if (on) Color.White else pal.dim) }; Spacer(Modifier.width(12.dp)) }
     Column(Modifier.weight(1f).padding(end = 12.dp)) { Txt(label, T.h3); if (sub != null) Txt(sub, T.small, pal.dim) }
     Switch(on, null, thumbContent = { Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Close, null, Modifier.size(14.dp), tint = if (on) c else pal.card) }, colors = SwitchDefaults.colors(checkedTrackColor = c, checkedThumbColor = Color.White, uncheckedTrackColor = pal.sunk, uncheckedBorderColor = pal.dim, uncheckedThumbColor = pal.dim))

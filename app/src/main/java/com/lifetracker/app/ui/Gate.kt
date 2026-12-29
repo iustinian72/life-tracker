@@ -67,6 +67,12 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "1.18.1" to listOf(
+        News(Icons.Rounded.MusicNote, Cat.MOOD, "Many more sounds", "Water drops, coins, switches, a timer that starts, a breath you can follow with your eyes closed, and pets with a voice. Choose how loud under Look."),
+        News(Icons.Rounded.Search, Cat.PROD, "Search finds your own words", "It looks through your notes and purchases too, and you can leave out the accents."),
+        News(Icons.Rounded.Calculate, Cat.FIN, "The number pad adds up", "Tap the plus between two amounts. Hold delete to start over."),
+        News(Icons.Rounded.Snooze, Cat.HABITS, "Remind me in an hour", "A button on the evening reminder, which now also follows you to another time zone."),
+        News(Icons.Rounded.Pets, Cat.NUTR, "Scroll past your pet", "A quick swipe moves the page. Hold for a moment, or pull sideways, to pick them up.")),
     "1.18" to listOf(
         News(Icons.Rounded.AccountCircle, Cat.HABITS, "Your profile", "A level that grows with your days, your scores as a web, a shelf for your best medals and a picture. Under More, at the top."),
         News(Icons.Rounded.Groups, Cat.SCREEN, "Friends", "Swap a short code in any messenger and see how the other one is doing. No account and no messages in the app."),

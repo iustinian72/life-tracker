@@ -60,12 +60,12 @@ class Ctx(val store: Store, val snap: Snap, val nav: Nav, val show: (Msg) -> Uni
     /** Categories switched on in Settings. */
     val cats get() = store.data.cats
     /** Saves a change to a day and celebrates what it finished. */
-    fun log(day: Int, f: (DayLog) -> DayLog) { val a = store.day(day); val b = f(a); if (a == b) return; val first = day == today && a.isEmpty && !b.isEmpty && !e.logged[e.ti]; store.setDay(day, b); if (steps(b) > steps(a)) Sound.step(); val w = win(this, day, a, b); if (w != null && w.whole && day == today && !store.demo && store.pref("fire") != "$today") { store.setPref("fire", "$today"); finale(day); return }; (w ?: if (first) logStreak(this).let { n -> Cheer(if (n > 1) "$n days in a row" else "Day one", if (n > 1) "Today counts" else "Your streak starts here", Icons.Rounded.LocalFireDepartment, fireColor(n)) } else null)?.let(cheer) }
+    fun log(day: Int, note: Boolean = true, f: (DayLog) -> DayLog) { val a = store.day(day); val b = f(a); if (a == b) return; val first = day == today && a.isEmpty && !b.isEmpty && !e.logged[e.ti]; store.setDay(day, b); if (note && steps(b) > steps(a)) Sound.step(); val w = win(this, day, a, b); if (w != null && w.whole && day == today && !store.demo && store.pref("fire") != "$today") { store.setPref("fire", "$today"); finale(day); return }; (w ?: if (first) logStreak(this).let { n -> Cheer(if (n > 1) "$n days in a row" else "Day one", if (n > 1) "Today counts" else "Your streak starts here", Icons.Rounded.LocalFireDepartment, fireColor(n)) } else null)?.let(cheer) }
     private fun steps(l: DayLog) = cats.sumOf { filled(l, it, 0, data).first } + l.habits.size
     fun say(t: String) = show(Msg(t))
     /** Does something to the data and offers to take it back. */
     fun undoable(t: String, f: () -> Unit) { val old = store.data; f(); show(Msg(t) { store.putBack(old) }) }
-    fun addWater(ml: Double) = undoable("+${Fmt.n0(ml)} ml of water") { log(today) { it.copy(water = minOf(10000.0, (it.water ?: 0.0) + ml)) } }
+    fun addWater(ml: Double) = undoable("+${Fmt.n0(ml)} ml of water") { Sound.of(Snd.DROP); log(today, false) { it.copy(water = minOf(10000.0, (it.water ?: 0.0) + ml)) } }
 }
 val LocalCtx = staticCompositionLocalOf<Ctx> { error("no context") }
 
@@ -75,7 +75,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
     val locked = !store.demo && store.today < LOCK
     LaunchedEffect(store.turned) { store.turned?.let { nav.leave(it); store.turned = null } }
     LaunchedEffect(open, snap == null) { if (open.isNotEmpty() && snap != null && store.onboarded) { val (k, v) = open.split(":").let { it[0] to it.getOrElse(1) { "" } }; if (store.demo && k in setOf("wrapped", "month", "week")) store.switchDemo(false) else { if (locked) Unit else when (k) { "log" -> nav.go(Page.Log(store.today)); "home" -> nav.go(Page.Home); "alerts" -> nav.go(Page.Insight("Alerts")); "checkin" -> nav.go(Page.Sub("Money check-in")); "profile" -> nav.go(Page.Sub("Profile")); "events" -> nav.go(Page.Sub("Events")); "feats" -> nav.go(Page.Sub("Achievements")); "bills" -> { finTab = "Subscriptions"; nav.go(Page.Line(Cat.FIN)) }; "wrapped" -> nav.go(Page.Sub("recap:year:$v")); "month", "week" -> nav.go(Page.Sub("recap:$open")); else -> quick = open }; opened() } } }
-    var toast by remember { mutableStateOf<Msg?>(null) }; val plain = LocalPlain.current; SideEffect { Sound.on = !plain && store.edition != Edition.PICO && store.pref("sound") != "0" }
+    var toast by remember { mutableStateOf<Msg?>(null) }; val plain = LocalPlain.current; SideEffect { Sound.on = !plain && store.edition != Edition.PICO && store.pref("sound") != "0"; Sound.loud = when (store.pref("loud")) { "soft" -> .35f; "loud" -> 1f; else -> .7f } }
     LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(if (toast?.undo != null) 6500 else 2600); toast = null } }
     Box(Modifier.fillMaxSize().background(pal.map)) {
         if (store.broken != null) { BrokenScreen(store); return@Box }
@@ -114,7 +114,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
             AnimatedVisibility(msg != null, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 100.dp), enter = fadeIn() + slideInVertically(spring(.6f, 350f)) { it } + scaleIn(spring(.6f, 350f), .8f), exit = fadeOut() + scaleOut(targetScale = .9f)) { last?.let { t ->
                 Row(Modifier.padding(horizontal = 20.dp).clip(CircleShape).background(if (pal.dark) pal.line else pal.ink).clickable { store.error = null; toast = null }.padding(start = 16.dp, end = if (t.undo != null) 6.dp else 20.dp, top = 6.dp, bottom = 6.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(iconFor(t.text) ?: Icons.Rounded.CheckCircle, null, tint = Color(0xFF7FE196)); Txt(t.text, T.h3, Color.White, Modifier.weight(1f, false).padding(start = 10.dp), 2)
-                    if (t.undo != null) Row(Modifier.padding(start = 10.dp).tap(CircleShape, give = .9f) { t.undo.invoke(); toast = Msg("Undone"); store.mark("undo") }.background(Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Rounded.Undo, null, Modifier.size(18.dp), tint = Color.White); Txt("Undo", T.h3, Color.White, Modifier.padding(start = 6.dp)) } } } }
+                    if (t.undo != null) Row(Modifier.padding(start = 10.dp).tap(CircleShape, give = .9f) { t.undo.invoke(); Sound.of(Snd.BACK); toast = Msg("Undone"); store.mark("undo") }.background(Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Rounded.Undo, null, Modifier.size(18.dp), tint = Color.White); Txt("Undo", T.h3, Color.White, Modifier.padding(start = 6.dp)) } } } }
             // the show waits until the last value is counted in
             LaunchedEffect(ending) { if (ending != 0) { val d = ending; var n = 0; while (store.snap?.data !== store.data && n++ < 60) kotlinx.coroutines.delay(50); store.snap?.let { sn -> val l = store.day(d); val names = (0 until HABIT_SLOTS).count { sn.data.habitName(it, d).isNotBlank() }; val f = sn.data.cats.map { filled(l, it, names, sn.data) }; ended = finish(sn, d, f.sumOf { it.first }, f.sumOf { it.second }); store.mark("closed") }; ending = 0 } }
             Celebrate(ctx, cheer) { cheer = null }; DamagedSheet(ctx); JumpSheet(ctx)
@@ -124,7 +124,7 @@ fun AppRoot(store: Store, open: String = "", opened: () -> Unit = {}) {
             else LaunchedEffect(snap, calmPlace, store.pref("goalsall")) { if (calmPlace && show.isEmpty()) { val w = snap.wins; val l = if (locked && store.pref("goalsall") != "1") w.waiting.filter { it.balloon } else w.waiting.take(w.today); if (l.isNotEmpty()) { kotlinx.coroutines.delay(700); store.hand(l); show = l } } }
             LaunchedEffect(Unit) { val now = java.time.LocalTime.now(); if (now.hour in 2..3) store.mark("night"); if (now.hour == 11 && now.minute == 11) store.mark("wishes") }
             // once a month, on the first look at Home. The day the app opens for good belongs to its own welcome
-            val due = !store.demo && !locked && store.today > LOCK && store.edition != Edition.PICO && store.data.checkinDue(store.today) && store.pref("checkin") != "${store.today.date().withDayOfMonth(1).ep()}"
+            val due = !store.demo && !locked && store.today > LOCK && store.edition != Edition.PICO && /* not on the first evening: a new person should see Home first */ (snap.e.daysLogged >= 3 || store.data.snaps.isNotEmpty()) && store.data.checkinDue(store.today) && store.pref("checkin") != "${store.today.date().withDayOfMonth(1).ep()}"
             LaunchedEffect(due, nav.top, show.isEmpty(), cheer == null, quick) { if (due && nav.top == Page.Home && show.isEmpty() && cheer == null && quick == null) { kotlinx.coroutines.delay(1400); store.setPref("checkin", "${store.today.date().withDayOfMonth(1).ep()}"); nav.go(Page.Sub("Money check-in")) } }
             if (show.isNotEmpty()) FeatShow(ctx, show) { show = emptyList() }
             if (!plain) Confetti(party); ended?.let { FinaleShow(ctx, it) { ended = null } }

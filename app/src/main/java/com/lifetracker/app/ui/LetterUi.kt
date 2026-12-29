@@ -24,7 +24,7 @@ import com.lifetracker.app.engine.*
     if (new) { var t by rememberSaveable { mutableStateOf("") }; val ch = remember(ctx.today) { Letter.choices(ctx.today) }; var to by rememberSaveable { mutableIntStateOf(ch.last().second) }
         Sheet("Write a letter", { new = false }, Icons.Rounded.Edit) { Field(t, "Dear me,", lines = 6) { t = it.take(Diary.LONG) }; Txt("Opens", T.h3); Tabs(ch.map { it.second }.distinct(), to, label = { d -> ch.first { it.second == d }.first }, icon = { null }) { to = it }
             BigButton("Seal it", c.c, c.on, icon = Icons.Rounded.Mail, enabled = t.isNotBlank()) { ctx.undoable("Sealed until ${Fmt.date(to)}") { ctx.store.edit { it.send(ctx.today, to, t) } }; new = false } } }
-    read?.let { l -> LaunchedEffect(l.key) { if (!l.read) ctx.store.edit { it.open(l) } }; Sheet("From ${Fmt.date(l.written)}", { read = null }, Icons.Rounded.Drafts) { Panel(color = pal.sunk) { Txt(l.text, raw = true) }; BigButton("Delete", pal.sunk, tone(1).text, icon = Icons.Rounded.Delete) { read = null; del = l } } }
+    read?.let { l -> LaunchedEffect(l.key) { if (!l.read) { ctx.store.edit { it.open(l) }; Sound.of(Snd.OPEN) } }; Sheet("From ${Fmt.date(l.written)}", { read = null }, Icons.Rounded.Drafts) { Panel(color = pal.sunk) { Txt(l.text, raw = true) }; BigButton("Delete", pal.sunk, tone(1).text, icon = Icons.Rounded.Delete) { read = null; del = l } } }
     del?.let { l -> Ask("Delete this letter?", if (l.opens > ctx.today) "It is still closed. You would never find out what it says." else "It was written on ${Fmt.date(l.written)}.", "Delete", true, { del = null }) { del = null; ctx.undoable("Letter deleted") { ctx.store.edit { it.drop(l) } } } } }
 
 /** The way in, from the Journal. */

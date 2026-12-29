@@ -61,7 +61,7 @@ fun openTitle(key: String, title: String) = when (key) { "set" -> "Model paramet
 
 // ---------- Pico ----------
 /** The whole app on one page: a day, one number for each category, the score and the last week. */
-@Composable fun PicoHome() { val ctx = LocalCtx.current; val st = ctx.store; var back by rememberSaveable { mutableIntStateOf(0) }; val day = ctx.today - back; val l = st.day(day); val e = ctx.e; val i = e.idx(day); fun set(f: (DayLog) -> DayLog) = ctx.log(day, f)
+@Composable fun PicoHome() { val ctx = LocalCtx.current; val st = ctx.store; var back by rememberSaveable { mutableIntStateOf(0) }; val day = ctx.today - back; val l = st.day(day); val e = ctx.e; val i = e.idx(day); fun set(f: (DayLog) -> DayLog) = ctx.log(day, f = f)
     var o by remember { mutableStateOf("") }; val wait = !st.demo && ctx.today < LOCK
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(if (wait) "Life Tracker" else if (back == 0) "Today" else if (back == 1) "Yesterday" else Fmt.WDL[Fmt.wd(day) - 1], T.huge); Txt(Fmt.date(day), T.h3, pal.dim) }; RoundBtn(Icons.Rounded.Settings, "Settings", pal.card, size = 54.dp) { ctx.nav.go(Page.Sub("Settings")) } } }

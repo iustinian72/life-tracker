@@ -29,7 +29,7 @@ fun filled(l: DayLog, c: Cat, habits: Int, d: AppData): Pair<Int, Int> { val f =
 @Composable
 fun LogScreen(day: Int, at: String = "") {
     val ctx = LocalCtx.current; val st = ctx.store; val today = ctx.today; val l = st.day(day); var cal by remember { mutableStateOf(false) }; var clear by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
-    fun set(f: (DayLog) -> DayLog) = ctx.log(day, f)
+    fun set(f: (DayLog) -> DayLog) = ctx.log(day, f = f)
     fun go(d: Int) { if (d <= today) ctx.nav.replace(Page.Log(d)) }
     val late = rememberHour() < 4 && day == today && l.isEmpty && day - 1 >= ctx.data.start && st.day(day - 1).isEmpty
     val plain = LocalPlain.current; val list = rememberLazyListState(); val names = (0 until HABIT_SLOTS).count { ctx.data.habitName(it, day).isNotBlank() }; val cats = ctx.cats

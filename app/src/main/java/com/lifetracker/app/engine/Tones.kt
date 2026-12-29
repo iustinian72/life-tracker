@@ -8,7 +8,8 @@ import kotlin.math.*
  */
 
 /** What can be heard. [label] is for the settings and tests. */
-enum class Snd(val label: String) { /** One value went in. Climbs with every further one. */ STEP("A value logged"), TICK("A small click"), POP("Confetti"), WIN("A goal reached"), DONE("The day is finished"), MEDAL("An achievement"), LEVEL("A new level"), CARD("The next card of a story"), DRUM("Before an answer"), YES("An answer that helps"), MEH("No difference found"), THROW("A pet in the air"), THUD("A pet lands"), CATCH("A pet is caught"), REST("A focus round is over") }
+enum class Snd(val label: String) { /** One value went in. Climbs with every further one. */ STEP("A value logged"), TICK("A small click"), POP("Confetti"), WIN("A goal reached"), DONE("The day is finished"), MEDAL("An achievement"), LEVEL("A new level"), CARD("The next card of a story"), DRUM("Before an answer"), YES("An answer that helps"), MEH("No difference found"), THROW("A pet in the air"), THUD("A pet lands"), CATCH("A pet is caught"), REST("A focus round is over"),
+    DROP("A glass of water"), COIN("Money in or out"), ON("A switch goes on"), OFF("A switch goes off"), BACK("Something taken back"), GO("A timer starts"), IN("Breathe in"), OUT("Breathe out"), BEEP("Counting down"), OPEN("A letter opens"), HIT("A blow in Versus"), PURR("Jenica is stroked"), WOOF("Tsar is stroked"), MEOW("Jenica speaks up") }
 
 object Tones { const val RATE = 44_100
     private val SCALE = doubleArrayOf(523.25, 587.33, 659.25, 783.99, 880.0) // C5 D5 E5 G5 A5
@@ -23,6 +24,10 @@ object Tones { const val RATE = 44_100
         fun air(at: Double, len: Double, lo: Double, hi: Double, vol: Double, seed: Long = 5) { val r = java.util.Random(seed); val from = (at * RATE).toInt(); val n = min(a.size - from, (len * RATE).toInt()); var b = 0.0; var l = 0.0; for (i in 0 until n) { val k = i.toDouble() / n; val f = lo * (hi / lo).pow(k); val q = 2 * sin(PI * min(f, 7000.0) / RATE); val x = r.nextDouble() * 2 - 1; val h = x - l - .7 * b; b += q * h; l += q * b; a[from + i] += (b * vol * sin(PI * k).pow(1.4)).toFloat() } }
         /** A soft knock. */
         fun thud(at: Double, f: Double, vol: Double) { val from = (at * RATE).toInt(); val n = min(a.size - from, (.28 * RATE).toInt()); var p = 0.0; for (i in 0 until n) { val t = i / RATE.toDouble(); p += 2 * PI * f * (1 + 1.6 * exp(-t * 60)) / RATE; a[from + i] += (sin(p) * exp(-t * 16) * vol * min(1.0, t / .002)).toFloat() } }
+        /** A drop: one clean tone that slides. */
+        fun glide(f0: Double, f1: Double, at: Double, len: Double, vol: Double) { val from = (at * RATE).toInt(); val n = min(a.size - from, (len * RATE).toInt()); var p = 0.0; for (i in 0 until n) { val k = i.toDouble() / n; p += 2 * PI * f0 * (f1 / f0).pow(k) / RATE; a[from + i] += (sin(p) * sin(PI * k).pow(.6) * vol).toFloat() } }
+        /** Something like a throat: many overtones, the middle ones the loudest. */
+        fun voice(at: Double, len: Double, f0: Double, f1: Double, vol: Double) { val from = (at * RATE).toInt(); val n = min(a.size - from, (len * RATE).toInt()); var p = 0.0; for (i in 0 until n) { val k = i.toDouble() / n; val f = f0 + (f1 - f0) * k; p += 2 * PI * f / RATE; var v = 0.0; for (h in 1..9) { val hz = f * h; v += sin(p * h) * exp(-((hz - 1100) / 900).pow(2)) + .35 * sin(p * h) / h }; a[from + i] += (v * sin(PI * k).pow(.7) * vol * .4).toFloat() } }
         fun out(loud: Double): ShortArray { val top = a.maxOf { abs(it) }.coerceAtLeast(1e-6f); val k = loud / top; val e = min(a.size, RATE / 50); return ShortArray(a.size) { i -> val end = min(1.0, (a.size - 1 - i).toDouble() / e); (a[i] * k * end * 32_000).roundToInt().coerceIn(-32_767, 32_767).toShort() } } }
 
     /** The sound as 16-bit mono samples. [step]: how far along: values logged in a row, the card of a story, or how rare a medal is. */
@@ -41,4 +46,19 @@ object Tones { const val RATE = 44_100
         Snd.THROW -> Tape(.45).apply { air(0.0, .42, 420.0, 3600.0, .9) }.out(.36)
         Snd.THUD -> Tape(.32).apply { thud(0.0, 118.0, 1.0); air(0.0, .07, 1500.0, 400.0, .25) }.out(.38)
         Snd.CATCH -> Tape(.5).apply { ding(hz(5), 0.0, .7, .1); ding(hz(8), .07, .9, .16) }.out(.42)
-        Snd.REST -> Tape(2.6).apply { ding(hz(0) / 2, 0.0, 1.0, 1.0, true); ding(hz(3) / 2, .35, .6, .8, true); ding(hz(5) / 2, .7, .5, .8, true) }.out(.6) } }
+        Snd.REST -> Tape(2.6).apply { ding(hz(0) / 2, 0.0, 1.0, 1.0, true); ding(hz(3) / 2, .35, .6, .8, true); ding(hz(5) / 2, .7, .5, .8, true) }.out(.6)
+        Snd.DROP -> Tape(.5).apply { glide(420.0, 1250.0, 0.0, .11, .9); glide(520.0, 1500.0, .13, .1, .5) }.out(.42)
+        Snd.COIN -> Tape(.8).apply { ding(1318.5, 0.0, .7, .05, true); ding(1760.0, .07, 1.0, .2, true) }.out(.36)
+        Snd.ON -> Tape(.16).apply { ding(hz(5), 0.0, .7, .025); ding(hz(8), .045, .8, .035) }.out(.24)
+        Snd.OFF -> Tape(.16).apply { ding(hz(8), 0.0, .7, .025); ding(hz(5), .045, .8, .035) }.out(.22)
+        Snd.BACK -> Tape(.4).apply { ding(hz(7), 0.0, .7, .06); ding(hz(5), .07, .7, .06); ding(hz(3), .14, .8, .09) }.out(.34)
+        Snd.GO -> Tape(.7).apply { ding(hz(3), 0.0, .7, .06); ding(hz(3), .14, .7, .06); ding(hz(8), .28, 1.0, .14) }.out(.42)
+        Snd.IN -> Tape(4.0).apply { pad(listOf(196.0, 293.66, 392.0), 0.0, 4.0, .8); air(0.0, 3.8, 250.0, 1100.0, .22) }.out(.3)
+        Snd.OUT -> Tape(6.0).apply { pad(listOf(174.61, 261.63, 349.23), 0.0, 6.0, .8); air(0.0, 5.6, 1000.0, 220.0, .22) }.out(.28)
+        Snd.BEEP -> if (step <= 0) Tape(1.2).apply { ding(hz(10), 0.0, 1.0, .35, true); ding(hz(5), 0.0, .7, .3) }.out(.6) else Tape(.3).apply { ding(hz(5), 0.0, 1.0, .06) }.out(.42)
+        Snd.OPEN -> Tape(1.7).apply { air(0.0, .35, 900.0, 3800.0, .5); listOf(0, 3, 5, 7, 10).forEachIndexed { i, n -> ding(hz(n), .22 + i * .1, .6, .3, true) } }.out(.46)
+        Snd.HIT -> Tape(.4).apply { thud(0.0, 150.0, 1.0); air(0.0, .12, 2600.0, 500.0, .8); ding(hz(2 + min(step, 8)), .03, .35, .08) }.out(.46)
+        // the animals: a purr is a slow flutter of a low hum, a bark falls quickly in pitch, a meow rises and sinks
+        Snd.PURR -> Tape(1.5).apply { val r = java.util.Random(3); for (i in a.indices) { val t = i / RATE.toDouble(); val wave = .5 + .5 * sin(2 * PI * 25.0 * t); val env = sin(PI * t / 1.5).pow(.6) * (.65 + .35 * sin(2 * PI * 1.35 * t)); a[i] = ((sin(2 * PI * 92.0 * t) + .5 * sin(2 * PI * 184.0 * t) + .28 * (r.nextDouble() * 2 - 1)) * wave.pow(2) * env).toFloat() } }.out(.4)
+        Snd.WOOF -> Tape(.42).apply { voice(.0, .16, 330.0, 170.0, 1.0); air(0.0, .1, 1500.0, 500.0, .5); if (step % 2 == 1) voice(.21, .15, 300.0, 160.0, .8) }.out(.44)
+        Snd.MEOW -> Tape(.62).apply { voice(0.0, .24, 520.0, 760.0, .8); voice(.22, .34, 760.0, 470.0, 1.0) }.out(.34) } }

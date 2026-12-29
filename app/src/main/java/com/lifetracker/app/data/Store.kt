@@ -133,7 +133,7 @@ class Store(private val app: Context) {
         val was = data; val l = l0.owned(day(d)); data = data.copy(days = if (l.blank) data.days - d else data.days + (d to l)); recompute(); if (d == today && !demo) setPref("lastLog", if (l.isEmpty) "" else "$d")
         write(was) { if (l.blank) it.delete("days", "date=?", arrayOf(d.toString())) else it.put("days", "date" to d, "json" to l.json().toString()) }
     }
-    fun saveTx(t: Tx) {
+    fun saveTx(t: Tx) { com.lifetracker.app.ui.Sound.of(Snd.COIN)
         val was = data; data = data.copy(txs = if (data.txs.any { it.id == t.id }) data.txs.map { if (it.id == t.id) t else it } else data.txs + t); recompute()
         write(was) { it.put("tx", "id" to t.id, "date" to t.date, "json" to t.json().toString()) }
     }

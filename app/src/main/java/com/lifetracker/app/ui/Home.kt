@@ -80,7 +80,7 @@ return when (c) {
 @Composable
 fun HomeScreen() {
     val list = rememberLazyListState(); val ctx = LocalCtx.current; val again = ctx.nav.again; LaunchedEffect(again) { if (again > 0) list.animateScrollToItem(0) }; val e = ctx.e; val sn = ctx.snap; val w = sn.w; val nav = ctx.nav
-    Box(Modifier.fillMaxWidth().height(380.dp).season(LocalFx.current))
+    Box(Modifier.fillMaxWidth().height(380.dp).season(LocalFx.current, ctx.store.demo))
     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Column(Modifier.graphicsLayer { val y = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f; translationY = y * .4f; val k = (1 - y / 700f).coerceIn(0f, 1f); alpha = k; scaleX = .9f + .1f * k; scaleY = scaleX }.statusBarsPadding().padding(horizontal = 14.dp)) {
             val ls = e[S.LIFE][e.li]; val f = sn.fc[S.LIFE]; val lv = Level.score(ls, e.target(null)); val sun by loop(16000, 0f, 1f); val hr = rememberHour()
