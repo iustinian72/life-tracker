@@ -25,6 +25,9 @@ import kotlin.math.*
 
 /** True when the user picked calm motion in Settings. Android's own "remove animations" is respected as well. */
 val LocalCalm = staticCompositionLocalOf { false }
+/** Whether animations are switched off for the whole phone, under Accessibility. The app then keeps still too. */
+@Composable fun stillPhone(): Boolean { val r = androidx.compose.ui.platform.LocalContext.current.contentResolver; val key = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE; fun now() = android.provider.Settings.Global.getFloat(r, key, 1f) == 0f
+    var still by remember { mutableStateOf(now()) }; DisposableEffect(r) { val o = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) { override fun onChange(self: Boolean) { still = now() } }; r.registerContentObserver(android.provider.Settings.Global.getUriFor(key), false, o); onDispose { r.unregisterContentObserver(o) } }; return still }
 /** Fewer effects for slow phones: scenery stands still, everything you touch still moves. */
 val LocalLite = staticCompositionLocalOf { false }
 /** Colour of small icons in lists: the category the screen belongs to. */

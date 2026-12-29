@@ -2,7 +2,10 @@
 import subprocess, sys, time, re, xml.etree.ElementTree as X
 import os
 ADB=[os.environ.get("ADB","adb")]
-def sh(*a,t=40): return subprocess.run(ADB+list(a),capture_output=True,text=True,encoding="utf8",errors="replace",timeout=t,stdin=subprocess.DEVNULL).stdout
+def sh(*a,t=40):
+    """What the phone answers, or nothing when it is too busy to answer in time."""
+    try: return subprocess.run(ADB+list(a),capture_output=True,text=True,encoding="utf8",errors="replace",timeout=t,stdin=subprocess.DEVNULL).stdout
+    except subprocess.TimeoutExpired: print("slow:",*a[:3]); return ""
 def nodes():
     for _ in range(4):
         sh("shell","uiautomator","dump","/data/local/tmp/u.xml"); s=sh("shell","cat","/data/local/tmp/u.xml")
