@@ -12,7 +12,7 @@ class Briefs(val sn: Snap) {
     /** The headline, with your name in it on some days. */
     val headline: String by lazy { called(plainHeadline, e.data.name, e.today) }
     private val plainHeadline: String by lazy { val v = e[S.LIFE][i]
-        if (e.daysLogged == 0) "Welcome. Log one small thing and we're rolling." else if (!v.ok) "Nothing to judge yet. Add a little and see." else when (Level.score(v, e.target(null))) {
+        if (now && comebacks(e).now > 0) "You're back. That was the hard part." else if (e.daysLogged == 0) "Welcome. Log one small thing and we're rolling." else if (!v.ok) "Nothing to judge yet. Add a little and see." else when (Level.score(v, e.target(null))) {
             6 -> if (now) "What a day. Enjoy it." else "Yesterday was a great one."
             5 -> if (now) "Good day. You're right on target." else "Yesterday was a good day."
             4 -> if (now) "Pretty solid. Almost on target." else "Yesterday was pretty solid."
@@ -25,6 +25,7 @@ class Briefs(val sn: Snap) {
     fun best(c: Cat): M? = M.entries.filter { it.cat == c && e[it][i].ok && e[it][i] >= 99.9 && e.data.num(it.weight) > 0 }.maxByOrNull { e.data.num(it.weight) }
 
     val home: List<Brief> by lazy { buildList {
+        if (now) comebacks(e).text?.let { add(Brief(it, 1, "Streak")) }
         val cs = e.cats.filter { e[S.of(it)][i].ok }.sortedBy { e[S.of(it)][i] }; fun v(c: Cat) = Fmt.n0(e[S.of(c)][i])
         cs.lastOrNull()?.takeIf { e[S.of(it)][i] >= e.target(it) }?.let { add(Brief("${it.label} ${be(it)} your strong side $word, at ${v(it)}.", 1, it.label, it)) }
         cs.firstOrNull()?.let { c -> if (e[S.of(c)][i] < .85 * e.target(c)) add(Brief("${c.label} ${be(c)} a bit quiet $word, at ${v(c)}." + (weakest(c)?.let { " " + TIPS.getValue(it) } ?: ""), -1, c.label, c)) else if (cs.size > 1) add(Brief(if (now) "Nothing is falling behind today." else "Nothing was falling behind yesterday.", 1, "Balance")) }

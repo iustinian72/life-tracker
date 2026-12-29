@@ -45,7 +45,7 @@ import kotlin.math.*
             Icon(if (empty) Icons.Rounded.EditNote else if (done == all) Icons.Rounded.CheckCircle else Icons.Rounded.Today, null, Modifier.pop(done == all).size(30.dp), tint = if (empty) Color.White else pal.go)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Txt(if (empty) "Log today" else if (done == all) "Today is complete" else "Today so far", T.h2)
-                Txt(if (empty) "About a minute. Blank fields are skipped." else if (done == all) "Nothing left to fill in" else "$done of $all fields filled", T.small, if (empty) Color.White else pal.dim)
+                Txt(if (empty) "A few taps, or one sentence" else if (done == all) "Nothing left to fill in" else "$done of $all fields filled", T.small, if (empty) Color.White else pal.dim)
             }
             Icon(Icons.Rounded.ChevronRight, null, tint = if (empty) Color.White else pal.dim)
         }
@@ -88,11 +88,11 @@ import kotlin.math.*
         } }
     }
 }
-private fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Page.Line(c)) }
+fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Page.Line(c)) }
 
 /** Money on Home: what is left for today, and one tap to everything about it. */
 @Composable fun MoneyNow(ctx: Ctx) { if (Cat.FIN !in ctx.cats || !ctx.home("money")) return; val m = ctx.snap.money; val c = Cat.FIN; val tb = m.totalBudget
-    Column(Modifier.rise().fillMaxWidth().clip(R28).hero(c.c).padding(12.dp)) { Row(Modifier.fillMaxWidth().tap(R16, give = .98f) { openFin(ctx, "Overview") }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Safe to spend today", T.small, Color.White); if (m.known) Count(m.safeToSpend, T.huge, Color.White) { Fmt.n0(it) + " lei" } else Txt("–", T.huge, Color.White); Txt(if (!m.known) (if (m.now.spent > 0) "${Fmt.n0(m.now.spent)} lei this month. Set a budget to see what is left." else "Set a budget or your balance, and this becomes a real number.") else if (tb.ok && m.now.spent > tb) "${Fmt.n0(m.now.spent - tb)} lei over the budget of ${Fmt.n0(tb)}" else if (tb.ok) "${Fmt.n0(m.now.spent)} of ${Fmt.n0(tb)} lei this month" else "${Fmt.n0(m.now.spent)} lei this month", T.small, Color.White) }; Box(Modifier.size(56.dp).tap(CircleShape, give = .86f) { ctx.quick("Expense") }.background(Color.White).semantics { spoken = "Add a purchase"; role = Role.Button }, Alignment.Center) { Icon(Icons.Rounded.AddShoppingCart, null, tint = c.c) } }
+    Column(Modifier.rise().fillMaxWidth().clip(R28).background(c.c).padding(12.dp)) { Row(Modifier.fillMaxWidth().tap(R16, give = .98f) { openFin(ctx, "Overview") }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Safe to spend today", T.small, Color.White); if (m.known) Count(m.safeToSpend, T.huge, Color.White) { Fmt.n0(it) + " lei" } else Txt("–", T.huge, Color.White); Txt(if (!m.known) (if (m.now.spent > 0) "${Fmt.n0(m.now.spent)} lei this month. Set a budget to see what is left." else "Set a budget or your balance, and this becomes a real number.") else if (tb.ok && m.now.spent > tb) "${Fmt.n0(m.now.spent - tb)} lei over the budget of ${Fmt.n0(tb)}" else if (tb.ok) "${Fmt.n0(m.now.spent)} of ${Fmt.n0(tb)} lei this month" else "${Fmt.n0(m.now.spent)} lei this month", T.small, Color.White) }; Box(Modifier.size(56.dp).tap(CircleShape, give = .86f) { ctx.quick("Expense") }.background(Color.White).semantics { spoken = "Add a purchase"; role = Role.Button }, Alignment.Center) { Icon(Icons.Rounded.AddShoppingCart, null, tint = c.c) } }
         if (tb.ok && tb > 0) { Spacer(Modifier.height(10.dp)); Bar(m.now.spent / tb, Color.White, bg = Color.White.copy(alpha = .28f), h = 8.dp, mark = m.dom.toDouble() / m.dim) }
         Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf("Can I afford it?" to { ctx.quick("Afford") }, "Budgets" to { openFin(ctx, "Budgets") }, "Subscriptions" to { openFin(ctx, "Subscriptions") }, "Pots" to { openFin(ctx, "Pots") }, "Charts" to { openFin(ctx, "Charts") }, "Plan the month" to { ctx.nav.go(Page.Sub("Plan the month")) }).forEach { (n, f) -> Pill(n, c = Color.White.copy(alpha = .2f), on = true, onC = Color.White, pad = 13.dp) { f() } } } } }
 

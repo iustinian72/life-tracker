@@ -67,6 +67,12 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "2.1" to listOf(
+        News(Icons.Rounded.Bolt, Cat.PROD, "A day in a few taps", "The log opens as a line with a few stops: only what you usually log, with values from your own last weeks. Tap what fits, skip the rest. Every field is still there, one tab further."),
+        News(Icons.Rounded.Mic, Cat.MOOD, "Or in one sentence", "Type or say: slept 7, 35 lunch, gym an hour, mood 7. You see what was understood before anything is saved. In Core and Ace, in English and Romanian, without the internet."),
+        News(Icons.Rounded.Route, Cat.HEALTH, "Your lines are back on top", "Home shows the map of your days right under today, and every category as a line of its own."),
+        News(Icons.Rounded.Replay, Cat.SCREEN, "Comebacks count", "After a few empty days the app says how long you usually need, and that you were quicker. Streaks keeps the number."),
+        News(Icons.Rounded.SwipeRightAlt, Cat.HABITS, "Your first domino", "The one habit that pulls the others along, with falling stones and the numbers behind it. In Ace, under Habits.")),
     "2.0" to listOf(
         News(Icons.Rounded.DashboardCustomize, Cat.PROD, "A new layout", "Home, Moonshot, Trends and You. Everything the app can do is one or two taps away, and nothing hides under More."),
         News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One goal, a rocket and a tree of stages. Hop to the space station, land on the Moon or fly to Mars. 18 missions, each with its own tree and objectives to take as they are. In Ace."),

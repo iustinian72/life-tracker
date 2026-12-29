@@ -92,7 +92,9 @@ fun HomeScreen() {
             }
             if (!ctx.store.demo && e.warmup) Row(Modifier.padding(top = 10.dp).tap(CircleShape) { nav.go(Page.Sub("Settings")) }.background(pal.btn).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Science, null, Modifier.size(16.dp), tint = Color.White); Txt("Practice until ${Fmt.date(ctx.data.start)}", T.small, Color.White, Modifier.padding(start = 6.dp)) }
         } }
-        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Hint(ctx, "home"); BreakCard(ctx); TodayCard(ctx); WarCard(ctx); MoonInvite(ctx); if (ctx.home("doors")) Doors(ctx, homeDoors(ctx)); MoneyNow(ctx); OneThing(ctx, link = true); TrialCard(ctx); CatGrid(ctx); PetCard(ctx) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Hint(ctx, "home"); BreakCard(ctx); TodayCard(ctx) } }
+        if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { WarCard(ctx); TrialCard(ctx); val money = Cat.FIN in ctx.cats && ctx.home("money"); MoneyNow(ctx); ctx.cats.forEach { c -> if (c != Cat.FIN || !money) LineRow(ctx, c) { openCat(ctx, c) } }; OneThing(ctx, link = true); if (ctx.home("doors")) Doors(ctx, homeDoors(ctx)); PetCard(ctx) } }
         item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) {
             LetterHere(ctx); CheckinCard(ctx); CaughtCard(ctx); if (e.gap() < 2) Missed(ctx); FirstSteps(ctx)
             val rl = remember(sn) { RecapList(sn, ctx.store.demo) }; rl.onHome?.let { WrappedCard(ctx, it, "Play your year") }
@@ -100,8 +102,7 @@ fun HomeScreen() {
             rl.weeks.firstOrNull()?.takeIf { Fmt.wd(ctx.today) == 1 && it == ctx.today - 7 }?.let { x -> RecapHint("Your week is ready", "A few quick cards about the last seven days", Cat.HABITS.c) { nav.go(Page.Sub("recap:week:$x")) } }
             BackupWarn(ctx)
         } }
-        if (ctx.home("map")) item { ScoreMap(ctx) { nav.go(Page.Log(it)) } }
-        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { Tips(ctx); EditHome(ctx) } }
+        item { Column(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp)) { MoonInvite(ctx); Tips(ctx); EditHome(ctx) } }
     }
 }
 

@@ -22,9 +22,9 @@ import kotlin.math.*
 /** Four ways to use the same data. Changing it never touches what is stored. */
 enum class Edition(val label: String, val icon: ImageVector, val short: String, val text: String, val points: List<String>) {
     PICO("Pico", Icons.Rounded.FiberManualRecord, "One page", "The bare minimum. One number for each part of life, and that's it.", listOf("One page, no menus", "One number per category", "Averages of your week in plain words")),
-    LITE("Lite", Icons.Rounded.Spa, "Calm and simple", "Type a few numbers. Larger text, and nothing moves.", listOf("Number boxes, no sliders", "Few fields on each page", "One plain look")),
-    CORE("Core", Icons.Rounded.AutoAwesome, "The standard one", "The full app, with the detail tucked away until you want it.", listOf("Sliders, themes and widgets", "Achievements and recaps", "Plain words first, numbers behind")),
-    ACE("Ace", Icons.Rounded.Science, "Everything, all at once", "Nothing is hidden. Technical terms and real statistics.", listOf("Every table and chart open", "Standard deviations, intervals, p-values", "For people who like data")) ;
+    LITE("Lite", Icons.Rounded.Spa, "Calm and simple", "Type a few numbers. Larger text, and nothing moves.", listOf("A day in a few taps", "Number boxes, no sliders", "Few fields on each page")),
+    CORE("Core", Icons.Rounded.AutoAwesome, "The standard one", "The full app, with the detail tucked away until you want it.", listOf("A whole day in one sentence", "Themes, widgets, achievements and recaps", "Plain words first, numbers behind")),
+    ACE("Ace", Icons.Rounded.Science, "Everything, all at once", "Nothing is hidden. Technical terms and real statistics.", listOf("Every table and chart open", "Standard deviations, intervals, p-values", "Moonshot, the Experiment Lab and your first domino")) ;
     /** Number boxes, no motion, few fields. */ val plain get() = this <= LITE }
 val LocalEdition = staticCompositionLocalOf { Edition.CORE }
 val Store.edition: Edition get() = pref("edition").let { e -> Edition.entries.firstOrNull { it.name == e } ?: if (pref("lite") == "1") Edition.LITE else Edition.CORE }

@@ -69,7 +69,10 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | | |
 |---|---|
 | **Categories** | Health, nutrition, productivity, mood, screen time, habits and finances. Each can be turned off |
-| **One place to log** | The round plus. Every other page only leads there. Sliders, number boxes, saved meals, a timer, and over 100 sports |
+| **A day in a few taps** | The round plus opens a line with a few stops: only what you usually log, with values from your own last weeks. Every field, saved meals, a timer and over 100 sports are one tab further |
+| **One sentence** (Core, Ace) | "Slept 7, 35 lunch, gym an hour, mood 7", typed or said to your keyboard, in English or Romanian. You see what was understood before it is saved. No internet, no AI service |
+| **Comebacks** | Returning after empty days counts, with how long you usually need |
+| **First domino** (in Ace) | The habit that pulls the others along, tested against luck |
 | **Your own trackers** | Coffee, headaches or anything else, as a count, a number, a rating, a time or yes/no. They never change your score, and the app looks for what goes with them |
 | **One thing a day** | Pick it in the morning, tick it in the evening |
 | **Trends** | One thing at a time: how it goes, what goes with it and what tomorrow looks like. History, links and forecasts are one tap deeper |
@@ -117,9 +120,9 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 | Edition | For | What you see |
 |---|---|---|
 | **Pico** | The bare minimum | One page with a few numbers |
-| **Lite** | Calm and simple | Large text, number boxes, no animations |
-| **Core** | Most people | The standard app |
-| **Ace** | Curious people | Every number, with confidence intervals and p-values |
+| **Lite** | Calm and simple | A day in a few taps, large text, number boxes, no animations |
+| **Core** | Most people | The standard app: one sentence for a day, sliders, themes, widgets, achievements, Trends |
+| **Ace** | Curious people | Everything in Core, plus Moonshot, the Experiment Lab, your first domino, confidence intervals and p-values |
 
 You can switch at any time. Nothing is deleted.
 

@@ -123,6 +123,7 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
 // ---------- habits ----------
 private fun LazyListScope.habitTabs(ctx: Ctx, tab: String) { val e = ctx.e; val c = Cat.HABITS; val hs = ctx.data.habitSlots(ctx.today)
     if (tab == "Today") { item { HabitLink(ctx) }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
+        if (ctx.store.edition == Edition.ACE) item { DominoCard(ctx) }
         if (!ctx.store.lite && ctx.snap.ins.groups.isNotEmpty()) item { GroupCard(ctx) }
         if (hs.isNotEmpty()) item { HabitGrid(ctx, hs) } }
     else { if (hs.isEmpty()) item { Empty("Add habits to see their streaks.") }
