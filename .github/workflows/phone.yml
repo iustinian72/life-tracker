@@ -1,0 +1,48 @@
+# Walks through the newest pages on a test phone and keeps pictures of them. Nothing is published.
+name: Phone
+
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - run: gradle :app:assembleDebug --console=plain
+      - name: Test phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --install "emulator" "platform-tools" "system-images;android-34;default;x86_64" > /dev/null
+          echo no | avdmanager create avd -n tour -k "system-images;android-34;default;x86_64" --force
+          C=$(find "$HOME/.android" "$HOME/.config/.android" "${ANDROID_AVD_HOME:-/none}" -name config.ini 2>/dev/null | head -1)
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2280\nhw.lcd.density=420\nhw.ramSize=3072\nhw.keyboard=yes\n' >> "$C"
+          nohup emulator -avd tour -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
+          pip install -q pillow; cd tools/tour; mkdir -p out; timeout 1200 python -u tour.py "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" | tee out/tour.txt; mv -f M*.png out/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: tools/tour/out
+          retention-days: 5
