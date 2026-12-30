@@ -5,6 +5,7 @@
 <p align="center">
 <a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="https://img.shields.io/badge/Download_for_Android-APK-0B8A4D?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="42"></a>
 <a href="https://github.com/iustinian72/life-tracker-studio/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-Studio-276DF9?style=for-the-badge" alt="Download for Windows" height="42"></a>
+<a href="https://github.com/iustinian72/life-tracker-studio#linux"><img src="https://img.shields.io/badge/Get_it_for_Linux-Studio-B8860B?style=for-the-badge&logo=linux&logoColor=white" alt="Get it for Linux" height="42"></a>
 </p>
 
 <p align="center">
@@ -219,7 +220,7 @@ There are four editions with the same data. You can switch at any time, and noth
 
 ## On your PC too
 
-[Life Tracker Studio](https://github.com/iustinian72/life-tracker-studio) shows the same days on a big screen and stays in step with your phone over your own Wi-Fi. It's free as well.
+[Life Tracker Studio](https://github.com/iustinian72/life-tracker-studio) shows the same days on a big screen and stays in step with your phone over your own Wi-Fi. It's free as well, for Windows and [for Linux](https://github.com/iustinian72/life-tracker-studio#linux).
 
 <a href="https://github.com/iustinian72/life-tracker-studio"><img src="https://raw.githubusercontent.com/iustinian72/life-tracker-studio/main/docs/today.png" alt="Life Tracker Studio on Windows"></a>
 
