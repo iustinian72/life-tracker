@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#191828"><title>How it works, Life Tracker</title><meta name="description" content="Life Tracker in four steps: write down your day, get a score, see what goes together, test it.">
+<link rel="canonical" href="https://lifetracker.dev/how/"><link rel="alternate" hreflang="en" href="https://lifetracker.dev/how/"><link rel="alternate" hreflang="ro" href="https://ro.lifetracker.dev/how/"><link rel="alternate" hreflang="x-default" href="https://lifetracker.dev/how/"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="../logo.svg"><link rel="apple-touch-icon" href="../logo-square.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lifetracker.dev/how/"><meta property="og:title" content="How it works, Life Tracker"><meta property="og:description" content="Life Tracker in four steps: write down your day, get a score, see what goes together, test it."><meta property="og:image" content="https://lifetracker.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../style.css?v=39343b46"></head>
+<body class="sub"><a class="skip" href="#main">Skip to the text</a><header class="bar">
+  <a class="brand" href="../"><img src="../logo.svg" alt="" width="36" height="36">Life Tracker</a>
+  <nav aria-label="Pages"><a href="../how/" aria-current="page">How it works</a><a href="../story/">Story</a><a href="../contact/">Contact</a><a href="https://ro.lifetracker.dev/how/" lang="ro" hreflang="ro">Română</a></nav>
+  <a class="btn main small" href="../#get">Download</a>
+</header>
+<main id="main">
+<div class="top"><h1>How it works, in four steps</h1><p class="lead">You need about a minute a day. The app does the rest.</p></div>
+<ol class="steps">
+<li><div><h2>Write down your day</h2><p>Tap a few buttons or type one sentence: "slept 7, 35 lunch, mood 8". Log only what interests you. Empty fields are fine, and steps, sleep and screen time can fill themselves in.</p></div></li>
+<li><div><h2>See how it went</h2><p>Each part of life gets a score from 0 to 100, measured against <b>your</b> goals. Together they make the Life Score. Move these and watch:</p></div>
+<div class="toy" id="toy"><div class="meter"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84"/><circle id="arc" cx="100" cy="100" r="84" pathLength="100"/></svg><b class="num" id="sum">0</b></div><div class="knobs"><label>Sleep <output id="v1"></output><input id="k1" type="range" min="4" max="10" step="0.25" value="7.5"></label><label>Steps <output id="v2"></output><input id="k2" type="range" min="0" max="12000" step="250" value="8000"></label><label>Mood <output id="v3"></output><input id="k3" type="range" min="1" max="10" step="1" value="7"></label><p class="dim" id="tip" aria-live="polite"></p></div></div></li>
+<li><div><h2>Find out what goes together</h2><p>After a month or two the app has enough days to compare. Maybe your mood is better on days with people, or you focus better after a long night. It also checks if that could just be luck.</p></div></li>
+<li><div><h2>Test it</h2><p>Pick one small change, such as leaving your phone in another room at night. Chance decides on which days you do it. After two to four weeks you open an envelope with the answer. Sometimes the answer is "no difference", and that's worth knowing too.</p></div></li>
+</ol>
+<div class="faq"><h2>Short answers</h2><dl>
+<dt>What does it cost?</dt><dd>Nothing. No ads, no purchases, no account.</dd>
+<dt>Who sees my days?</dt><dd>Only you. They stay on your phone and PC, unless you send a copy somewhere yourself.</dd>
+<dt>Do I need both apps?</dt><dd>No. Each works alone. With both, they keep in step over your own Wi-Fi.</dd>
+<dt>Is there an iPhone app?</dt><dd>No. There are apps for Android 8 or newer and for 64-bit Windows 11.</dd>
+<dt>What if I forget a few days?</dt><dd>Nothing breaks. Leave them empty or fill them in later.</dd>
+<dt>Why does my phone warn me when I install it?</dt><dd>Because the app doesn't come from Google Play yet. You download it from GitHub, where the code is public.</dd>
+<dt>Can it tell me if I'm ill?</dt><dd>No. It's for getting to know yourself, not a medical tool. If you're not doing well, please talk to someone you trust or a doctor.</dd></dl>
+<div class="row"><a class="btn main" href="https://github.com/iustinian72/life-tracker">Get it for Android</a><a class="btn" href="https://github.com/iustinian72/life-tracker-studio">Get it for Windows</a></div></div>
+<script>const TIP={sleep:'Sleep is pulling it down most.',steps:'Moving is pulling it down most.',mood:'Mood is pulling it down most.',ok:'All three are close to their goals.'},LOC='en';</script><script src="../how.js?v=2bc8a6c4"></script>
+</main>
+<footer><span>Made by a student, with Claude</span><a href="https://github.com/iustinian72/life-tracker">Code of the Android app</a><a href="https://github.com/iustinian72/life-tracker-studio">Code of the Windows app</a><a href="../privacy/">Privacy</a></footer></body></html>

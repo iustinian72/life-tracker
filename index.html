@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="canonical" href="https://lifetracker.dev/"><link rel="alternate" hreflang="en" href="https://lifetracker.dev/"><link rel="alternate" hreflang="ro" href="https://ro.lifetracker.dev/"><link rel="alternate" hreflang="x-default" href="https://lifetracker.dev/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#191828">
 <title>Life Tracker: find out what makes your days good</title>
 <meta name="description" content="A free app for Android and Windows that shows what your good days have in common. No account, no ads, and your days stay with you.">
-<link rel="canonical" href="https://lifetracker.dev/">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="logo-square.png">
 <meta property="og:type" content="website"><meta property="og:url" content="https://lifetracker.dev/"><meta property="og:title" content="Life Tracker"><meta property="og:description" content="See what your good days have in common. Free for Android and Windows."><meta property="og:image" content="https://lifetracker.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=39343b46">
 </head>
 <body>
 <a class="skip" href="#get">Skip to the downloads</a>
 <header class="bar">
-  <a class="brand" href="#top"><img src="logo.svg" alt="" width="36" height="36">Life Tracker</a>
-  <div class="swatches" id="themes" role="group" aria-label="Colours of this page, taken from the app"></div>
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="36" height="36">Life Tracker</a>
+  <nav aria-label="Pages"><a href="how/">How it works</a><a href="story/">Story</a><a href="contact/">Contact</a><a href="https://ro.lifetracker.dev/" lang="ro" hreflang="ro">Română</a></nav>
   <a class="btn main small" href="#get">Download</a>
 </header>
 
@@ -29,6 +29,7 @@
   <div class="spin">
     <div class="wheelbox"><canvas id="wheel" tabindex="0" role="slider" aria-label="A made-up year as a wheel. Every ray is a day. Turn it with the arrow keys, or press space to spin" aria-valuemin="1" aria-valuemax="365" aria-valuenow="365"></canvas>
     <div class="core"><b class="num" id="score">0</b><span>Life Score</span></div></div>
+    <div class="swatches" id="themes" role="group" aria-label="Colours of this page, taken from the app"></div>
   </div>
   <div class="story"><p class="day" id="when"></p><p class="tale" id="tale" aria-live="polite"></p><div class="row"><button class="btn small" id="go" type="button">Spin the year</button><span class="dim">or grab the wheel. The year is made up</span></div></div>
 </div>
@@ -93,6 +94,6 @@
 </main>
 <footer><span>Made by a student, with Claude</span><a href="https://github.com/iustinian72/life-tracker">Code of the Android app</a><a href="https://github.com/iustinian72/life-tracker-studio">Code of the Windows app</a><a href="privacy/">Privacy</a></footer>
 <button id="tsar" aria-label="Tsar, the borzoi. Press to hear him, or throw him"><canvas width="48" height="29"></canvas></button><div id="bark" role="status"></div>
-<script src="sprites.js"></script><script src="app.js"></script>
+<script src="sprites.js?v=4a67ac38"></script><script src="words-en.js?v=683ad56e"></script><script src="app.js?v=9fdad34a"></script>
 </body>
 </html>
