@@ -9,7 +9,7 @@
 <meta name="description" content="Take real control of your life. A free life and habit tracker for Windows: your whole life on one timeline, every pattern, budgets and experiments.">
 <link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="../logo.svg"><link rel="apple-touch-icon" href="../logo-square.png">
 <meta property="og:type" content="website"><meta property="og:url" content="https://lifetracker.dev/studio/"><meta property="og:title" content="Life Tracker Studio"><meta property="og:description" content="Take real control of your life. The full insights, free for Windows."><meta property="og:image" content="https://lifetracker.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../style.css?v=d8cff0ff">
+<link rel="stylesheet" href="../style.css?v=0e00e73f">
 <meta property="og:site_name" content="Life Tracker"><meta property="og:locale" content="en_GB"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta property="og:image:alt" content="Life Tracker"><meta name="robots" content="index,follow,max-image-preview:large"><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Life Tracker Studio", "url": "https://lifetracker.dev/studio/", "operatingSystem": "Windows 11, Linux", "applicationCategory": "LifestyleApplication", "description": "Free app for Windows and Linux with all your days on one timeline, patterns between habits, budgets and experiments.", "inLanguage": ["en", "ro"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "downloadUrl": "https://github.com/iustinian72/life-tracker-studio/releases/latest", "screenshot": "https://lifetracker.dev/img/s-today.webp", "author": {"@type": "Person", "name": "Iustinian Stefanescu", "url": "https://lifetracker.dev/contact/", "sameAs": ["https://www.youtube.com/@Iustinian-72", "https://github.com/iustinian72"]}}]}</script><link rel="stylesheet" href="../qol.css?v=7cab8868"><link rel="stylesheet" href="../fx.css?v=5d2bd9b9"></head>
 <body>
 <a class="skip" href="#get">Skip to the downloads</a>
@@ -25,6 +25,7 @@
     <h1>Take <mark>real control</mark> of your life</h1>
     <p class="lead">Life Tracker Studio is the bigger, deeper version of the phone app. It's for people who want more than a score: <u>the full insights</u>, on one big screen.</p>
     <div class="row"><a class="btn main" href="https://github.com/iustinian72/life-tracker-studio">Get Studio for Windows, free</a><a class="btn" href="#better">See what's better</a></div>
+    <p class="dim promise">Free. No account. For Windows 11 and Linux.</p>
   </div>
   <div class="spin">
     <div class="wheelbox"><canvas id="wheel" tabindex="0" role="slider" aria-label="A made-up year as a wheel. Every ray is a day. Turn it with the arrow keys, or press space to spin" aria-valuemin="1" aria-valuemax="365" aria-valuenow="365"></canvas>
@@ -49,7 +50,7 @@
   <p class="fair"><a href="../features/">See every feature, in detail</a></p>
 </section>
 
-<section data-bark="time">
+<section id="time" data-bark="time">
   <div class="head"><h2>Your whole life on <mark>one timeline</mark></h2><p class="lead dim">Drag across a few days. You see at once <u>what was different</u>: your sleep, study, mood and money, next to your average.</p></div>
   <div class="pane time">
     <div class="lanes"><canvas id="lanes" tabindex="0" role="img" aria-label="Timeline with seven tracks: Life Score, sleep, study, mood, screen time, habits and money. Drag to select days, or use the buttons beside it."></canvas>
@@ -58,20 +59,20 @@
   </div>
 </section>
 
-<section class="links" data-bark="links">
+<section class="links" id="links" data-bark="links">
   <svg id="ring" viewBox="0 0 700 640" role="group" aria-label="Ring of ten things. Lines join those that move together."></svg>
   <div class="txt"><h2>See what <mark>really goes together</mark></h2><p class="dim">A line means that two things usually change on the same days. When you sleep more, for example, you're <u>more focused too</u>. Pick a name or a line to look closer.</p>
     <label class="slide"><span>Hide links weaker than <b class="num" id="cutSay">0.25</b></span><input type="range" id="cut" min="0.1" max="0.6" step="0.05" value="0.25"></label>
     <h3 id="linkName"></h3><p id="linkSay" aria-live="polite"></p><canvas id="dots" role="img" aria-label="Every day of the year as a dot"></canvas></div>
 </section>
 
-<section class="lab" data-bark="lab">
+<section class="lab" id="lab" data-bark="lab">
   <div class="head"><h2>Does it help, or does it <mark>just feel that way</mark>?</h2><p class="lead dim">Maybe you sleep better without your phone in the room. Maybe that's a coincidence. Do it on some days and not on others, then <u>compare</u>. Pick an example and run the test.</p></div>
   <div class="tabs" id="ideas" role="group" aria-label="What to test"></div>
   <div class="bench"><div class="dial"><svg id="dial" viewBox="0 0 400 400" aria-hidden="true"></svg><div><b id="dialSay"></b><small id="dialSub"></small></div></div><div class="result" id="result" aria-live="polite"></div></div>
 </section>
 
-<section class="money" data-bark="money">
+<section class="money" id="money" data-bark="money">
   <div class="txt"><h2><mark>Can you afford it?</mark></h2><p class="dim">Studio counts the money you have, the bills on their way and your payday. Move the price and see if your money <u>lasts until then</u>.</p>
     <output class="price num" id="price" for="cost"></output><input type="range" id="cost" min="0" max="900" step="5" value="180" aria-label="Price of the thing you want"><p id="answer" aria-live="polite"></p></div>
   <canvas id="cash" role="img" aria-label="Expected balance for the next 35 days"></canvas>
@@ -107,8 +108,8 @@
   <img class="shot" src="../studio.webp" width="1600" height="904" loading="lazy" alt="Life Tracker Studio with sample data: the year as a wheel, a conclusion of the day and the week in rings"></div>
 </section>
 </main>
-<footer><span>Made by a student, with Claude</span><a href="https://github.com/iustinian72/life-tracker">Code of the Android app</a><a href="https://github.com/iustinian72/life-tracker-studio">Code of the Windows app</a><a href="https://www.youtube.com/@Iustinian-72">YouTube</a><a href="../privacy/">Privacy</a></footer>
+<nav class="fcols" aria-label="All pages"><div><b>Apps</b><a href="../android/">Android</a><a href="../studio/">Studio</a><a href="../features/">Features</a><a href="../#get">Download</a></div><div><b>Learn more</b><a href="../how/">How it works</a><a href="../story/">Story and documents</a><a href="https://www.youtube.com/@Iustinian-72">YouTube</a><a href="../privacy/">Privacy</a></div><div><b>Take part</b><a href="../contact/">Write to me</a><a href="https://github.com/iustinian72/life-tracker/issues">Report a problem</a><a href="https://github.com/iustinian72/life-tracker">Android code</a><a href="https://github.com/iustinian72/life-tracker-studio">Studio code</a></div></nav><footer><span>Made by a student, with Claude</span></footer>
 <button id="tsar" aria-label="Tsar, the borzoi. Press to hear him, or throw him"><canvas width="48" height="29"></canvas></button><div id="bark" role="status"></div>
 <script src="../sprites.js?v=4a67ac38"></script><script src="../words-en.js?v=34f0a5d6"></script><script src="../app.js?v=0da30ef7"></script>
-<script src="../qol.js?v=fa8fbe49" defer></script><script src="../fx.js?v=6aa22b00" defer></script></body>
+<script src="../qol.js?v=5d4209a1" defer></script><script src="../fx.js?v=5b222725" defer></script></body>
 </html>
