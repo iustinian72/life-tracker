@@ -85,4 +85,10 @@ fun Engine.answer(t: Trial): TrialAnswer? {
 
 fun AppData.setTrial(t: Trial) = copy(trials = if (trials.any { it.id == t.id }) trials.map { if (it.id == t.id) t else it } else trials + t)
 /** The one that is going on. One at a time, or nobody knows which of them did it. */
-fun AppData.trialOn(d: Int): Trial? = trials.lastOrNull { it.running(d) }
+fun AppData.trialOn(d: Int): Trial? = trials.filter { it.running(d) }.minWithOrNull(FIRST) // not by the order of the list: that can differ between phone and PC
+private val FIRST = compareBy<Trial>({ it.start }, { it.id })
+/** One flight and one experiment at a time. Phone and PC may both have begun one before they met: the one that began first goes on, the other is ended on its first day and stays in the list. */
+fun AppData.oneAtATime(): AppData { var a = this
+    val c = conquests().filter { it.over == null }; if (c.size > 1) { var go = c[0]; for (x in c.drop(1)) if (x.start > go.last) { a = a.put(go.copy(over = go.last)); go = x } else a = a.put(x.copy(over = x.start)) }
+    val l = trials.filter { it.ended == null }.sortedWith(FIRST); if (l.size > 1) { var go = l[0]; for (x in l.drop(1)) if (x.start > go.shows(go.end)) go = x else a = a.setTrial(x.copy(ended = x.start)) }
+    return a }

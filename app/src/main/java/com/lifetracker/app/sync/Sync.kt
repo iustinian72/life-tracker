@@ -63,6 +63,12 @@ fun whole(m: Map<String, String>, like: AppData = AppData()): AppData {
 fun patch(a: AppData, c: Map<String, String?>): AppData { if (c.isEmpty()) return a; val ds = c.keys.filter { it.startsWith("day/") }.mapTo(HashSet()) { it.split("/", limit = 3)[1].toInt() }; val m = HashMap<String, String>(); ds.forEach { d -> a.days[d]?.let { pieces(d, it) { k, v -> m[k] = v } } }; val other = c.keys.any { !it.startsWith("day/") }; if (other) { a.txs.forEach { m["tx/${it.id}"] = canon(it.json()) }; rest(a) { k, v -> m[k] = v } }
     c.forEach { (k, v) -> if (v == null) m.remove(k) else m[k] = v }; val w = whole(m, a); val days = if (ds.isEmpty()) a.days else (a.days - ds) + w.days; return if (other) w.copy(days = days) else a.copy(days = days) }
 
+/** Two versions of something that is a list of days: the held days of a focus, the days left out of an experiment. Null for everything else, where the newest wins. A tick that was taken back on one side while the other side added one comes back: losing a day is worse. */
+internal fun joined(k: String, x: String, y: String): String? = runCatching { when {
+    k.startsWith("pref/cqi:") -> { val l = listOf(x, y).map { value(it).toString().split("|") }; canon(l.minOf { it[0].toInt() }.toString() + "|" + l.flatMap { it[1].split(",") }.mapNotNull { it.toIntOrNull() }.distinct().sorted().joinToString(",")) }
+    k.startsWith("trial/") -> { val a = Trial.of(value(x) as JSONObject); val b = Trial.of(value(y) as JSONObject); if (a.copy(missed = emptySet(), ended = null) != b.copy(missed = emptySet(), ended = null)) null else canon(a.copy(missed = a.missed + b.missed, ended = listOfNotNull(a.ended, b.ended).minOrNull()).json()) }
+    else -> null } }.getOrNull()
+
 /** One device's side: its data and what it remembers about every piece. Data and stamps are saved by whoever owns this. */
 class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long, val me: String) {
     /** After an edit here, which turned [old] into [new]. Something may have arrived from the other device since [old]; that stays. Returns the stamps to save. */
@@ -79,11 +85,14 @@ class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long
             if (here == v) { if (s == null || at > s.at) out[k] = Stamp(at, peer, ++seq); continue }
             // some things only grow: an achievement keeps its first day, a counter its highest number
             if (v != null && here != null && (k.startsWith("feat/") || k.startsWith("mark/"))) { val a = here.toDouble(); val b = v.toDouble(); val keep = if (k[0] == 'f') minOf(a, b) else maxOf(a, b); if (keep == b) { f[k] = v; touched = true; out[k] = Stamp(maxOf(at, s?.at ?: 0), peer, ++seq) } else back += k; continue }
+            // both changed it since they last met: a list of days keeps the days of both
+            if (v != null && here != null && !first && how != "phone" && s != null && s.dev == me && s.at > last) joined(k, here, v)?.let { j -> f[k] = j; touched = true; out[k] = Stamp(now, me, ++seq); back += k } ?.let { continue }
             val mine = if (here == null && (s == null || first)) -1L else s?.at ?: 0L; val theirs = how == "phone" || at > mine || at == mine // the phone wins when nobody knows
             if (theirs) { if (s != null && s.at > last && s.dev == me && !first) lost(Lost(k, here, v, s.at, false)); if (v == null) f.remove(k) else f[k] = v; touched = true; out[k] = Stamp(at, peer, ++seq) } else { if (at > last && !first) lost(Lost(k, v, here, at, true)); back += k } }
         val said = HashSet<String>(); for (i in 0 until ch.length()) said += ch.getJSONArray(i).getString(0)
         if (first) f.keys.forEach { if (it !in said) back += it } else stamps.forEach { (k, s) -> if (s.seq > since && s.dev != peer && k !in out) back += k }
-        stamps.putAll(out); if (touched) data = whole(f, data); saved(out); val set = JSONArray(); back.forEach { set.put(JSONArray().put(it).put(f[it] ?: JSONObject.NULL)) }
+        if (touched) { data = whole(f, data); val one = data.oneAtATime(); if (one !== data) { changes(data, one).forEach { (k, v) -> if (v == null) f.remove(k) else f[k] = v; out[k] = Stamp(now, me, ++seq); back += k }; data = one } }
+        stamps.putAll(out); saved(out); val set = JSONArray(); back.forEach { set.put(JSONArray().put(it).put(f[it] ?: JSONObject.NULL)) }
         return JSONObject().put("v", SYNC).put("set", set).put("top", seq).put("got", ask.getLong("top")) }
 
     /** The phone's part: takes the PC's answer. A piece changed here while the answer was on its way is left alone and sent next time. */

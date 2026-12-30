@@ -17,8 +17,8 @@ android {
         applicationId = "com.lifetracker.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 44
-        versionName = "2.2.1"
+        versionCode = 45
+        versionName = "2.2.2"
     }
     signingConfigs {
         if (keyFile.exists()) create("release") {
@@ -41,6 +41,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // -PquietBuild leaves out the part that reads notifications. In some countries Play Protect blocks every download that has it, used or not.
+    if (project.hasProperty("quietBuild")) listOf("debug", "release").forEach { sourceSets[it].manifest.srcFile("src/quiet/AndroidManifest.xml") }
     testOptions { unitTests.isReturnDefaultValues = true }
     lint { checkReleaseBuilds = false }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }

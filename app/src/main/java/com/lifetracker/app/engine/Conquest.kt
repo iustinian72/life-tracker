@@ -62,7 +62,7 @@ data class Conquest(val id: String, val name: String, val plot: String, val star
 /** A task: the first day and all days on which it was held. */ class Held(val since: Int, val days: Set<Int>)
 class Decree(val key: String, val day: Int, val text: String); class FieldNote(val day: Int, /** 1 to 5, or 0 when it wasn't said. */ val morale: Int, val text: String)
 
-fun AppData.conquests(): List<Conquest> = prefs.filterKeys { it.startsWith(Conquest.PRE) }.mapNotNull { (k, v) -> Conquest.of(k.removePrefix(Conquest.PRE), v) }.sortedBy { it.start }
+fun AppData.conquests(): List<Conquest> = prefs.filterKeys { it.startsWith(Conquest.PRE) }.mapNotNull { (k, v) -> Conquest.of(k.removePrefix(Conquest.PRE), v) }.sortedWith(compareBy({ it.start }, { it.id }))
 fun AppData.conquest(): Conquest? = conquests().lastOrNull { it.over == null }
 fun AppData.put(c: Conquest) = copy(prefs = prefs + (Conquest.PRE + c.id to c.json().toString()))
 /** Takes a conquest away with everything that belongs to it. */

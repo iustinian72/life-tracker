@@ -30,6 +30,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.14.3
+      - if: inputs.tour == 'quiet.py' # the build without the part that reads notifications, next to the usual one
+        run: gradle :app:assembleDebug -PquietBuild --console=plain && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/quiet.apk"
       - run: gradle :app:assembleDebug --console=plain
       - name: Test phone
         run: |

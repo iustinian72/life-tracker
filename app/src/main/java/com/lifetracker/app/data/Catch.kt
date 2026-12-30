@@ -16,6 +16,7 @@ class PaymentListener : NotificationListenerService() {
 
 object Catch { private fun p(c: Context) = c.getSharedPreferences("caught", Context.MODE_PRIVATE)
     /** Grows when something new came in, so an open page notices. */ var news by mutableIntStateOf(0); private set
+    /** False in the build that can't read notifications. */ fun exists(c: Context) = runCatching { c.packageManager.getServiceInfo(ComponentName(c, PaymentListener::class.java), 0) }.isSuccess
     fun on(c: Context) = p(c).getBoolean("on", false); fun set(c: Context, on: Boolean) { p(c).edit().putBoolean("on", on).apply(); if (!on) clear(c) }
     fun allowed(c: Context) = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners").orEmpty().split(":").any { it.startsWith(c.packageName + "/") }
     fun ask(c: Context) = c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
