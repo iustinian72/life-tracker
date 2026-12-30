@@ -1,8 +1,8 @@
 # Privacy policy of Life Tracker
 
-Last changed: 30 December 2026, for version 2.2.
+Last changed: 30 December 2026, for version 2.2.3.
 
-Life Tracker is a free personal project. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
+Life Tracker is a free personal project by Iustinian Stefanescu, reachable at hello@lifetracker.dev. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
 
 ## What the app keeps, and where
 
@@ -28,7 +28,7 @@ Nothing, unless you do it yourself:
 
 | Permission | What it is for |
 |---|---|
-| Health Connect (steps, sleep, nutrition, hydration, and if you turn them on, workouts, weight and resting heart rate) | Fills in values so you type less. The app only reads |
+| Health Connect (steps, sleep, nutrition, hydration, and if you turn them on, workouts, weight and resting heart rate) | Fills in values so you type less. The app only reads. The values are never sent to anyone, sold, or used for ads |
 | Usage access | Your phone time for the day |
 | Notification access | Notices payments. Android then lets the app see every notification; it looks only for payments and keeps the sum, the shop and the app's name until you confirm or dismiss them |
 | Notifications | One evening reminder at most, and one for each habit you gave a time |
@@ -46,4 +46,4 @@ The app describes your own numbers. It doesn't diagnose anything and doesn't rep
 
 ## Questions
 
-[Open an issue](https://github.com/iustinian72/life-tracker/issues). Please don't post personal data there.
+Write to hello@lifetracker.dev or [open an issue](https://github.com/iustinian72/life-tracker/issues). Issues are public, so please don't post personal data there.

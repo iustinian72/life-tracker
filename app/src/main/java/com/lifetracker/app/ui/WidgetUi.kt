@@ -29,4 +29,4 @@ import org.json.JSONObject
             Image(b, widgetName(k), Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h).clip(R28), contentScale = ContentScale.Fit) } } }
         if (!can) item { Note("To add one, hold an empty spot on your home screen and choose Widgets.") } } }
 /** Usual size of each widget in dp. */
-fun widgetSize(k: String) = when (k) { "dash" -> 320 to 360; "score", "map", "habits", "steps", "food", "year" -> 320 to 150; "streak", "pet" -> 320 to 110; "water", "mood", "bar", "dare", "tools" -> 320 to 72; else -> 320 to 96 }
+fun widgetSize(k: String) = when (k) { "flight" -> 320 to 220; "rings" -> 320 to 130; "split" -> 320 to 140; "ship" -> 180 to 260; "dash" -> 320 to 360; "score", "map", "habits", "steps", "food", "year" -> 320 to 150; "streak", "pet" -> 320 to 110; "water", "mood", "bar", "dare", "tools" -> 320 to 72; else -> 320 to 96 }

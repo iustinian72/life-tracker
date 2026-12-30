@@ -8,10 +8,17 @@ enum class Rarity(val label: String, val color: Long) { COMMON("Common", 0xFF5F7
 /** What achievements look at: the numbers, and small things done inside the app. */
 class Deeds(val sn: Snap) { val e = sn.e; val d = sn.data; val marks get() = d.marks
     fun mark(k: String) = marks[k] ?: 0
+    /** Hours flown so far. */ val flown: Int by lazy { Hours(sn).total.toInt() }
     fun ok(c: Cat?) = c == null || c in e.cats
     /** Days that count: logged, up to today. */
     val ix: List<Int> by lazy { (0 until e.n).filter { e.logged[it] } }
-    fun l(i: Int) = d.days[e.date(i)] ?: DayLog()
+    fun l(i: Int) = logs.getOrNull(i) ?: d.days[e.date(i)] ?: NONE
+    private val logs by lazy { Array(e.n) { d.days[e.date(it)] ?: NONE } }
+    /** The workouts of a day, taken apart once: a hundred achievements ask for them. */ fun sports(i: Int): List<String> = taken[i] ?: l(i).workouts.also { taken[i] = it }
+    private val taken = arrayOfNulls<List<String>>(e.n)
+    /** How far somebody is with [f]. The sizes of one idea share their sum, so each is worked out once and not once per size. */
+    fun got(f: Feat): Int = known[f.have] ?: runCatching { f.have(this) }.getOrDefault(0).also { known[f.have] = it }
+    private val known = java.util.IdentityHashMap<(Deeds) -> Int, Int>(FEATS_ROOM)
     /** Notes by day, and their words in small letters. Read once, because dozens of achievements look at them. */
     val notes: Map<Int, String> by lazy { ix.map { it to l(it).note.trim() }.filter { it.second.isNotEmpty() }.toMap() }
     val words: Map<Int, List<String>> by lazy { val w = Regex("""[\p{L}\p{N}][\p{L}\p{N}'’\-]*"""); notes.mapValues { (_, t) -> w.findAll(t.lowercase()).map { it.value }.toList() } }
@@ -21,6 +28,8 @@ class Deeds(val sn: Snap) { val e = sn.e; val d = sn.data; val marks get() = d.m
     /** Longest stretch of neighbouring days for which f holds. */
     fun row(f: (Int) -> Boolean): Int { var b = 0; var n = 0; for (i in 0 until e.n) { n = if (e.logged[i] && f(i)) n + 1 else 0; b = max(b, n) }; return b }
 }
+
+private val NONE = DayLog(); private const val FEATS_ROOM = 1024
 
 /** have and need: progress. A secret one shows only a hint until it is earned. */
 class Feat(val id: String, val name: String, val how: String, val joke: String, val rarity: Rarity, val cat: Cat?, val icon: String, val group: String, val secret: Boolean, val need: Int, val have: (Deeds) -> Int)
@@ -143,7 +152,7 @@ const val PER_DAY = 2
 fun perWeek(have: Int) = if (have < 12) 4 else if (have < 36) 3 else 2
 class Wins(/** Earned but not shown yet, easiest first. */ val waiting: List<Feat>, /** How many may still be opened today. */ val today: Int)
 /** Everything earned by now that hasn't been handed out. */
-fun earned(d: Deeds): List<Feat> = FEATS.filter { it.id !in d.d.feats && d.ok(it.cat) && runCatching { it.have(d) >= it.need }.getOrDefault(false) }.sortedWith(compareBy({ it.rarity }, { it.need })).let { l -> val (now, old) = l.partition { it.need > 1 && it.have(d) == it.need }; now + old.indices.map { k -> if (k % 2 == 0) old[k / 2] else old[old.size - 1 - k / 2] } } // just reached first, then the easiest and the rarest in turn, so a rare one never waits behind fifty common ones
+fun earned(d: Deeds): List<Feat> = FEATS.filter { it.id !in d.d.feats && d.ok(it.cat) && d.got(it) >= it.need }.sortedWith(compareBy({ it.rarity }, { it.need })).let { l -> val (now, old) = l.partition { it.need > 1 && d.got(it) == it.need }; now + old.indices.map { k -> if (k % 2 == 0) old[k / 2] else old[old.size - 1 - k / 2] } } // just reached first, then the easiest and the rarest in turn, so a rare one never waits behind fifty common ones
 /** The sample year with what it would have earned by now, spread over its days. */
 fun medals(a: AppData, today: Int): Map<String, Int> = earned(Deeds(Snap(a, today))).withIndex().associate { (i, f) -> f.id to today - (i * 37) % (today - a.start + 1).coerceIn(1, 380) }
 fun wins(sn: Snap): Wins { if (!sn.data.featsOn) return Wins(emptyList(), 0); val l = earned(Deeds(sn)); val had = sn.data.feats.values; val n = minOf(PER_DAY - had.count { it == sn.today }, perWeek(sn.data.feats.size) - had.count { it > sn.today - 7 && it <= sn.today && (sn.today < LOCK || it >= LOCK) }).coerceAtLeast(0)
@@ -151,6 +160,6 @@ fun wins(sn: Snap): Wins { if (!sn.data.featsOn) return Wins(emptyList(), 0); va
     if (sn.today >= LOCK) return Wins(l, n); val (pops, rest) = l.partition { it.balloon }; return Wins(pops + rest, max(n, pops.size)) }
 val Feat.balloon get() = id.startsWith("mpop")
 /** The ones closest to being earned, for "almost there". */
-fun nearly(d: Deeds, n: Int = 3): List<Pair<Feat, Int>> = FEATS.filter { it.need > 1 && !it.hidden && it.id !in d.d.feats && d.ok(it.cat) }.map { it to runCatching { it.have(d) }.getOrDefault(0) }.filter { it.second in 1 until it.first.need }.groupBy { it.first.group + it.first.icon }.map { (_, l) -> l.minByOrNull { it.first.need }!! }.sortedByDescending { it.second.toDouble() / it.first.need }.take(n)
+fun nearly(d: Deeds, n: Int = 3): List<Pair<Feat, Int>> = FEATS.filter { it.need > 1 && !it.hidden && it.id !in d.d.feats && d.ok(it.cat) }.map { it to d.got(it) }.filter { it.second in 1 until it.first.need }.groupBy { it.first.group + it.first.icon }.map { (_, l) -> l.minByOrNull { it.first.need }!! }.sortedByDescending { it.second.toDouble() / it.first.need }.take(n)
 /** People who already have a history get the old ones quietly, all at once. */
 fun AppData.catchUp(l: List<Feat>, day: Int) = copy(feats = feats + l.associate { it.id to day - 8 })

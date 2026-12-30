@@ -70,7 +70,7 @@ private fun shrink(t: TextStyle, to: Float) = androidx.compose.foundation.text.T
     Text(say(s), m, color, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, autoSize = shrink(style, .55f))
 
 /** A title that wraps between words and gets smaller before a word would be torn apart. */
-@Composable fun Title(s: String, style: TextStyle, m: Modifier = Modifier) = BoxWithConstraints(m) { val tm = androidx.compose.ui.text.rememberTextMeasurer(); val w = constraints.maxWidth; val t = say(s); val f = remember(t, style, w) { val need = t.split(' ').maxOf { tm.measure(it, style, softWrap = false).size.width }; if (need > w) w * .98f / need else 1f }; Txt(s, if (f < 1f) style.copy(fontSize = style.fontSize * f) else style, m = Modifier.semantics { heading() }) }
+@Composable fun Title(s: String, style: TextStyle, m: Modifier = Modifier) = BoxWithConstraints(m) { val tm = androidx.compose.ui.text.rememberTextMeasurer(); val w = constraints.maxWidth; val t = say(s); val f = remember(t, style, w, tm) { val need = { k: Float -> t.split(' ').maxOf { tm.measure(it, style.copy(fontSize = style.fontSize * k), softWrap = false).size.width } }; var k = 1f; /* measured again each time: with large letters Android makes small ones grow more than big ones */ while (k > .5f && need(k) > w) k -= .04f; k }; Txt(s, if (f < 1f) style.copy(fontSize = style.fontSize * f) else style, m = Modifier.semantics { heading() }) }
 
 @Composable
 fun Panel(m: Modifier = Modifier, color: Color = pal.card, on: Color = pal.ink, pad: Dp = 18.dp, rise: Boolean = true, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -166,11 +166,11 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
 @Composable fun Note(s: String) = Panel(color = pal.sunk) { Row { Icon(Icons.Rounded.Info, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Txt(s, T.small, pal.dim, Modifier.padding(start = 10.dp)) } }
 
 @Composable fun Sheet(title: String, onClose: () -> Unit, icon: ImageVector? = iconFor(title), content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)) { Drained()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Box(Modifier.pop()) { Sym(icon, size = 42.dp) }; Spacer(Modifier.width(12.dp)) }; Txt(title, T.h1) }; content() }
     }
 
-@Composable fun Ask(title: String, text: String, yes: String, danger: Boolean = false, onNo: () -> Unit, icon: ImageVector? = if (danger) Icons.Rounded.DeleteForever else null, onYes: () -> Unit) = AlertDialog(onNo, shape = R28, containerColor = pal.card, icon = icon?.let { { Box(Modifier.pop()) { Sym(it, tone(1).text, 52.dp) } } }, title = { Txt(title, T.h2) }, text = { Txt(text) },
+@Composable fun Ask(title: String, text: String, yes: String, danger: Boolean = false, onNo: () -> Unit, icon: ImageVector? = if (danger) Icons.Rounded.DeleteForever else null, onYes: () -> Unit) = AlertDialog(onNo, shape = R28, containerColor = pal.card, icon = icon?.let { { Box(Modifier.pop()) { Sym(it, tone(1).text, 52.dp) } } }, title = { Drained(); Txt(title, T.h2) }, text = { Txt(text) },
     confirmButton = { TextButton(onYes) { Txt(yes, T.h3, if (danger) tone(1).text else pal.go) } }, dismissButton = { TextButton(onNo) { Txt("Cancel", T.h3, pal.dim) } })
 
 @Composable fun Field(value: String, hint: String, m: Modifier = Modifier, lines: Int = 1, onChange: (String) -> Unit) =
@@ -234,7 +234,7 @@ fun ClockSheet(title: String, start: Int?, c: Color = pal.btn, on: Color = Color
 @Composable
 fun DateDialog(start: Int, maxDay: Int? = null, minDay: Int? = null, onClose: () -> Unit, onPick: (Int) -> Unit) {
     val st = rememberDatePickerState(start * 86400000L, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long): Boolean { val d = (utcTimeMillis / 86400000L).toInt(); return (maxDay == null || d <= maxDay) && (minDay == null || d >= minDay) } })
-    DatePickerDialog(onClose, { TextButton({ st.selectedDateMillis?.let { onPick((it / 86400000L).toInt()) } ?: onClose() }) { Txt("Choose", T.h3, pal.go) } }, dismissButton = { TextButton(onClose) { Txt("Cancel", T.h3, pal.dim) } }, shape = R28, colors = DatePickerDefaults.colors(containerColor = pal.card)) { DatePicker(st, colors = DatePickerDefaults.colors(containerColor = pal.card)) }
+    DatePickerDialog(onClose, { Drained(); TextButton({ st.selectedDateMillis?.let { onPick((it / 86400000L).toInt()) } ?: onClose() }) { Txt("Choose", T.h3, pal.go) } }, dismissButton = { TextButton(onClose) { Txt("Cancel", T.h3, pal.dim) } }, shape = R28, colors = DatePickerDefaults.colors(containerColor = pal.card)) { DatePicker(st, colors = DatePickerDefaults.colors(containerColor = pal.card)) }
 }
 @Composable fun DateBtn(label: String, d: Int?, maxDay: Int? = null, minDay: Int? = null, today: Int, m: Modifier = Modifier, onPick: (Int) -> Unit) { var o by remember { mutableStateOf(false) }
     Tile(label, d?.let { Fmt.wdm(it) + " " + it.date().year } ?: "Choose", m, icon = Icons.Rounded.CalendarMonth) { o = true }; if (o) DateDialog(d ?: today, maxDay, minDay, { o = false }) { onPick(it); o = false } }

@@ -1,27 +1,20 @@
-<p align="center"><img src="docs/hero.png" alt="Life Tracker: See what your good days have in common"></p>
-
-<p align="center"><b>A free Android app that turns your days into a score from 0 to 100<br>and finds what your good days have in common.</b></p>
+<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="docs/art/hero.webp" width="100%" alt="Life Tracker for Android. Log your day. Fly to the Moon. A rocket rises from a phone, between the Earth and the Moon."></a>
 
 <p align="center">
-<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="https://img.shields.io/badge/Download_for_Android-APK-0B8A4D?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="42"></a>
-<a href="https://github.com/iustinian72/life-tracker-studio/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-Studio-276DF9?style=for-the-badge" alt="Download for Windows" height="42"></a>
-<a href="https://github.com/iustinian72/life-tracker-studio#linux"><img src="https://img.shields.io/badge/Get_it_for_Linux-Studio-B8860B?style=for-the-badge&logo=linux&logoColor=white" alt="Get it for Linux" height="42"></a>
+<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="docs/art/btn-android.webp" width="44%" alt="Download Life Tracker for Android"></a>
+&nbsp;
+<a href="https://github.com/iustinian72/life-tracker-studio"><img src="docs/art/btn-studio.webp" width="44%" alt="Life Tracker Studio for your PC"></a>
 </p>
 
 <p align="center">
-<img src="https://img.shields.io/github/v/release/iustinian72/life-tracker?label=version&color=555" alt="Latest version">
-<img src="https://img.shields.io/badge/Android-8.0%2B-555" alt="Android 8.0 or newer">
-<img src="https://img.shields.io/badge/languages-English%20%7C%20Rom%C3%A2n%C4%83-555" alt="English and Romanian">
+<img src="https://img.shields.io/github/v/release/iustinian72/life-tracker?style=flat-square&label=version&labelColor=0C111A&color=FF6A3D" alt="Latest version"><br>
+<b>Free. No ads, no account, no subscription.</b> Your days stay on your phone.<br>
+Android 8 or newer, in English and Romanian.
 </p>
 
 <p align="center">
-<a href="#install">Install</a> &nbsp;•&nbsp; <a href="#if-android-blocks-it">If Android blocks it</a> &nbsp;•&nbsp; <a href="#what-you-can-do-with-it">What it does</a> &nbsp;•&nbsp; <a href="#privacy">Privacy</a> &nbsp;•&nbsp; <a href="#help">Help</a>
+<a href="#install">Install</a> &nbsp;•&nbsp; <a href="#if-android-blocks-it">If Android blocks it</a> &nbsp;•&nbsp; <a href="#what-it-does">What it does</a> &nbsp;•&nbsp; <a href="#privacy">Privacy</a> &nbsp;•&nbsp; <a href="#help">Help</a>
 </p>
-
-Log your sleep, food, study, mood, screen time, habits and money in a minute or two. There are no ads, no subscription and no account, and your data stays on your phone.
-
-> [!IMPORTANT]
-> **Days count from 1 January 2027.** If you install it earlier, you can set goals, pick a theme and look around with sample data.
 
 ## Install
 
@@ -92,137 +85,67 @@ Your phone needs Android 8.0 or newer. If you have a version that you built your
 
 **Want to be sure it's the right file?** GitHub shows a SHA-256 code next to every download. The names of menus can differ a little from phone to phone.
 
-## What you can do with it
+## What it does
 
-### Log a day in a few taps
+<img src="docs/art/moonshot.webp" width="100%" alt="One big goal, one small task a day: Home with your ship on its way to the Moon, the evening screen, and the focus tree.">
 
-Pick from the values you usually log, or write the day in one sentence: *"slept 7, 35 lunch, gym an hour, mood 7"*. Steps, sleep, workouts and screen time can come from your phone. Blank fields are fine.
+Pick a goal for two weeks to six months. Home shows how far your ship is, what today asks for, and exactly when it counts. In the evening you press and hold, let go, and it flies on. On a hard day, a smaller version is enough. There are 21 missions, from sleep and sport to money and exams.
 
-<p align="center">
-<img src="docs/shots/home.webp" width="30%" alt="Home with your week as lines, the next step, safe to spend and a card for every category">
-&nbsp;&nbsp;
-<img src="docs/shots/log.webp" width="30%" alt="Logging a day in a few taps, with values from your own last weeks">
-</p>
+<img src="docs/art/ships.webp" width="100%" alt="From paper to singularity: 24 ships in one year.">
 
-### See what goes with your good days
+Every day you log brings flight hours, also without a mission. They never go down, and they lead through 24 ships.
 
-Trends shows how things are going and what moves together. The app stays quiet until your own days are clear enough, which usually takes two or three months. It says "goes with", never "causes".
+<img src="docs/art/log.webp" width="100%" alt="A whole day in one sentence: slept 7, 35 lunch, gym an hour, mood 7.">
 
-<p align="center">
-<img src="docs/shots/trends.webp" width="30%" alt="Trends with the last 30 days and what goes with them">
-&nbsp;&nbsp;
-<img src="docs/shots/phone-time.webp" width="30%" alt="Phone time by kind of app">
-</p>
+Write it, say it, or pick from the values you usually log. Steps, sleep, workouts and screen time can come from your phone. Blank fields are fine.
 
-### Test one change on yourself
+<img src="docs/art/trends.webp" width="100%" alt="What do your good days share? Trends with the last 30 days and what goes with them.">
 
-Does no phone after 22:00 help you sleep? Chance picks the days, Home tells you each morning which kind of day it is, and at the end you open an envelope with the answer.
+The app looks for what moves together in your own days. It says "goes with", never "causes", and stays quiet until your days are clear enough. That usually takes two or three months.
 
-<p align="center">
-<img src="docs/shots/try.webp" width="30%" alt="Try something: two weeks, one answer">
-&nbsp;&nbsp;
-<img src="docs/shots/lab.webp" width="30%" alt="The Experiment Lab with a running experiment">
-</p>
+<img src="docs/art/test.webp" width="100%" alt="Does it really help you? A sealed envelope with the answer to an experiment.">
 
-### Know what you can still spend
+Does no phone after 22:00 help you sleep? Chance picks the days, Home tells you each morning which kind of day it is, and at the end you open an envelope with your own answer.
 
-Plan the month, see what's safe to spend today, and ask "Can I afford it?" before you buy. Subscriptions log themselves and warn you before a free trial ends. 36 currencies to choose from. The app never connects to your bank and can't move money.
+<img src="docs/art/money.webp" width="100%" alt="What can I still spend? 65 dollars are safe today, and the month so far.">
+
+See what's safe today, plan the month, and ask "Can I afford it?" before you buy. There are 36 currencies. The app never connects to your bank and can't move money.
 
 <p align="center">
-<img src="docs/shots/money.webp" width="30%" alt="Safe to spend today and the money ahead">
-&nbsp;&nbsp;
-<img src="docs/shots/plan.webp" width="30%" alt="Planning the month with sliders">
-&nbsp;&nbsp;
-<img src="docs/shots/bills.webp" width="30%" alt="Subscriptions and bills">
+<img src="docs/art/focus.webp" width="49%" alt="Focus, until the bell: a timer for 25 minutes.">
+<img src="docs/art/journal.webp" width="49%" alt="A book for every month: the shelf of your journal.">
 </p>
-
-### Fly to the Moon
-
-A Moonshot is one personal goal for a few weeks or months. Each of the 18 missions has a tree of 31 focuses, and you hold one at a time. A flight can fail, and then you see why.
-
 <p align="center">
-<img src="docs/shots/flight.webp" width="30%" alt="A flight with the focus of the day">
-&nbsp;&nbsp;
-<img src="docs/shots/tree.webp" width="30%" alt="The focus tree">
-&nbsp;&nbsp;
-<img src="docs/shots/stars.webp" width="30%" alt="The star map with every ending">
+<img src="docs/art/streak.webp" width="49%" alt="Life happens. Streaks wait. 68 days in a row.">
+<img src="docs/art/yours.webp" width="49%" alt="A ship that is yours: your profile with 3,666 flight hours.">
 </p>
 
-### Focus, and get reminded
+Focus rounds count as study time. The journal can hold letters to yourself that open on a day you choose. Streaks wait while you're sick or away. And there are 648 achievements, 21 widgets, and a battle with a friend in the same room.
 
-Focus rounds with a bell, whose minutes count as study time. One reminder in the evening, only if you haven't logged, and one for each habit that needs it.
+<img src="docs/art/themes.webp" width="100%" alt="Which one is you? The themes Night, Deep Water, Olive Grove, Fig and Newsprint.">
 
-<p align="center">
-<img src="docs/shots/focus.webp" width="30%" alt="Focus rounds with a timer">
-&nbsp;&nbsp;
-<img src="docs/shots/reminders.webp" width="30%" alt="Reminders with a test">
-</p>
+Six themes with a character of their own, or one that changes with every season.
 
-### Write it down
+<img src="docs/art/editions.webp" width="100%" alt="As little or as much as you like: the editions Pico, Lite, Core and Ace.">
 
-A journal with a book for every month, and letters to yourself that open on a day you choose.
+| Edition | For whom |
+|---|---|
+| **Pico** | One page, black on white |
+| **Lite** | The essentials, and results that say what to do |
+| **Core** | For most people: trends, themes, widgets and every mission |
+| **Ace** | Every field and number, the full lab, and harder tiers |
 
-<p align="center">
-<img src="docs/shots/journal.webp" width="30%" alt="The Journal with a shelf of months">
-&nbsp;&nbsp;
-<img src="docs/shots/letters.webp" width="30%" alt="First lines for a letter to yourself">
-</p>
+They share the same data. You can switch at any time, and nothing is deleted.
 
-### Make it yours
-
-55 pixel characters, scenes for your profile and over 35 themes that follow the seasons, in light and dark.
-
-<p align="center">
-<img src="docs/shots/profile.webp" width="30%" alt="A profile with a pixel city behind it">
-&nbsp;&nbsp;
-<img src="docs/shots/cast.webp" width="30%" alt="Some of the 55 pixel characters">
-</p>
-
-<p align="center">
-<img src="docs/shots/t-spring.webp" width="22%" alt="The Spring theme">
-<img src="docs/shots/t-lagoon.webp" width="22%" alt="The Lagoon theme">
-<img src="docs/shots/t-halloween.webp" width="22%" alt="The Halloween theme">
-<img src="docs/shots/t-christmas.webp" width="22%" alt="The Christmas theme">
-</p>
-
-### Come back, alone or with a friend
-
-Streaks wait while you're sick or away. There are 648 achievements, a Versus battle with a friend in the same room, and a Wrapped at the end of the year.
-
-<p align="center">
-<img src="docs/shots/streaks.webp" width="30%" alt="Streaks">
-&nbsp;&nbsp;
-<img src="docs/shots/versus.webp" width="30%" alt="A Versus battle, category by category">
-&nbsp;&nbsp;
-<img src="docs/shots/wrapped.webp" width="30%" alt="The yearly Wrapped">
-</p>
-
-### Meet Tsar and Jenica
-
-A borzoi who quotes studies, and a cat who tells hard truths and sometimes turns into bread. They live on Home and can be hidden.
-
-<p align="center"><img src="docs/pets.png" width="80%" alt="Tsar, a black and white borzoi, and Jenica, a white and orange cat, in several poses"></p>
-
-**That's not all of it:** [every feature, in one list](docs/features.md).
-
-## Pick how much you want to see
-
-There are four editions with the same data. You can switch at any time, and nothing is deleted.
-
-<table>
-<tr>
-<td width="25%" align="center" valign="top"><b>Pico</b><br><img src="docs/shots/pico.webp" width="100%" alt="The Pico edition"><br>One page, black on white</td>
-<td width="25%" align="center" valign="top"><b>Lite</b><br><img src="docs/shots/lite.webp" width="100%" alt="The Lite edition"><br>The essentials, and results that say what to do</td>
-<td width="25%" align="center" valign="top"><b>Core</b><br><img src="docs/shots/core.webp" width="100%" alt="The Core edition"><br>For most people: Trends, themes, widgets, one experiment, a two-week flight</td>
-<td width="25%" align="center" valign="top"><b>Ace</b><br><img src="docs/shots/ace.webp" width="100%" alt="The Ace edition"><br>Everything, with the full lab and every mission</td>
-</tr>
-</table>
-
-## On your PC too
+<a href="https://github.com/iustinian72/life-tracker-studio"><img src="docs/art/both.webp" width="100%" alt="One day, two screens: the same flight on the phone and on the PC."></a>
 
 [Life Tracker Studio](https://github.com/iustinian72/life-tracker-studio) shows the same days on a big screen and stays in step with your phone over your own Wi-Fi. It's free as well, for Windows and [for Linux](https://github.com/iustinian72/life-tracker-studio#linux).
 
-<a href="https://github.com/iustinian72/life-tracker-studio"><img src="https://raw.githubusercontent.com/iustinian72/life-tracker-studio/main/docs/today.png" alt="Life Tracker Studio on Windows"></a>
+**That's not all of it:** [every feature, in one list](docs/features.md). Or [try it in your browser](https://lifetracker.dev/try/).
+
+<p align="center"><img src="docs/art/tsar.webp" width="100%" alt="Tsar, a black and white pixel borzoi, in several poses. He is the navigator on board."></p>
+
+Tsar is the navigator. He reads your log and tells you what he sees in it. You can hide him, but he'll wonder why.
 
 ## Privacy
 

@@ -50,4 +50,9 @@ class FirstMonthTest {
     // ---------- workouts and weight from the phone ----------
     @Test fun theWatchFillsInTheWorkout() { val p = PhoneDay(weight = 71.4, sport = listOf("Cycling", "Cycling", "Yoga"), sportMin = 95); val l = merge(DayLog(), p); assertEquals("Cycling + Yoga", l.workoutType); assertEquals(95, l.workoutMin); assertEquals(71.4, l.weight!!, 0.0); assertTrue(l.isEmpty); assertFalse(l.blank)
         assertEquals("what you typed stays", 40, merge(DayLog(workout = true, workoutMin = 40), p).workoutMin); assertEquals(70.0, merge(DayLog(weight = 70.0), p).weight!!, 0.0); val mine = l.copy(workoutMin = 60).owned(l); assertFalse("sport" in mine.auto); assertEquals(60, merge(mine, p).workoutMin); assertEquals("refreshed", 120, merge(l, p.copy(sportMin = 120)).workoutMin); assertEquals(l, DayLog.of(l.json())) }
+
+    /** Once, and only for somebody with a month of days who never flew. */
+    @Test fun aFirstFlightAfterAMonth() { fun a(n: Int) = AppData(start = t - n, days = (t - n + 1..t).associateWith { DayLog(steps = 2500.0, bed = 1380, wake = 420, mood = 7.0, phone = 90) })
+        assertNull(firstFlight(Snap(a(29), t), true)); val x = firstFlight(Snap(a(31), t), true)!!; assertEquals("body", x.plan.id); assertTrue(x.why, "Steps" in x.why && "30" in x.why); assertEquals(Goal.ORBIT, x.goal)
+        assertTrue(firstFlight(Snap(a(31), t), false)!!.plan.care.isEmpty()); val c = Conquest("a", "A", "sleep", t - 20, 14, listOf(Front("STEPS", 9000.0)), over = t - 7); assertNull("somebody who flew knows it", firstFlight(Snap(a(31).put(c), t), true)) }
 }

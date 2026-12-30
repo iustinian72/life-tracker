@@ -16,7 +16,10 @@ internal val NEW_DRIVES: List<Course> = listOf(
     Course("reset", "Re-entry", "Get back on your feet", 0xFF174A5C, 0xFF9EE4F5, "reset", listOf(S.SLEEP, S.STEPS, S.MOOD, S.WATER), "If it has been dark for weeks, or you think about hurting yourself, talk to a doctor or a crisis line today. This map can come along, it can't replace them."),
     Course("skill", "New Frontier", "Learn something new", 0xFF2B4A12, 0xFFC8F08C, "skill", listOf(S.FOCUS, S.PROD, S.PHONE)),
     Course("words", "Captain's Log", "Read and write more", 0xFF5A2222, 0xFFFFB9A8, "words", listOf(S.PHONE, S.FOCUS, S.MOOD)),
-    Course("home", "Clean Ship", "A home that runs itself", 0xFF24485A, 0xFFA9D8F0, "home", listOf(S.PROD, S.MOOD)))
+    Course("home", "Clean Ship", "A home that runs itself", 0xFF24485A, 0xFFA9D8F0, "home", listOf(S.PROD, S.MOOD)),
+    Course("make", "Supernova", "Make something of your own", 0xFF7A1F4F, 0xFFFFB3DC, "make", listOf(S.PROD, S.FOCUS, S.MOOD)),
+    Course("order", "Clear Signal", "Tidy your digital life", 0xFF1C4B5E, 0xFFA5E8FF, "order", listOf(S.PROD, S.PHONE, S.MOOD)),
+    Course("wild", "Off Course", "Do things you've never done", 0xFF2F5A1C, 0xFFD6F59A, "wild", listOf(S.STEPS, S.MOOD, S.SOCIAL)))
 
 /** Ready-made objectives for each mission. */
 val OBJECTIVES: Map<String, List<Objective>> = mapOf(
@@ -31,6 +34,9 @@ val OBJECTIVES: Map<String, List<Objective>> = mapOf(
     "skill" to listOf(Objective("A language", "I can talk for five minutes", listOf(S.FOCUS to null, S.PROD to null)), Objective("An instrument", "I play one whole song", listOf(S.FOCUS to null, S.MOOD to null)), Objective("Programming", "Something of mine runs", listOf(S.FOCUS to null, S.PROD to null, S.PHONE to null))),
     "words" to listOf(Objective("A book a month", "The pile gets smaller", listOf(S.PHONE to null, S.FOCUS to null)), Objective("Write every day", "My journal has no gaps", listOf(S.MOOD to null, S.FOCUS to null))),
     "home" to listOf(Objective("A tidy room", "I would let anyone in", listOf(S.PROD to null, S.MOOD to null)), Objective("Less stuff", "I know what I own", listOf(S.PROD to null))),
+    "make" to listOf(Objective("Finish one thing", "It stands in front of me, and it's done", listOf(S.PROD to null, S.FOCUS to null)), Objective("Make something every day", "A day without it feels incomplete", listOf(S.PROD to null, S.MOOD to null))),
+    "order" to listOf(Objective("An empty inbox", "I open my mail and nothing pulls at me", listOf(S.PROD to null, S.PHONE to null)), Objective("Find everything", "Ten seconds, and I have it", listOf(S.PROD to null, S.MOOD to null))),
+    "wild" to listOf(Objective("See more of the world", "I know places nobody showed me", listOf(S.STEPS to null, S.MOOD to null)), Objective("More stories", "I have something to tell again", listOf(S.SOCIAL to null, S.MOOD to null))),
     "sleep" to listOf(Objective("Sleep eight hours", "I wake up before the alarm and I am not tired", listOf(S.SLEEP to 8.0, S.BED to null)), Objective("In bed by eleven", "At eleven the lights are out", listOf(S.BED to 23.0, S.SLEEP to null)), Objective("The same rhythm every day", "Weekends feel like weekdays, only nicer", listOf(S.BED to null, S.WAKE to null, S.MOOD to null))),
     "body" to listOf(Objective("10,000 steps a day", "I walk without thinking about it", listOf(S.STEPS to 10000.0, S.EXER to null)), Objective("An hour of sport", "I look forward to it", listOf(S.EXER to 1.0, S.SLEEP to null)), Objective("Reach my weight", "I feel light on the stairs", listOf(S.WEIGHT to null, S.STEPS to null, S.KCAL to null))),
     "mind" to listOf(Objective("More good days", "Most evenings I say: that was a good day", listOf(S.MOOD to null, S.SOCIAL to null)), Objective("Less stress", "I breathe out before I answer", listOf(S.MOOD to null, S.SLEEP to null, S.PHONE to null))),

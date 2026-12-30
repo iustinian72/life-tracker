@@ -90,7 +90,7 @@ class Store(private val app: Context) {
 
     private fun recompute() {
         job?.cancel(); val a = data; val t = today; com.lifetracker.app.engine.Lang.mine(a); if (!demo) a.prefs["coin"].orEmpty().let { if (it != pref("coin")) setPref("coin", it) }; if (com.lifetracker.app.engine.Coins.use(pref("coin"))) Words.turn.intValue++
-        job = scope.launch { if (snap != null) delay(40); val s = withContext(Dispatchers.Default) { Snap(a, t).also { it.w.open; it.ins.topLaws; it.wins } }; snap = s; if (!demo) { facts(s); withContext(io) { runCatching { com.lifetracker.app.saveFace(app, com.lifetracker.app.faceOf(s)); com.lifetracker.app.refreshWidgets(app) } } }; saves++ }
+        job = scope.launch { if (snap != null) delay(40); val s = withContext(Dispatchers.Default) { Snap(a, t).also { it.w.open; it.ins.topLaws; it.wins } }; snap = s; if (!demo) { facts(s); withContext(Dispatchers.Default) { runCatching { plan(s) } }; withContext(io) { runCatching { com.lifetracker.app.saveFace(app, com.lifetracker.app.faceOf(s)); com.lifetracker.app.refreshWidgets(app) } } }; saves++ }
     }
 
     /** Alerts already looked at. One that ends and comes back counts as new. */
@@ -100,6 +100,15 @@ class Store(private val app: Context) {
     fun unseen(s: Snap) = nos(pref(seenKey)).let { o -> s.w.open.filter { it.level == 1 && it.no !in o } }
     /** The alert the evening notification may mention. */
     private fun note(s: Snap) { val told = nos(flags.getString("n.alerted", "")!!).filter { n -> s.w.open.any { it.no == n } }; val a = unseen(s).firstOrNull { it.name in LOUD && it.no !in told && s.today >= LOCK }; flags.edit().putString("n.alerted", told.joinToString(",")).putString("n.alert", if (a == null || pref("edition") == "PICO") "" else "${a.no}\n${a.name}\n${a.detail}").apply() }
+
+    /** Plans the messages of the next two weeks from these days. Written down in the background, so the phone can speak without opening the app. */
+    private fun plan(s: Snap) { val v = com.lifetracker.app.Cues.voices(app); val setup = CueSetup(v, flags.getString("n.logAt", "")!!.split(",").mapNotNull { it.toIntOrNull() }, runCatching { usualHours(s.today) }.getOrNull(), flags.getInt("remind", -1).let { if (it == com.lifetracker.app.Reminder.USUAL) -1 else it }, s.data.name)
+        com.lifetracker.app.Cues.setPlan(app, if (pref("edition") == "PICO" || s.today < LOCK) emptyList() else plan3(s, setup)); val g = s.campaign()?.takeIf { it.c.over == null && !it.due }; val q = g?.goal; com.lifetracker.app.Cues.live(app, if (g == null) "" else if (q == null) g.c.name else "${q.title}, day ${minOf((g.by[q.id]?.n ?: 0) + 1, g.by[q.id]?.len ?: 1)} of ${g.by[q.id]?.len}", if (g == null) "" else if (g.now?.held == true) "Held. ${g.nextText()?.let { "Tomorrow: $it" } ?: ""}" else (g.aimText() ?: ""), g?.ground ?: -1.0, if (g == null) "" else "${way(g.c.goal.km * (1 - g.ground))} to go", g?.tree?.filter { it.stand == Stand.DONE && it.end != null }?.map { x -> g.history.getOrElse(x.end!! - g.c.start) { 0.0 } }?.distinct() ?: emptyList(), g?.now?.held == true) }
+    /** Plans anew, after a setting changed. */ fun replan() { snap?.let { x -> if (!demo) scope.launch(Dispatchers.Default) { runCatching { plan(x) } } } }
+    /** Usual seconds on the phone in each hour, when the app may see them. */
+    private fun usualHours(today: Int): List<Double>? { if (!Usage.allowed(app)) return null; val l = Usage.days(app, today - 10, today - 1).values.map { it.hours }; return if (l.size < 3) null else List(24) { h -> l.map { it[h] }.average() } }
+    /** Remembers when somebody writes the day down, to ask at the right moment and not at any. */
+    private fun clocked(d: Int) { if (demo || d != today) return; val n = java.time.LocalTime.now().let { it.hour * 60 + it.minute }; val key = "$d:"; val l = flags.getString("n.logDays", "")!!.split(",").filter { it.isNotEmpty() && !it.startsWith(key) } + "$key$n"; val k = l.takeLast(14); flags.edit().putString("n.logDays", k.joinToString(",")).putString("n.logAt", k.joinToString(",") { it.substringAfter(':') }).apply() }
 
     /** The few numbers the daily notification needs, so it never has to open the database. */
     private fun facts(s: Snap) { val was = nos(pref(seenKey)); val still = was.filter { n -> s.w.open.any { it.no == n } }; if (still.size != was.size) setPref(seenKey, still.joinToString(",")); note(s); val e = s.e; val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; flags.edit().putString("n.days", days.takeLast(70).joinToString(",")).putString("n.years", days.groupBy { it.date().year }.entries.joinToString(",") { "${it.key}:${it.value.size}" }).putInt("n.streak", e.streakNow(Streak.LOG)).putString("n.name", s.data.name).putString("n.cats", s.data.cats.joinToString(",") { it.name }).putBoolean("n.rest", s.data.breakOn(s.today) != null).putString("n.habits", s.data.habitSlots(s.today).joinToString("\n") { "$it\t${s.data.habitName(it, s.today)}" }).putString("n.ticked", "${s.today}:" + (s.data.days[s.today]?.habits?.joinToString(",") ?: "")).putString("n.plan", s.data.days[s.today]?.takeIf { it.planDone == null }?.plan ?: "").putInt("n.planDay", s.today).putBoolean("n.money", Cat.FIN in s.data.cats && s.data.checkinOn && pref("edition") != "PICO")
@@ -129,7 +138,7 @@ class Store(private val app: Context) {
     private fun SQLiteDatabase.put(t: String, vararg p: Pair<String, Any>) = insertWithOnConflict(t, null, ContentValues().apply { p.forEach { (k, v) -> if (v is Int) put(k, v) else put(k, v as String) } }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it >= 0) { "the database refused the row" } }
 
     fun day(d: Int) = data.days[d] ?: DayLog()
-    fun setDay(d: Int, l0: DayLog) {
+    fun setDay(d: Int, l0: DayLog) { clocked(d);
         val was = data; val l = was.selfTicked(d, l0.owned(day(d)), today); data = data.copy(days = if (l.blank) data.days - d else data.days + (d to l)); recompute(); if (d == today && !demo) setPref("lastLog", if (l.isEmpty) "" else "$d")
         write(was) { if (l.blank) it.delete("days", "date=?", arrayOf(d.toString())) else it.put("days", "date" to d, "json" to l.json().toString()) }
     }

@@ -40,7 +40,7 @@ import android.app.*
  */
 
 val Store.rounds: Rounds? get() = Rounds.of(pref("rounds"))
-private val FOCUS_C = Color(0xFFC2410C); private val REST_C = Color(0xFF0F766E)
+/** Orange and teal, or the theme's own two where it has a scene of its own. */ private val FOCUS_C get() = if (OWNED.value) CATS.value[4] else Color(0xFFC2410C); private val REST_C get() = if (OWNED.value) CATS.value[1] else Color(0xFF0F766E)
 
 /** Rings when a part is over, also while the app is closed. Android may bring it a little late, so the notification counts down by itself. */
 object RoundBell { const val ACTION = "com.lifetracker.app.ROUND"
@@ -93,8 +93,8 @@ object RoundBell { const val ACTION = "com.lifetracker.app.ROUND"
         Tool(if (x == null) "Focus" else if (x.lap == Lap.DONE) "Done" else mmss(x.left), Icons.Rounded.Timelapse, if (x?.lap == Lap.REST) REST_C else FOCUS_C, x != null) { ctx.nav.go(Page.Sub("Focus")) }
         Tool("Breathe", Icons.Rounded.Air, REST_C) { ctx.quick("Breathe") }
         if (Cat.FIN in ctx.cats && ctx.snap.money.known) Tool("Can I afford it?", Icons.Rounded.ShoppingCart, Cat.FIN.c) { ctx.quick("Afford") }
-        Tool("Ask", Icons.Rounded.QuestionAnswer, Color(0xFF6D2FC0)) { ctx.nav.go(Page.Sub("Ask your days")) }
-        if (!ctx.store.demo && !Computer.paired(ctx.store)) Tool("On your PC", Icons.Rounded.Computer, Color(0xFF2468D8)) { ctx.nav.go(Page.Sub("Connect a computer")) }
+        Tool("Ask", Icons.Rounded.QuestionAnswer, if (OWNED.value) Cat.HEALTH.c else Color(0xFF6D2FC0)) { ctx.nav.go(Page.Sub("Ask your days")) }
+        if (!ctx.store.demo && !Computer.paired(ctx.store)) Tool("On your PC", Icons.Rounded.Computer, if (OWNED.value) Cat.PROD.c else Color(0xFF2468D8)) { ctx.nav.go(Page.Sub("Connect a computer")) }
     } }
 @Composable private fun Tool(t: String, i: ImageVector, c: Color, on: Boolean = false, go: () -> Unit) = Row(Modifier.heightIn(min = 48.dp).tap(CircleShape, give = .93f, onClick = go).background(if (on) c else pal.card).semantics(true) { role = Role.Button }.padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(36.dp).clip(CircleShape).background(if (on) Color.White.copy(alpha = .22f) else c), Alignment.Center) { Icon(i, null, Modifier.size(20.dp), tint = Color.White) }; Txt(t, T.h3, if (on) Color.White else pal.ink, Modifier.padding(start = 9.dp), 1) }
 

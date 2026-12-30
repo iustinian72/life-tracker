@@ -10,3 +10,5 @@ keystore/
 /LifeTracker-iPhone-*.zip
 # the first sketch for Windows; the real one is its own project
 /desktop/
+
+__pycache__/

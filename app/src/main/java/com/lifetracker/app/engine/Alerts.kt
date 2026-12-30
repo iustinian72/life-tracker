@@ -108,4 +108,8 @@ class Snap(val data: AppData, val today: Int) {
     val wins by lazy { wins(this) }
     /** Your level, your skills and this week's quests. */
     val levels by lazy { Levels(this) }
+    /** Every flight, read once, and each worked out once: a dozen achievements, titles and the level ask for the same ones. */
+    val conquests by lazy { data.conquests() }
+    fun flight(c: Conquest): Campaign = flown[c] ?: Campaign(this, c).also { flown[c] = it }
+    private val flown = java.util.concurrent.ConcurrentHashMap<Conquest, Campaign>()
 }

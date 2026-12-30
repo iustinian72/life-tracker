@@ -43,6 +43,7 @@
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|uiMode|layoutDirection"
             android:windowSoftInputMode="adjustResize">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="lifetracker" android:host="fly" /></intent-filter>
         </activity>
         <!-- One launcher entry per app icon. Exactly one is switched on. Written by tools/icons.mjs. -->
         <!-- icons:start -->
@@ -176,9 +177,25 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_dash" />
         </receiver>
-        <receiver android:name=".PetWidget" android:exported="true" android:label="Tsar or Jenica">
+        <receiver android:name=".PetWidget" android:exported="true" android:label="Tsar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pet" />
+        </receiver>
+        <receiver android:name=".FlightWidget" android:exported="true" android:label="The flight">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_flight" />
+        </receiver>
+        <receiver android:name=".RingsWidget" android:exported="true" android:label="The numbers of the flight">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_rings" />
+        </receiver>
+        <receiver android:name=".SplitWidget" android:exported="true" android:label="The day as a circle">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_split" />
+        </receiver>
+        <receiver android:name=".ShipWidget" android:exported="true" android:label="Your ship">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_ship" />
         </receiver>
         <receiver android:name=".LevelWidget" android:exported="true" android:label="Your level">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
@@ -261,6 +278,9 @@
         <service android:name=".WaterTile" android:exported="true" android:icon="@drawable/t_water" android:label="+250 ml water" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
         <!-- Off until the user allows it in Android's own settings. Looks for payments only. -->
         <service android:name=".data.PaymentListener" android:exported="true" android:label="Life Tracker" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>
+        <receiver android:name=".CueReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
         <receiver android:name=".ReminderReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
         </receiver>

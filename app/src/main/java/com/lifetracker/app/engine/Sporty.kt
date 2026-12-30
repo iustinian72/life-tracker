@@ -5,15 +5,17 @@ private val GYM = KIND.filter { it.value == "Gym" }.keys
 private val RUNS = setOf("Outdoor running", "Treadmill", "Trail running")
 private val BIKES = setOf("Cycling", "Mountain biking", "Spinning")
 private val BALLS = setOf("Football", "Futsal", "Basketball", "Volleyball", "Beach volleyball", "Handball", "Water polo", "Tennis", "Table tennis", "Padel", "Squash")
-private fun Deeds.did(i: Int) = l(i).workouts
-private fun Deeds.did(i: Int, vararg s: String) = l(i).workouts.any { it in s }
-private fun Deeds.ran(i: Int) = l(i).run || l(i).workouts.any { it in RUNS }
-private fun Deeds.of(i: Int, g: String) = l(i).workouts.any { KIND[it] == g }
+private fun Deeds.did(i: Int) = sports(i)
+private fun Deeds.did(i: Int, vararg s: String) = sports(i).any { it in s }
+private fun Deeds.ran(i: Int) = l(i).run || sports(i).any { it in RUNS }
+private fun Deeds.of(i: Int, g: String) = sports(i).any { KIND[it] == g }
 private fun Deeds.month(i: Int) = e.date(i).date().monthValue
 /** Different sports so far, only those from the list, so a renamed one isn't counted twice. */
 private fun Deeds.tried() = ix.flatMapTo(HashSet()) { did(it) }.filter { it in KIND }
 /** The most different things done in any seven days in a row. */
-private fun <T> Deeds.week(f: (Int) -> Collection<T>): Int = ix.maxOfOrNull { i -> (maxOf(0, i - 6)..i).flatMapTo(HashSet<T>()) { if (e.logged[it]) f(it) else emptyList() }.size } ?: 0
+private fun <T> Deeds.week(f: (Int) -> Collection<T>): Int { val by = arrayOfNulls<Collection<T>>(e.n); for (i in ix) f(i).let { if (it.isNotEmpty()) by[i] = it }; var best = 0
+    for (i in ix) { val from = maxOf(0, i - 6); var most = 0; for (j in from..i) most += by[j]?.size ?: 0; if (most <= best) continue // these seven days can't beat it
+        val s = HashSet<T>(); for (j in from..i) by[j]?.let(s::addAll); best = maxOf(best, s.size) }; return best }
 
 /** Sport: ten long roads, and what happens when you leave them. */
 internal fun B.sporty() {

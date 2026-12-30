@@ -21,6 +21,13 @@ import com.lifetracker.app.engine.*
 
 // What Android does in its own way. The iPhone app has its own version of this file (ios/); every other screen is the same on both.
 
+/** How many pages show themes to choose from. They stay in colour, or nobody could see the others from inside the black and white one. */
+private val showing = mutableIntStateOf(0)
+@Composable fun InColour() { DisposableEffect(Unit) { showing.intValue++; onDispose { showing.intValue-- } } }
+/** Takes the colour out of the whole window while the black and white theme is on: pictures, flames and all. Every sheet and dialog is a window of its own and asks for itself. */
+@Composable fun Drained() { val v = androidx.compose.ui.platform.LocalView.current; val on = NOCOLOUR.value > 0 && showing.intValue == 0
+    DisposableEffect(v, on) { val r = v.rootView; if (on) r.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }) else if (r.layerType != android.view.View.LAYER_TYPE_NONE) r.setLayerType(android.view.View.LAYER_TYPE_NONE, null); onDispose {} } }
+
 /** How many dark screens are open. The clock turns dark again only when the last one is gone. */
 private var nights = 0
 /** White clock and battery while a dark or coloured screen is open. */
@@ -67,6 +74,17 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "3.0" to listOf(
+        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Your days fly a ship", "Moonshot is now the heart of the app. Home shows how far it is, what today asks for and when it counts. All 647 tasks have a goal of their own."),
+        News(Icons.Rounded.Spa, Cat.MOOD, "Hard days are part of the flight", "A smaller version is enough on a hard day, and days in reserve step in by themselves. If you do more than you had to, that counts too."),
+        News(Icons.Rounded.Diamond, Cat.FIN, "A ship that grows with you", "Flight hours take the place of levels and points. They never go down, and 24 hulls lead from Paper to Singularity. You can turn the ship with a finger."),
+        News(Icons.Rounded.NotificationsActive, Cat.HEALTH, "Reminders at the right moment", "Half an hour before lights off, in the hour your phone usually wins, on the morning you can land. You choose how many, and see them before they come."),
+        News(Icons.Rounded.Pets, Cat.MOOD, "Tsar moves on board", "He reads your log and tells you what he sees in it. Jenica stays in the pictures of everybody who chose her."),
+        News(Icons.Rounded.Widgets, Cat.NUTR, "Five new widgets", "The flight with its button, its numbers as rings, the day as a circle, your ship, and Tsar."),
+        News(Icons.Rounded.NightsStay, Cat.SCREEN, "Tonight's real stars", "The brightest stars stand where they really are at this hour, as seen from Romania, and the Moon has tonight's phase. The new look is called Night; the seasons are still under Look."),
+        News(Icons.Rounded.Palette, Cat.HABITS, "Six themes with a character", "Night, City Lines, Deep Water, Olive Grove, Fig, and Newsprint in black and white. Or Through the Year, which changes with every season and holiday."),
+        News(Icons.Rounded.AccountTree, Cat.HABITS, "Trees with shapes of their own", "All 21 focus trees are drawn anew, three of them for new missions. Coloured areas and a red OR show where you choose, and a plus shows which branches belong together."),
+        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "A first flight that fits", "After 30 logged days, Home offers one Moonshot once: the mission your own days say you'd gain the most from, with the reason. In Core and Ace.")),
     "2.3" to listOf(
         News(Icons.Rounded.CurrencyExchange, Cat.FIN, "Your own currency", "36 to choose from, under Settings. It shows everywhere, also on your computer. Sums you already logged keep their numbers."),
         News(Icons.Rounded.Spa, Cat.NUTR, "Lite, from scratch", "Only the essentials: how the day went, and results in plain sentences that say what to do. One quiet colour that follows the season."),

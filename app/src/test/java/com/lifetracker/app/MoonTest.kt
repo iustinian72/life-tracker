@@ -1,0 +1,69 @@
+package com.lifetracker.app
+
+import com.lifetracker.app.engine.*
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.math.abs
+
+/** The rules of 3.0: what a day of a flight can be, days in reserve, goals that climb, flight hours and the ship. */
+class MoonTest {
+    private val t = day(2028, 3, 10)
+    private fun flight(plot: String = "body", grade: Grade = Grade.ONE, days: Int = 45, ago: Int = 20, strict: Boolean = false, log: (Int) -> DayLog = { DayLog(steps = 5000.0, mood = 6.0) }): Pair<AppData, Conquest> { val s = t - ago; val c = Conquest("q", "x", plot, s, days, listOf(Front("STEPS", 8000.0), Front("MOOD", 8.0)), "", null, Goal.MOON, grade, strict = strict)
+        return AppData(start = s - 40, days = (s - 40..t).associateWith { log(it - s) }).put(c).aim("q", c.plan.tree.root.id, s) to c }
+    private fun fly(a: AppData, c: Conquest, d: Int = t) = Campaign(Snap(a, d), c)
+    private val Tree.root get() = all.first { it.y == 0.0 }
+
+    @Test fun everyFocusHasAGoal() { for (p in DRIVES.filter { it.id in TREES }) { val g = GOALS_OF.getValue(p.id); assertEquals(p.id, p.tree.all.map { it.id }.toSet(), g.keys); for ((k, b) in g) { val len = p.tree.all.first { it.id == k }.days; for (n in 0 until len) { val s = b.text(n, len); assertFalse("${p.id} $k $s", '{' in s || s.isBlank()) }; assertTrue("${p.id} $k", b.enough.isNotBlank() && b.enough != b.text(0, len)); if (b.timer) assertTrue("${p.id} $k", b.minutes(0, len) in 1..180) } } }
+    @Test fun goalsClimb() { val b = barOf("mind", "sit")!!; assertEquals(listOf(5, 7, 9, 11, 13, 15), (0..5).map { b.minutes(it, 6) }); val w = barOf("words", "writ")!!; assertTrue(w.text(0, 5).startsWith("80 ")); assertTrue(w.text(4, 5).startsWith("200 ")); assertTrue(w.climbs && !barOf("sleep", "nap")!!.climbs) }
+    /** The small version: nothing gained, nothing lost, and only twice in a week. */
+    @Test fun enoughKeepsTheFlightAlive() { var (a, c) = flight(ago = 9); val r = c.plan.tree.root.id; a = a.tick("q", r, t - 9); val k = fly(a.small("q", r, t - 8), c, t - 7).moves[1]; assertEquals("small", k.what); assertEquals(0, k.gain + k.loss)
+        for (d in t - 8..t - 1) a = a.small("q", r, d); val g = fly(a, c); assertEquals(listOf("small", "small", null, null, null, null, null, "small"), g.moves.drop(1).take(8).map { it.what }); assertEquals(Kind.ENOUGH, g.kind(g.moves[1])); assertEquals(Kind.QUIET, g.kind(g.moves[3]))
+        assertTrue("not on the hardest tier", fly(a, c.copy(grade = Grade.THREE)).moves.none { it.what == "small" }); assertTrue("not on older flights", fly(a, c.copy(strict = true)).moves.none { it.what == "small" }) }
+    @Test fun aStrongDayCarriesAWeakOne() { val (a0, c) = flight(ago = 6) { DayLog(steps = if (it in 0..1) 15000.0 else 1000.0, mood = 3.0) }; var a = a0; val r = c.plan.tree.root.id; for (d in t - 6..t - 5) { val g = fly(a, c, d); a = a.tick("q", g.goal?.id ?: r, d); if (fly(a, c, d).goal == null) a = a.aim("q", fly(a, c, d).open.first().idea.id, d) }
+        val g = fly(a, c); assertEquals("a low mood is no reason to get less", listOf(Kind.BEYOND, Kind.BEYOND), g.moves.take(2).map { g.kind(it) }); assertEquals(2, g.moves[1].store); assertEquals(listOf(Kind.COVERED, Kind.COVERED, Kind.QUIET), g.moves.drop(2).take(3).map { g.kind(it) }); assertEquals(0, g.moves.drop(2).take(2).sumOf { it.loss }); assertEquals(0, g.store) }
+    @Test fun nobodyHoardsDays() { var (a, c) = flight(ago = 12) { DayLog(steps = 15000.0, mood = 7.0) }; for (d in t - 12..t) { var g = fly(a, c, d); if (g.goal == null) a = a.aim("q", g.route.firstOrNull { g.by[it.id]?.stand == Stand.OPEN }?.id ?: g.open.first().idea.id, d); g = fly(a, c, d); a = a.tick("q", g.goal!!.id, d) }; assertTrue(fly(a, c).moves.all { it.store <= 2 }); assertTrue(fly(a, c.copy(grade = Grade.THREE)).moves.all { it.store <= 1 }) }
+    /** More sleep, less food or more pain is never worth a reward. */
+    @Test fun moreIsNotAlwaysBetter() { for (p in listOf("sleep", "body")) { var (a, c) = flight(p, ago = 2) { DayLog(steps = 1000.0, mood = 5.0) }; a = a.tick("q", c.plan.tree.root.id, t - 1).further("q", t - 1); assertEquals(p, p == "body", fly(a, c).moves[1].far) } }
+    @Test fun oldFlightsKeepTheirRules() { val (a, c) = flight(); assertFalse(a.conquests().single().strict); val old = a.copy(prefs = a.prefs - "cqv:q:3"); assertTrue(old.conquests().single().strict); assertEquals(c.copy(strict = true), old.conquests().single()); assertTrue("saving doesn't change them", old.put(old.conquests().single().copy(name = "y")).conquests().single().strict) }
+    @Test fun hoursNeverGoDown() { val (a, c) = flight(ago = 15); val r = c.plan.tree.root.id; var last = 0; for (d in t - 15..t) { val h = Hours(Snap(a.tick("q", r, t - 15).copy(days = a.days.filterKeys { it <= d }), d)); assertTrue(h.total >= last); last = h.total; assertTrue(h.days.all { it in 0..26 }) } }
+    /** An honest bad day is worth as much as a good one. */
+    @Test fun badDaysCountTheSame() { assertEquals(plain(9.0, 14000.0), plain(1.0, 200.0)) }
+    private fun plain(m: Double, st: Double): Int { val d = (t - 9..t).associateWith { DayLog(mood = m, steps = st, phone = 300) }; return Hours(Snap(AppData(start = t - 9, days = d), t)).total }
+    @Test fun nobodyLosesTheirStone() { val sn = Snap(Demo.make(t, days = 380, start = t - 379), t); val a = sn.data.keepHull(sn); val h = Hours(Snap(a, t)); assertTrue("${h.hull} ${sn.levels.tier}", h.hull.ordinal >= sn.levels.tier.ordinal); assertEquals(a, a.keepHull(sn)); println("sample: ${h.total} hours, ${h.hull}, was ${sn.levels.tier}, usual ${h.usual}, next in ${h.eta}") }
+    @Test fun theLadderHasNoGaps() { assertEquals(Tier.entries.size, HULL_HOURS.size); assertEquals(HULL_HOURS.toList(), HULL_HOURS.sorted().distinct()); val steps = HULL_HOURS.toList().zipWithNext { x, y -> y - x }; assertTrue("$steps", steps.max() <= 1000); assertEquals(Rank.CADET, Rank.of(Tier.PAPER)); assertEquals(Rank.PIONEER, Rank.of(Tier.SINGULARITY)) }
+    @Test fun thereIsSomethingOnTheWay() { for (g in Goal.entries) { val l = marksOf(g); assertEquals(l.map { it.km }, l.map { it.km }.sorted()); assertTrue(l.last().km < g.km); val held = when (g) { Goal.ORBIT -> 13; Goal.MOON -> 28; Goal.MARS -> 75 }; val n = (0 until held).count { passed(g, g.km * it / held, g.km * (it + 1) / held) != null }; println("$g: something on $n of $held days"); assertTrue(ahead(g, 0.0) != null) } }
+    @Test fun lowDaysAreHandledWithCare() { val (a, c) = flight(ago = 8) { DayLog(steps = 5000.0, mood = if (it > 5) 2.0 else 7.0) }; assertTrue(fly(a, c).gentle); val (b, e) = flight(ago = 0) { DayLog(steps = 5000.0, mood = 7.0) }; assertFalse(fly(b, e).gentle) }
+    private fun at(y: Int, m: Int, d: Int, h: Int): Luna { return lunaAt(java.time.LocalDateTime.of(y, m, d, h, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()) }
+    /** Known moments: a full Moon, a new one, and how near and far it was. */
+    @Test fun theMoonIsWhereItShouldBe() { assertEquals(.5, at(2024, 9, 18, 3).phase, .02); assertTrue(at(2024, 4, 8, 18).phase.let { it < .02 || it > .98 }); assertEquals(357_300.0, at(2024, 9, 18, 13).km, 1500.0); assertEquals(406_300.0, at(2024, 10, 2, 20).km, 1500.0) }
+    @Test fun orionStandsInTheSouthInWinter() { val ms = java.time.LocalDateTime.of(2027, 1, 15, 20, 30).toInstant(java.time.ZoneOffset.UTC).toEpochMilli(); val l = skyAt(ms, 2.0, 1.4); assertTrue(l.count { it.real } >= 8); val belt = l.filter { it.real && abs(it.x - .5f) < .5f }; assertTrue(belt.isNotEmpty()); assertTrue(l.size in 80..900) }
+    @Test fun theEveningSaysSomethingTrue() { var (a, c) = flight(ago = 12) { DayLog(steps = 9000.0, mood = 6.0) }; val said = ArrayList<String>(); for (d in t - 12..t) { var g = fly(a, c, d); if (g.goal == null) a = a.aim("q", g.route.firstOrNull { g.by[it.id]?.stand == Stand.OPEN }?.id ?: g.open.first().idea.id, d); if (d == t - 5) a = a.small("q", fly(a, c, d).goal!!.id, d) else if (d != t - 4) a = a.tick("q", fly(a, c, d).goal!!.id, d); g = fly(a, c, d); evening(g.sn, g)?.let { said += "${it.title} | ${it.line} | +${it.hours} h | ${it.next} | ${it.soon}" } }
+        println(said.joinToString("\n")); assertTrue(said.size >= 11); assertTrue(said.none { "!" in it || "null" in it || "NaN" in it }); assertTrue(said.map { it.substringBefore(" | +") }.toSet().size >= said.size - 3) }
+    private fun night(ago: Int, held: Int): Pair<AppData, Conquest> { val s = t - ago; val c = Conquest("q", "x", "sleep", s, 45, listOf(Front("SLEEP", 8.0), Front("BED", 22.75)), "", null, Goal.MOON, Grade.ONE)
+        var a = AppData(start = s - 40, days = (s - 40..t - 1).associateWith { d -> DayLog(bed = if (Fmt.wd(d) in 5..6) 30 else 1410, wake = if (Fmt.wd(d) >= 6) 540 else 405, phone = 200) }).put(c); for (d in s until s + held) { var g = fly(a, c, d); if (g.goal == null) { a = a.aim("q", (g.route.firstOrNull { g.by[it.id]?.stand == Stand.OPEN } ?: g.open.first().idea).id, d); g = fly(a, c, d) }; a = a.tick("q", g.goal!!.id, d) }
+        if (fly(a, c).goal == null && held > 0) a = a.aim("q", "eve", s + held - 1); return a to c }
+    /** Two weeks of messages for somebody who flies, and for somebody who has stopped looking. */
+    @Test fun messagesFitTheirMoment() { val (a, c) = night(6, 6); for (v in listOf(Voices.QUIET, Voices.NORMAL, Voices.FULL)) { val l = plan3(Snap(a, t), CueSetup(v, listOf(1290, 1300, 1310, 1275, 1330), List(24) { if (it == 22) 2400.0 else 300.0 })); println("$v\n" + l.take(9).joinToString("\n") { "  ${it.day - t} ${it.min / 60}:${"%02d".format(it.min % 60)} [${it.kind}] ${it.title} | ${it.text} ${it.acts} ${it.sub}" })
+            assertTrue(l.groupBy { it.day }.values.all { it.size <= v.most }); assertTrue(l.none { "null" in it.text || "!" in it.text || ".." in it.text || it.title.length > 60 }); assertTrue(l.all { it.min in 300..1440 }); assertEquals(l.map { it.title }, Cue.unpack(Cue.pack(l)).map { it.title }) }
+        assertTrue("nobody is called for two weeks", plan3(Snap(a, t), CueSetup()).count { it.day - t > 4 } <= 3); assertTrue(plan3(Snap(a, t), CueSetup(Voices.OFF)).isEmpty()) }
+    @Test fun aHeldDayIsLeftInPeace() { val (a, c) = night(6, 6); val b = a.tick("q", fly(a, c).goal!!.id, t); assertTrue(plan3(Snap(b, t), CueSetup(Voices.FULL)).none { it.day == t && it.kind in setOf("ask", "brief", "nudge", "week") }) }
+    @Test fun withoutAMissionItAsksForTheDay() { val a = AppData(start = t - 20, days = (t - 20..t - 1).associateWith { DayLog(mood = 6.0, steps = 5000.0) }); val l = plan3(Snap(a, t), CueSetup()); println(l.joinToString("\n") { "  ${it.day - t} ${it.min / 60}:${"%02d".format(it.min % 60)} ${it.title} | ${it.text}" }); assertTrue(l.isNotEmpty() && l.first().open == "log") }
+
+    /** A mission travels as a short code, says nothing about its sender, and nonsense opens nothing. */
+    @Test fun missionsCanBePassedOn() { for (d in DRIVES.filter { it.id != "free" }) for (g in Goal.entries) { val q = Invite(d.id, g, Grade.TWO, g.lens.last()); assertEquals(q, Invite.read("Fly this with me: ${q.link} see you")); assertTrue(q.code, q.code.length < 40) }
+        val c = Conquest("x", "My own secret name", "sleep", LOCK, 60, listOf(Front("SLEEP", 8.0)), "a vow nobody should read"); assertFalse("secret" in Invite.of(c).link || "vow" in String(java.util.Base64.getUrlDecoder().decode(Invite.of(c).code.drop(4)))); listOf("", "LTM1", "LTM1!!!", "LTM1AAAA", "hello LTM1" + "z".repeat(300)).forEach { assertNull(it, Invite.read(it)) } }
+
+    /** A run is compared kindly, and only with runs before it. */
+    @Test fun runsAreCompared() { fun r(d: Int, km: Double, min: Double) = RunDay(LOCK + d, km, min)
+        assertTrue(runSays(emptyList(), r(1, 5.0, 30.0))!!.startsWith("Your first")); val l = listOf(r(1, 5.0, 30.0), r(3, 5.2, 31.2), r(5, 8.0, 52.0)); assertTrue("longest" in runSays(l, r(7, 9.0, 60.0))!!); assertTrue("fastest" in runSays(l, r(7, 5.0, 27.0))!!); assertTrue("easier" in runSays(l, r(7, 5.0, 33.0))!!); assertTrue("same pace" in runSays(l, r(7, 5.0, 30.0))!!)
+        var a = AppData(start = LOCK); a = a.runNote(LOCK, RunKind.EASY, 4); assertEquals(RunKind.EASY, a.runKind(LOCK)); assertEquals(4, a.runEffort(LOCK)); assertTrue(a.runNote(LOCK, null, 0).prefs.isEmpty()) }
+    /** The ring adds up to the whole, and no two shown categories share a colour. */
+    @Test fun theRingAddsUp() { val list = (1..12).map { "c$it" }; val s = shares(list.associateWith { it.drop(1).toDouble() * 10 }, list); assertEquals(1.0, s.sumOf { it.part }, 1e-9); assertEquals(6, s.size); assertEquals("Everything else", s.last().name); assertEquals(5, s.dropLast(1).map { it.slot }.toSet().size); assertTrue(shares(emptyMap(), list).isEmpty())
+        val m = Snap(Demo.make(day(2027, 6, 12)), day(2027, 6, 12)).money; val p = MonthPace(m); assertEquals(m.now.spent, p.spent, .01); assertTrue(p.now.toList().zipWithNext().all { (x, y) -> y >= x - 1e-9 }) }
+
+    /** What was passed stays passed in the right order, and nothing ahead has a day. */
+    @Test fun theRouteFitsTheFlight() { val t = day(2027, 6, 12); val sn = Snap(Demo.make(t), t); val g = sn.campaign()!!; val l = route(g); val seen = l.filter { it.day != null }; assertTrue(seen.isNotEmpty() && seen.size < l.size); assertTrue(l.zipWithNext().all { (a, b) -> a.km < b.km }); assertTrue(seen.zipWithNext().all { (a, b) -> a.day!! <= b.day!! }); assertTrue(seen.all { it.day!! in g.c.start..t }); assertTrue(l.filter { it.day == null }.all { it.km > g.ground * g.c.goal.km - 1 })
+        val s = sights(sn); assertEquals(3, s.size); s.values.forEach { (a, b) -> assertTrue("$a of $b", a in 0..b && b > 5) } }
+    /** Missions about low days and quitting never start without the note about getting help. */
+    @Test fun gentleMissionsCarryTheirNote() { for (k in listOf("mind", "quit", "reset")) assertTrue(k, driveOf(k).care.length > 40) }
+}

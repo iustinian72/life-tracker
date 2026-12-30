@@ -31,7 +31,7 @@ val TONES = listOf(0xFF6B4BD8, 0xFF2468D8, 0xFF0B7C93, 0xFF1E7F4B, 0xFF7A6A00, 0
 /** Pictures for a profile: a letter, or one of the two in a pose. */
 val PET_FACES: List<String> = listOf("sit", "sithappy", "front", "fronttongue", "frontlean", "wink", "tilt", "wag", "howl", "yawn", "wild1", "belly1", "sleep", "bow", "sniff", "nose", "sit_read", "sit_lab", "sit_money", "sit_music", "sit_night", "sit_party", "sit_pen", "sit_flag").filter { it in TSAR.poses }.map { "tsar:$it" } + listOf("sit", "sithappy", "front", "frontloaf", "fronttongue", "bread", "roll1", "derp", "nose", "box", "melt", "scream", "wink", "leap", "belly1", "sleep", "howl", "wild1", "lick1", "sit_read", "sit_lab", "sit_money", "sit_music", "sit_night", "sit_party", "sit_pen", "sit_flag").filter { it in JENICA.poses }.map { "jenica:$it" }
 val FACES: List<String> = listOf("letter") + PORTRAITS.map { "art:${it.id}" } + PET_FACES + SIGNS.flatMap { it.second }.map { "sign:$it" }
-fun faceArt(f: String): Pair<Pet, String>? = f.split(":").takeIf { it.size == 2 && it[0] != "sign" && it[0] != "art" }?.let { petOf(it[0]) to it[1] }
+fun faceArt(f: String): Pair<Pet, String>? = f.split(":").takeIf { it.size == 2 && it[0] != "sign" && it[0] != "art" }?.let { (if (it[0] == "jenica") JENICA else TSAR) to it[1] }
 const val PINS = 6
 /** What is shown of somebody. [title]: the id of an achievement whose name serves as a title, or empty for the rank. */
 class Look(val tone: Int = 0, val face: String = "letter", val title: String = "", val pins: List<String> = emptyList(), val level: Int = 0, val points: Int = 0, val frame: String = "ring", val art: String = "glow", /** Numbers under the name. */ val stats: List<Pair<String, Double>> = emptyList()) {

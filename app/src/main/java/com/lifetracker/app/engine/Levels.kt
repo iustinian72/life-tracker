@@ -54,7 +54,7 @@ class Levels(val sn: Snap) { private val e = sn.e; private val a = sn.data
         fun at(day: Int) = (day - e.first).coerceIn(0, e.n - 1)
         if (a.featsOn) a.feats.forEach { (k, d) -> feat(k)?.let { medals[at(d)] += worth(it.rarity) } }
         a.trials.filter { a.opened(it) }.forEach { trials[at(a.nums["labopen_${it.id}"]?.toInt()?.takeIf { d -> d in e.first..sn.today } ?: sn.today)] += 80 }
-        a.conquests().filter { it.over != null }.forEach { c -> wars[at(c.over!!)] += Campaign(sn, c).worth } }
+        sn.conquests.filter { it.over != null }.forEach { c -> wars[at(c.over!!)] += sn.flight(c).worth } }
     val points = Points(listOf("Days logged" to plain.sum(), "Bonus for days in a row" to extra.sum(), "Weekly quests" to quests.sum(), "Experiments finished" to trials.sum(), "Moonshots flown" to wars.sum(), "Achievements" to medals.sum()).filter { it.second > 0 })
     /** Points for quests finished on a day. */ fun quested(i: Int) = quests[i]
     /** Everything a day brought. */ fun gained(i: Int) = plain[i] + extra[i] + quests[i] + medals[i] + trials[i] + wars[i]

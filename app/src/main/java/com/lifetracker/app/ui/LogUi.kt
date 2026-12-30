@@ -27,8 +27,8 @@ fun filled(l: DayLog, c: Cat, habits: Int, d: AppData): Pair<Int, Int> { val f =
     return f.count { it } to f.size }
 
 @Composable
-fun LogScreen(day: Int, at: String = "") {
-    val ctx = LocalCtx.current; val st = ctx.store; val today = ctx.today; val l = st.day(day); var cal by remember { mutableStateOf(false) }; var quick by rememberSaveable(day) { mutableStateOf(at.isEmpty() && st.pref("logall") != "1") }; var clear by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
+fun LogScreen(day: Int, at: String = "") { /* Ace opens with every field and exact numbers. */ val exact = LocalEdition.current == Edition.ACE
+    val ctx = LocalCtx.current; val st = ctx.store; val today = ctx.today; val l = st.day(day); var cal by remember { mutableStateOf(false) }; var quick by rememberSaveable(day) { mutableStateOf(at.isEmpty() && st.pref("logall") != "1" && !exact) }; var clear by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
     fun set(f: (DayLog) -> DayLog) = ctx.log(day, f = f)
     fun go(d: Int) { if (d <= today) ctx.nav.replace(Page.Log(d)) }
     val late = rememberHour() < 4 && day == today && l.isEmpty && day - 1 >= ctx.data.start && st.day(day - 1).isEmpty
@@ -47,7 +47,7 @@ fun LogScreen(day: Int, at: String = "") {
             RoundBtn(Icons.Rounded.CalendarMonth, "Choose a day") { cal = true } }
             if (day == today) { if (!quick && !plain) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { if (Cat.FIN in cats) Pill("Purchase", true, Cat.FIN.c, Cat.FIN.on, Icons.Rounded.ShoppingBag) { add = "Expense" }; Pill("Lock in", icon = Icons.Rounded.CenterFocusStrong) { ctx.lockIn() }; if (Cat.NUTR in cats) Pill("+${ctx.data.cup} ml", icon = Icons.Rounded.WaterDrop) { ctx.addWater(ctx.data.cup.toDouble()) }; Pill("Timer", icon = Icons.Rounded.Timer) { ctx.quick("Timer") }; if (Cat.FIN in cats) Pill("Can I afford it?", icon = Icons.Rounded.QuestionAnswer) { ctx.quick("Afford") } }; Box(Modifier.padding(top = 10.dp)) { BackCard(ctx) } } }
         if (late) item { Panel(color = tone(6).soft, on = tone(6).text, pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.DarkMode, null, Modifier.size(32.dp)); Column(Modifier.padding(start = 12.dp)) { Txt("It's past midnight", T.h2); Txt("Do you mean the day that just ended?", T.body) } }; Spacer(Modifier.height(12.dp)); BigButton("Log yesterday", tone(6).text, if (pal.dark) pal.card else Color.White, icon = Icons.AutoMirrored.Rounded.ArrowBack) { go(day - 1) } } }
-        if (!plain) item { Tabs(listOf(true, false), quick, label = { if (it) "In a few taps" else "Every field" }, icon = { if (it) Icons.Rounded.Bolt else Icons.Rounded.Checklist }) { quick = it; if (day == today) st.setPref("logall", if (it) "" else "1") } }
+        if (!plain) item { Tabs(if (exact) listOf(false, true) else listOf(true, false), quick, label = { if (it) "In a few taps" else "Every field" }, icon = { if (it) Icons.Rounded.Bolt else Icons.Rounded.Checklist }) { quick = it; if (day == today && !exact) st.setPref("logall", if (it) "" else "1") } }
         if (quick) { if (!plain) item { SentenceBox(ctx, day) }; if (plain) item { DaySteps(day, today, ::go) }; quickLine(ctx, day, stops(ctx.data, day), { add = "Expense" }) } else {
         if (plain) item { DaySteps(day, today, ::go) } else item { val mon = day - Fmt.wd(day) + 1; Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { RoundBtn(Icons.Rounded.ChevronLeft, "Week before", size = 40.dp) { go(day - 7) }
             for (d in mon..mon + 6) { val sel = d == day; val k = ctx.e.idx(d); val sc = if (k in 0 until ctx.e.n) ctx.e[S.LIFE][k] else NA; val has = ctx.data.days[d]?.let { !it.isEmpty || it.auto.isNotEmpty() } == true || ctx.data.txs.any { it.date == d }; val lv = Level.score(sc, ctx.e.target(null))
@@ -135,8 +135,7 @@ private typealias Set = ((DayLog) -> DayLog) -> Unit
     if (l.workout || l.workoutMin != null || l.workoutType.isNotEmpty()) { Extra(l.workoutType.isNotEmpty()) { WorkoutPick(ctx, l, set) }
         val own = remember(ctx.data.days, d, l.workoutType) { usualMinutes(ctx.data.days, d, l.workouts) }
         DurSlide("Workout time", l.workoutMin, c, 3.0, maxH = 4, hint = hints(d, { it.workoutMin }, { it.toDouble() }, { Math.round(it / 5).toInt() * 5 }).let { h -> if (own == null) h else h.filter { it.first != "Usual" && it.second != own } + ("Usual" to own) }) { v -> set { x -> x.copy(workoutMin = v) } } }
-    Extra(l.run) { Toggle("Run", l.run, c.c) { on -> set { it.copy(run = on) } } }
-    if (l.run || l.runMin != null || l.runKm != null || l.runSpeed != null) RunFields(l, c.mark, set)
+    Extra(l.run || l.runMin != null || l.runKm != null) { RunCard(ctx, l, d, c, { NumSlide("Distance", l.distance?.let { round(it * 100) / 100 }, "km", c, max(12.0, ceil((l.distance ?: 0.0) * 1.3)), .1, 300.0, quick = listOf(.5, 1.0, 5.0), one = true) { v -> set { x -> x.runDistance(v) } } }, set) }
     val ex = listOfNotNull(l.workoutMin?.toDouble(), l.runMinutes); if (ex.isNotEmpty()) LevelTag("Exercise ${Fmt.dur(ex.sum() / 60)}", Level.higher(ex.sum() / 60, g(G.EXER, d))) }
 
 @Composable fun TextSheet(title: String, hint: String, onClose: () -> Unit, start: String = "", onSave: (String) -> Unit) { var t by remember { mutableStateOf(start) }; Sheet(title, onClose) { Field(t, hint) { t = it.take(60) }; BigButton("Save", enabled = t.isNotBlank()) { onSave(t.trim()) } } }

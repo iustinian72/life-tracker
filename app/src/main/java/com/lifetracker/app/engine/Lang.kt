@@ -14,9 +14,9 @@ object Lang {
     /** The user's name, which the app likes to put in the middle of a sentence. */
     @Volatile var name = ""
     val on get() = pack != null
-    /** What the user named: habits, trackers, events, subscriptions. A name of their own is never translated, also not in the middle of a sentence; one the app suggested still is. */
+    /** What the user named: habits, trackers, events, subscriptions, flights. A name of their own is never translated, also not in the middle of a sentence; one the app suggested still is. */
     @Volatile private var own: Set<String> = emptySet()
-    fun mine(a: AppData) { val l = (a.habitNames.map { it.name } + a.trackers.map { it.name } + a.events.map { it.name } + a.subs.map { it.name } + a.pots.map { it.name } + a.wishes.map { it.name } + a.owes.map { it.who } + a.conquests().map { it.name } + a.trials.map { it.what }).map { it.trim() }.filter { it.length > 2 }.toHashSet(); if (l != own) { own = l; seen.clear() } }
+    fun mine(a: AppData) { val l = (a.habitNames.map { it.name } + a.trackers.map { it.name } + a.events.map { it.name } + a.subs.map { it.name } + a.pots.map { it.name } + a.wishes.map { it.name } + a.owes.map { it.who } + a.conquests().flatMap { listOf(it.name, it.vow) } + a.trials.map { it.what }).map { it.trim() }.filter { it.length > 2 }.toHashSet(); if (l != own) { own = l; seen.clear() } }
 
     fun off() { pack = null; seen.clear() }
     fun load(json: String) { val o = JSONObject(json); val exact = HashMap<String, String>(); val by = HashMap<String, MutableList<Pat>>()
@@ -59,6 +59,7 @@ object Lang {
     /** Romanian writes 5.374 and 62,5 where English writes 5,374 and 62.5. Version numbers stay as they are, and doing it twice changes nothing. */
     private val THOUSANDS = Regex("""(?<![\d.,/\p{L}])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d|[.,]\d)"""); private val DECIMALS = Regex("""(?<![\d.,/\p{L}])(?<!ersiunea )(?<!Tracker )\d+\.\d{1,2}(?![\d/]|[.,]\d)""")
     private fun numbers(s: String) = DECIMALS.replace(THOUSANDS.replace(s) { m -> m.value.map { if (it == ',') '.' else if (it == '.') ',' else it }.joinToString("") }) { it.value.replace('.', ',') }
-    private fun polish(s0: String) = COUNT.replace(numbers(dates(s0))) { m -> val n = m.groupValues[1].trimEnd('.', ',').replace(".", "").replace(',', '.').toDoubleOrNull(); val k = n?.takeIf { it == Math.floor(it) }?.toLong()?.rem(100); if (n != null && n >= 20 && k != null && (k == 0L || k >= 20)) "${m.groupValues[1]} de ${m.groupValues[3]}" else m.value }
+    /** Romanian opens a quotation at the bottom: „so”. */ private val QUOTED = Regex("\u201C([^\u201C\u201D\u201E]*)\u201D")
+    private fun polish(s0: String) = COUNT.replace(numbers(dates(QUOTED.replace(s0) { "\u201E${it.groupValues[1]}\u201D" }))) { m -> val n = m.groupValues[1].trimEnd('.', ',').replace(".", "").replace(',', '.').toDoubleOrNull(); val k = n?.takeIf { it == Math.floor(it) }?.toLong()?.rem(100); if (n != null && n >= 20 && k != null && (k == 0L || k >= 20)) "${m.groupValues[1]} de ${m.groupValues[3]}" else m.value }
 }
 fun tr(s: String) = Lang.tr(s)

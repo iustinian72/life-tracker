@@ -48,7 +48,7 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 
 ## Keep going
 
-- **Moonshot** (in Ace, a two-week flight in Core): One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions, each with a focus tree: one focus at a time, two paths that shut each other out, effects that last as long as you keep them, conditions your log opens, and three tiers with focuses and endings of their own. A flight can fail, and a debrief shows why. With a star map that keeps every ending, a log of every change and what came after, and its own journal.
+- **Moonshot** (in Ace, a two-week flight in Core): One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 21 missions, each with a focus tree of its own shape: one focus at a time, some paths that shut each other out and some that belong together, effects that last as long as you keep them, conditions your log opens, and three tiers with focuses and endings of their own. A flight can fail, and a debrief shows why. With a star map that keeps every ending, a log of every change and what came after, and its own journal.
 - **Levels**: 24 tiers, a level for every category, three quests a week, and the formulas with your own numbers in them.
 - **Focus rounds**: 25 and 5, or your own pace, with a bell between rounds. The minutes go into your study time.
 - **Comebacks**: Returning after empty days counts, with how long you usually need.
@@ -80,18 +80,18 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 
 ## Look and feel
 
-- **Colours of the season**: The colours follow the season and the holidays by themselves, or you pick one of over 35 themes, in light and dark.
+- **Colours of the season**: Through the Year follows the season and the holidays by itself. Or pick one of six themes, in light and dark: Night, City Lines, Newsprint, Deep Water, Olive Grove or Fig.
 - **Colours you can tell apart**: Orange to blue instead of red to green, for colour blindness, in both apps.
 - **Words instead of scores**: Home and the categories say how it went, without a number.
-- **Lock in**: A black, sharp look, and a screen with nothing but the clock and your one thing.
+- **Lock in**: A screen with nothing but the clock and your one thing.
 - **Sounds**: A small sound for water, money, timers, breathing and medals; soft, usual, loud or off.
-- **21 home screen widgets,** one with Tsar or Jenica, and 28 app icons.
+- **21 home screen widgets,** one with Tsar, and 28 app icons.
 - **App lock** with fingerprint or PIN.
 
 <p align="center">
-<img src="shots/colours.webp" width="30%" alt="Themes and colours you can tell apart">
+<img src="shots/colours.webp" width="30%" alt="Six themes, at night">
 &nbsp;&nbsp;
-<img src="shots/t-borzoi.webp" width="30%" alt="The Borzoi theme">
+<img src="shots/themes.webp" width="30%" alt="Choosing a theme, with a landscape of the whole year on top">
 &nbsp;&nbsp;
-<img src="shots/t-purple.webp" width="30%" alt="The Purple theme">
+<img src="shots/t-newsprint.webp" width="30%" alt="Newsprint, only black, white and grey">
 </p>

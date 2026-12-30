@@ -40,6 +40,7 @@ import kotlin.math.*
 /** The next step, a memory of the best day, the letter of the week or one more part of life. */
 @Composable fun MonthCards(ctx: Ctx) { val st = ctx.store; if (st.edition == Edition.PICO) return; val c = LocalContext.current; val today = ctx.today
     if (Reminder.missed(c) > 0) { MissedNote(ctx, true); return }
+    if (!st.demo && flies(st.edition) && st.pref("moonoffer").isEmpty()) { val tip = remember(ctx.snap) { firstFlight(ctx.snap, false) }; if (tip != null) { FlightOffer(ctx, tip); return } }
     val step by produceState<NextStep?>(null, ctx.snap) { value = withContext(Dispatchers.Default) { runCatching { nextStep(ctx.snap) }.getOrNull() } }
     val s = step; if (s != null && st.pref("stepoff") != "$today" && ctx.home("step")) { StepCard(ctx, s); return }
     if (!ctx.home("letter")) return
@@ -66,6 +67,11 @@ import kotlin.math.*
     Box(Modifier.rise().fillMaxWidth().clip(R28).background(k.c)) { Icon(k.icon, null, Modifier.align(Alignment.TopEnd).offset(20.dp, (-14).dp).requiredSize(130.dp).graphicsLayer { rotationZ = -14f }, tint = Color.White.copy(alpha = .1f))
         Column(Modifier.padding(18.dp)) { Txt("Ready for one more?", T.small, Color.White); Txt(k.label, T.huge, Color.White); Txt(OFFER_LINE.getValue(k), T.body, Color.White)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { BigButton("Not now", Color.White.copy(alpha = .18f), Color.White, Modifier.weight(1f), null) { done(true); ctx.say("It stays in Settings, whenever you like") }; BigButton("Add it", Color.White, k.c, Modifier.weight(1f), Icons.Rounded.Add) { done(false); st.setNum("off_" + k.name, 0.0); ctx.cheer(Cheer("${k.label} is on board", "It has its own line on Home now", k.icon, k.c)) } } } } }
+
+/** Once, after a month: the mission that fits, with the reason. Whatever the answer, it doesn't come back; Moonshot stays in the bar below. */
+@Composable private fun FlightOffer(ctx: Ctx, t: Tip) { val st = ctx.store; val x = t.plan; val sky = space()
+    Box(Modifier.rise().fillMaxWidth().clip(R28).background(x.deep).drawBehind { stars(sky.value, 26) }) { Icon(x.sign, null, Modifier.align(Alignment.TopEnd).offset(14.dp, (-10).dp).requiredSize(130.dp).graphicsLayer { rotationZ = -14f }, tint = x.glow.copy(alpha = .2f)); Column(Modifier.padding(18.dp)) { Txt("A month of days. Ready for a flight?", T.small, x.glow); Txt(x.text, T.huge, Color.White); Txt(t.why, T.body, Color.White, Modifier.padding(top = 4.dp)); Txt("Two weeks, one small task at a time.", T.body, Color.White)
+        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { BigButton("Not now", Color.White.copy(alpha = .18f), Color.White, Modifier.weight(1f), null) { st.setPref("moonoffer", "no"); ctx.say("Moonshot stays in the bar below") }; BigButton("Show me", Color.White, Color(0xFF14102A), Modifier.weight(1f), Icons.Rounded.RocketLaunch) { st.setPref("moonoffer", "yes"); st.setPref("moon.first", x.id); ctx.nav.go(Page.Moon) } } } } }
 
 // ---------- the letter ----------
 @Composable private fun LetterCard(ctx: Ctx, w: WeekLetter, close: () -> Unit) { var open by rememberSaveable { mutableStateOf(false) }

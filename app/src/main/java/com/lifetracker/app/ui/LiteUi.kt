@@ -87,6 +87,7 @@ val LocalMore = compositionLocalOf { true }
             Spacer(Modifier.height(16.dp)); BigButton(if (done) "Add to today" else "Log today", icon = if (done) Icons.Rounded.Edit else Icons.Rounded.EditNote) { nav.go(Page.Log(ctx.today)) } } }
         // at most one of these at a time
         item { if (!ctx.store.demo) { if (ctx.data.breakOn(ctx.today) != null || ctx.e.gap() > 1) BreakCard(ctx) else if (ctx.data.checkinDue(ctx.today)) CheckinCard(ctx) else if (ctx.e.gap() > 0) Missed(ctx) else LetterHere(ctx) } }
+        item { LiteFlight(ctx) }
         item { val f = p.first; Panel(rise = false) { if (!p.enough) { Txt("What helps you", T.h3, pal.dim); Txt("Shows up here after three logged days.", T.body, m = Modifier.padding(top = 4.dp)) } else { if (f != null) { Txt("One thing to do", T.h3, pal.dim); Spacer(Modifier.height(6.dp)); Found(f, true) }; p.best?.let { if (f != null) Spacer(Modifier.height(18.dp)); Txt("Going well", T.h3, pal.dim); Spacer(Modifier.height(6.dp)); Found(it) }; if (f == null && p.best == null) Txt("Nothing stands out this week.", T.body) } } }
         item { BackupWarn(ctx) } } }
 

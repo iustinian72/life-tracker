@@ -83,16 +83,16 @@ fun LazyListScope.moneyTabs(ctx: Ctx, tab: String, find: String = "", setFind: (
 
 /** What is left to spend, four numbers and the calendar. The rest is under Budgets. */
 private fun LazyListScope.overview(ctx: Ctx, edit: (Tx) -> Unit) {
-    val m = ctx.snap.money; val n = m.now; val goalS = ctx.data.goal(G.SAVINGS, ctx.today) ?: .2; val tb = m.totalBudget
+    val m = ctx.snap.money; val n = m.now; val tb = m.totalBudget
     item { var why by remember { mutableStateOf(false) }; if (why) SafeSheet(ctx) { why = false }; Panel(color = FC.c, on = FC.on, onClick = { why = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.VerifiedUser, null); Txt("Safe to spend today", T.h3, m = Modifier.padding(start = 8.dp).weight(1f)); Txt("Why?", T.small) }; if (m.known) Count(m.safeToSpend, T.giant, fmt = { Fmt.n0(it) + " lei" }) else Txt("–", T.giant); Txt(if (!m.known) "Set a budget or your balance, and this becomes a real number." else "${m.daysLeft + 1} days left this month. Usual day: ${Fmt.n0(m.usualDaily)} lei." + if (m.billsLeft > 0) " ${Fmt.n0(m.billsLeft)} lei are kept for bills." else "", T.small) } }
     if (!ctx.store.demo && ctx.data.checkinDue(ctx.today)) item { CheckinCard(ctx) } else if (!m.walletSet) item { Panel(pad = 14.dp, onClick = { ctx.nav.go(Page.Sub("Money check-in")) }) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.AccountBalanceWallet, FC.mark); Txt("Type your balances once so this number is right.", T.h3, m = Modifier.weight(1f).padding(horizontal = 12.dp)); Icon(Icons.Rounded.ChevronRight, null, tint = pal.dim) } } }
     item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BigButton("Add a purchase", FC.c, FC.on, Modifier.weight(1f), Icons.Rounded.Add) { ctx.quick("Expense") }; BigButton("Can I afford it?", pal.card, pal.ink, Modifier.weight(1f), Icons.Rounded.QuestionAnswer) { ctx.quick("Afford") } } }
     item { CaughtCard(ctx) }
     item { ComingCard(ctx) }
     item { Duo(listOf(Quad("Spent this month", Fmt.n0(n.spent) + " lei", if (tb.ok) n.spent / tb else NA, if (tb.ok) Level.lower(n.spent, tb * m.dom / m.dim) else 0), Quad("Budget left", if (tb.ok) Fmt.n0(tb - n.spent) + " lei" else "No budget", if (tb.ok) 1 - n.spent / tb else NA, if (tb.ok) (if (n.spent > tb) 1 else if (m.monthEnd > tb) 2 else 5) else 0),
-        Quad("Savings rate", if (n.savingsRate.ok) Fmt.pct(n.savingsRate) else "No income yet", n.savingsRate / goalS, Level.higher(n.savingsRate, goalS)), Quad("Net worth", Fmt.n0(m.net) + " lei", m.inPots / m.net, if (m.net > 0) 5 else 1))) { q, mod -> QuadTile(q, mod) } }
+        Quad("A day until the month ends", if (tb.ok) Fmt.n0(max(0.0, (tb - n.spent) / (m.daysLeft + 1))) + " lei" else "No budget", NA, 0), Quad("Net worth", Fmt.n0(m.net) + " lei", m.inPots / m.net, if (m.net > 0) 5 else 1))) { q, mod -> QuadTile(q, mod) } }
     item { SpendCalendar(ctx) }
-    item { BriefCard(ctx.snap.say.of(Cat.FIN), title = "In short") }
+    item { BriefCard(ctx.snap.say.of(Cat.FIN).filter { "mpulse" !in it.text && "avings rate" !in it.text }, title = "In short") }
 }
 
 @Composable private fun SpendCalendar(ctx: Ctx) { val e = ctx.e; val m = ctx.snap.money; var back by remember { mutableIntStateOf(0) }; val d0 = ctx.today.date().withDayOfMonth(1).minusMonths(back.toLong()); val b = e.totalBudget(d0.ep()) / d0.lengthOfMonth()
@@ -113,21 +113,16 @@ private fun LazyListScope.moneyLog(ctx: Ctx, find: String, setFind: (String) -> 
     all.groupBy { it.date.date().withDayOfMonth(1).ep() }.forEach { (mo, l) -> item(key = "m$mo") { Head(Fmt.month(mo), "${Fmt.n0(l.filter { it.type == "Expense" }.sumOf { it.amount })} lei spent, ${Fmt.n0(l.filter { it.type == "Income" }.sumOf { it.amount })} in") }; items(l, key = { it.id }) { t -> TxRow(t, true, pal.card) { edit(t) } } }
 }
 
-private fun LazyListScope.budgets(ctx: Ctx) {
-    val m = ctx.snap.money; val gone = m.dom.toDouble() / m.dim
-    item { PlanCard(ctx) }
-    item { val n = m.now; val tb = m.totalBudget; Panel { Txt("This month", T.h2); Txt(m.sentence, T.small, pal.dim, Modifier.padding(bottom = 4.dp)); if (tb.ok) KV("Total budget", Fmt.n0(tb) + " lei"); KV("Month-end forecast", Fmt.n0(m.monthEnd) + " lei", "${Fmt.n0(m.monthLo)} to ${Fmt.n0(m.monthHi)} lei in 8 of 10 months like this one", if (tb.ok) Level.lower(m.monthEnd, tb) else 0)
+private fun LazyListScope.budgets(ctx: Ctx) = budgetPage(ctx) { val m = ctx.snap.money
+    PlanCard(ctx)
+    run { val n = m.now; val tb = m.totalBudget; Panel { Txt("This month", T.h2); Txt(m.sentence, T.small, pal.dim, Modifier.padding(bottom = 4.dp)); if (tb.ok) KV("Total budget", Fmt.n0(tb) + " lei"); KV("Month-end forecast", Fmt.n0(m.monthEnd) + " lei", "${Fmt.n0(m.monthLo)} to ${Fmt.n0(m.monthHi)} lei in 8 of 10 months like this one", if (tb.ok) Level.lower(m.monthEnd, tb) else 0)
         KV("Income", Fmt.n0(n.income) + " lei", if (n.dailyRate.ok) "${Fmt.n0(n.dailyRate)} lei a day" else null, if (n.income > 0) 5 else 0, ""); KV("Saved", Fmt.n0(n.saved) + " lei", level = if (n.saved > 0) 6 else 0, mark = ""); if (n.workDays.ok) KV("This month cost", Fmt.n1(n.workDays) + " days of income")
-        val gi = ctx.data.goal(G.IMPULSE, ctx.today) ?: .1; val ns = max(1.0, (ctx.data.goal(G.NOSPEND, ctx.today) ?: 2.0) * m.dim / 7); KV("Impulse share", Fmt.pct(n.impulseShare), "Goal: at most ${Fmt.pct(gi)}", Level.lower(n.impulseShare, gi)); KV("No-spend days", "${n.noSpend}", "Goal: ${Fmt.n0(ns)} this month", Level.higher(n.noSpend.toDouble(), max(1.0, ns * m.dom / m.dim))) } }
-    item { Head("Budget by category", "The dark tick shows how much of the month is gone: ${Fmt.pct(gone)}") }
-    val (set, none) = m.budgets.partition { it.budget.ok }; items(set.sortedBy { healthLevel(m.health(it)) }, key = { it.cat }) { BudgetCard(ctx, it) }; items(none.filter { it.spent > 0 || set.isEmpty() }, key = { it.cat }) { BudgetCard(ctx, it) }
-    if (set.isNotEmpty() && none.any { it.spent <= 0 }) item { BigButton("More categories", pal.card, pal.ink, icon = Icons.Rounded.Add) { ctx.nav.go(Page.Sub("Plan the month")) } }
-    item { ShopsBlock(ctx) }
-    item { Head("Records") }; item { Duo(m.records) { r, mod -> Stat(r.label, r.value, mod, r.detail) } }
-    item { Head("Month by month") }
-    items(m.months.reversed(), key = { "mm" + it.start }) { r -> Panel(pad = 16.dp) { Row { Txt(Fmt.month(r.start), T.h3, m = Modifier.weight(1f)); LevelTag("${Fmt.n0(r.spent)} lei", if (r.budget.ok) Level.lower(r.spent, r.budget) else 0) }; Txt(listOfNotNull("Income ${Fmt.n0(r.income)}", "saved ${Fmt.n0(r.saved)}", if (r.savingsRate.ok) "savings rate ${Fmt.pct(r.savingsRate)}" else null, if (r.impulseShare.ok) "impulse ${Fmt.pct(r.impulseShare)}" else null, "${r.noSpend} no-spend days", if (r.budget.ok) "budget ${Fmt.n0(r.budget)}" else null, if (r.workDays.ok) "${Fmt.n1(r.workDays)} days of income" else null).joinToString(", "), T.small, pal.dim) } }
-    item { MetricScores(ctx, Cat.FIN) }
-}
+        } }
+    MoneyGoals(ctx)
+    ShopsBlock(ctx)
+    Head("Records"); m.records.chunked(2).forEach { r -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { Stat(it.label, it.value, Modifier.weight(1f), it.detail) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } }
+    Head("Month by month"); m.months.reversed().take(12).forEach { r -> Panel(pad = 16.dp) { Row { Txt(Fmt.month(r.start), T.h3, m = Modifier.weight(1f)); LevelTag("${Fmt.n0(r.spent)} lei", if (r.budget.ok) Level.lower(r.spent, r.budget) else 0) }; Txt(listOfNotNull("Income ${Fmt.n0(r.income)}", "saved ${Fmt.n0(r.saved)}", if (r.savingsRate.ok) "savings rate ${Fmt.pct(r.savingsRate)}" else null, if (r.impulseShare.ok) "impulse ${Fmt.pct(r.impulseShare)}" else null, "${r.noSpend} no-spend days", if (r.budget.ok) "budget ${Fmt.n0(r.budget)}" else null, if (r.workDays.ok) "${Fmt.n1(r.workDays)} days of income" else null).joinToString(", "), T.small, pal.dim) } }
+    MetricScores(ctx, Cat.FIN) }
 
 private fun LazyListScope.pots(ctx: Ctx) {
     val m = ctx.snap.money

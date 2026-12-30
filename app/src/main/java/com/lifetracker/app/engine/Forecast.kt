@@ -87,7 +87,7 @@ class Forecasts(val e: Engine) {
         // how far off the same model was from one to seven days ahead, so the range grows with the distance
         fun ahead(i: Int, k: Int): Double = if (k == 1) preds[best][i] ?: NA else when (best) { 0 -> base(i, Fmt.wd(e.first + i + k - 1)); 1 -> trend(i, i - 1 + k); else -> if (i > 0 && lev[i - 1].ok) c(lev[i - 1] + tr[i - 1] * .9 * (1 - .9.pow(k)) / .1) else NA }
         val wide = ArrayList<Double>(); for (k in 1..7) { val q = if (k == 1) errs[best] else win.mapNotNull { i -> if (i + k - 1 < n && y[i + k - 1].ok) ahead(i, k).orNull()?.let { y[i + k - 1] - it } else null }; val w = reachOf(q).orNull() ?: (1.2816 * rmse); wide += max(w, wide.lastOrNull() ?: 0.0) }
-        val w1 = wide[0]; var hit = 0; var tried = 0; errs[best].let { q -> for (j in 14 until q.size) { tried++; if (abs(q[j]) <= reachOf(q.subList(0, j))) hit++ } }
+        val w1 = wide[0]; var hit = 0; var tried = 0; errs[best].let { q -> val past = Misses(q.size); for (j in q.indices) { if (j >= 14) { tried++; if (abs(q[j]) <= past.reach()) hit++ }; past.add(q[j]) } }
         return Fc(s, v, if (rmse.ok) c(v - w1) else NA, if (rmse.ok) c(v + w1) else NA, names[best], conf, if (v.ok && rmse.ok && rmse > 0) normCdf(red, v, w1 / 1.2816) else NA, rmse, skill, ne,
             names.indices.filter { it < 3 || useReg }.map { Triple(names[it], next[it], rm[it]) }, analog, driver,
             win.filter { y[it].ok && preds[best].getValue(it).ok }.map { Triple(e.date(it), preds[best].getValue(it), y[it]) }, avg(sofar(t.dayOfMonth)), proj(t.dayOfMonth, dimLeft, plain), avg(sofar(t.dayOfYear)), proj(t.dayOfYear, yearLeft, avg(l30.map { e[s][it] })), lvl, reach, steps, avg(errs[best].map { abs(it) }), hit, tried, wide)
@@ -102,6 +102,11 @@ class Forecasts(val e: Engine) {
     }
     val risks by lazy { (listOf(S.LIFE) + Cat.entries.map { S.of(it) }).map { this[it] } }
 }
+
+/** The same as [reachOf] for a list that grows by one: kept in order instead of sorted again each time. */
+private class Misses(room: Int) { private val a = DoubleArray(room); private var n = 0; private var sq = 0.0
+    fun add(v: Double) { val x = abs(v); var i = n++; while (i > 0 && a[i - 1] > x) { a[i] = a[i - 1]; i-- }; a[i] = x; sq += v * v }
+    fun reach() = if (n < 10) NA else max(1.2816 * sqrt(sq / n), a[(ceil((n + 1) * .8).toInt() - 1).coerceAtMost(n - 1)]) }
 
 /** Half the width of an 80 % range, from past misses: 1.28 times their spread, and wider when that would have caught fewer than 8 in 10 of them. NA below ten misses. */
 fun reachOf(miss: List<Double>): Double { val n = miss.size; if (n < 10) return NA; val a = miss.map { abs(it) }.sorted(); return max(1.2816 * sqrt(miss.sumOf { it * it } / n), a[(ceil((n + 1) * .8).toInt() - 1).coerceAtMost(n - 1)]) }

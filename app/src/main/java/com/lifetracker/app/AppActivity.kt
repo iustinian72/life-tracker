@@ -18,10 +18,11 @@ class AppActivity : ComponentActivity() {
     /** Phones with little memory or few cores start with lighter effects. Settings can change it. */
     private val weak by lazy { getSystemService(android.app.ActivityManager::class.java).let { m -> val i = android.app.ActivityManager.MemoryInfo(); m.getMemoryInfo(i); m.isLowRamDevice || i.totalMem < 2_600_000_000L || Runtime.getRuntime().availableProcessors() <= 4 && i.totalMem < 3_600_000_000L } }
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b); Trouble.watch(this); inFront(this); Words.ready(this); if (b == null) read(intent); Reminder.schedule(this)
+        super.onCreate(b); Trouble.watch(this); inFront(this); Words.ready(this); if (b == null) read(intent); Reminder.schedule(this); Cues.schedule(this)
         setContent {
             val motion = vm.store.pref("motion").ifEmpty { if (weak) "light" else "full" }; val mode = vm.store.pref("theme").ifEmpty { if (!vm.store.lite && schemeOf(vm.store.pref("scheme"), vm.store.today).stern) "dark" else "system" }; val dark = mode == "dark" || mode == "system" && isSystemInDarkTheme()
-            LaunchedEffect(dark) { val s = if (dark) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0); enableEdgeToEdge(s, s) }
+            /* some themes are deep by day as well, then the clock has to be white */ val deep = dark || !vm.store.lite && schemeOf(vm.store.pref("scheme"), vm.store.today).light.dark
+            LaunchedEffect(deep) { val s = if (deep) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0); enableEdgeToEdge(s, s) }
             val lite = vm.store.lite; val dn = androidx.compose.ui.platform.LocalDensity.current
             val eyes = vm.store.pref("eyes") == "1"; androidx.compose.runtime.SideEffect { if (com.lifetracker.app.ui.EYES.value != eyes) com.lifetracker.app.ui.EYES.value = eyes }
             val quiet = androidx.compose.runtime.remember(vm.store.edition, vm.store.today) { if (vm.store.edition == Edition.PICO) com.lifetracker.app.ui.PAPER else if (lite) com.lifetracker.app.ui.hushed(schemeOf("Seasons", vm.store.today)) else null }
@@ -41,5 +42,5 @@ class AppActivity : ComponentActivity() {
     override fun onPause() { super.onPause(); leftAt = android.os.SystemClock.elapsedRealtime() }
     override fun onResume() { super.onResume(); inFront(this); away = false; vm.store.back(if (leftAt == 0L) 0 else android.os.SystemClock.elapsedRealtime() - leftAt); vm.store.phoneSync(); Computer.sync(this, vm.store) }
     /** The reminder opens the log; launcher shortcuts name what to add. */
-    private fun read(i: Intent?) { i?.getStringExtra("go")?.takeIf { it.isNotEmpty() }?.let { vm.open = it; i.removeExtra("go") }; if (i?.getBooleanExtra("log", false) == true) vm.open = "log"; i?.action?.substringAfter("com.lifetracker.app.ADD_", "")?.takeIf { it in setOf("log", "Expense", "Mood", "Water") }?.let { vm.open = it } }
+    private fun read(i: Intent?) { i?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString?.take(300)?.let { u -> if (com.lifetracker.app.engine.Invite.read(u) != null) { vm.store.setPref("moon.code", u); vm.open = "page:Moonshot" }; i.data = null }; i?.getStringExtra("go")?.takeIf { it.isNotEmpty() }?.let { vm.open = it; i.removeExtra("go") }; if (i?.getBooleanExtra("log", false) == true) vm.open = "log"; i?.action?.substringAfter("com.lifetracker.app.ADD_", "")?.takeIf { it in setOf("log", "Expense", "Mood", "Water") }?.let { vm.open = it } }
 }

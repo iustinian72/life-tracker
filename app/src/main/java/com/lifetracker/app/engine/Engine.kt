@@ -128,6 +128,7 @@ class Engine(val data: AppData, val today: Int) {
 
     init { compute() }
 
+    private class Part(val out: DoubleArray, /** Its values and what each one weighs. */ val of: List<Pair<DoubleArray, Double>>, val weight: Double)
     private fun win(a: DoubleArray, i: Int, k: Int) = (max(0, i - k + 1)..i).map { a[it] }
 
     private fun compute() {
@@ -140,6 +141,9 @@ class Engine(val data: AppData, val today: Int) {
         fun macro(v: Double, t: Double) = if (v.ok && t.ok && t > 0) clamp(100 - (abs(v - t) / t - .05) / .45 * 100) else NA
         fun rating(v: Double, t: Double) = if (v.isNaN() || !t.ok) NA else if (v >= t) (if (t >= 10) 100.0 else min(100.0, 85 + 15 * (v - t) / (10 - t))) else max(0.0, 85 * (v - 1) / (t - 1))
         fun late(h: Double) = if (h <= 1e-9) 100.0 else if (h <= 1) 100 - 30 * h else max(0.0, 70 - 35 * (h - 1))
+
+        // what each category is made of, and how much it weighs: the same on every day
+        val parts = Cat.entries.map { c -> Part(this[S.of(c)], M.entries.filter { it.cat == c && data.shows(it) }.map { this[it] to data.num(it.weight) }, if (data.on(c)) data.num("l_" + c.name) else 0.0) }; val easy = data.easy; val lowShare = data.lowShare
 
         for (i in 0 until n) {
             val d = date(i); val l = data.days[d] ?: DayLog(); val tx = byDay[d] ?: emptyList()
@@ -229,13 +233,11 @@ class Engine(val data: AppData, val today: Int) {
             }
 
             // category scores and Life Score
-            var tw = 0.0; var lw = 0.0; var sum = 0.0; var low = Double.MAX_VALUE; val easy = data.easy; val lowShare = data.lowShare
-            for (c in Cat.entries) {
-                val ms = M.entries.filter { it.cat == c && data.shows(it) }; val all = ms.sumOf { data.num(it.weight) }
-                val has = ms.filter { this[it][i].ok }; val w = has.sumOf { data.num(it.weight) }
-                val v = if (w > 0 && (easy || w >= all / 2 - 1e-9)) has.sumOf { data.num(it.weight) * this[it][i] } / w else NA
-                this[S.of(c)][i] = v
-                val cw = if (data.on(c)) data.num("l_" + c.name) else 0.0; tw += cw
+            var tw = 0.0; var lw = 0.0; var sum = 0.0; var low = Double.MAX_VALUE
+            for (p in parts) {
+                var all = 0.0; var w = 0.0; var top = 0.0; for ((a, k) in p.of) { all += k; val x = a[i]; if (x.ok) { w += k; top += k * x } }
+                val v = if (w > 0 && (easy || w >= all / 2 - 1e-9)) top / w else NA
+                p.out[i] = v; val cw = p.weight; tw += cw
                 if (v.ok) { lw += cw; sum += cw * v; if (cw > 0) low = min(low, v) }
             }
             if (lw > 0 && (easy || lw >= tw / 2 - 1e-9)) this[S.LIFE][i] = (1 - lowShare) * sum / lw + lowShare * low

@@ -1,0 +1,33 @@
+"""Raw screenshots for the two websites: python web_en.py <apk> or python web_ro.py <apk>. They go to out/raw; publish/pictures.py in the website's folder frames them."""
+import sys, os, json
+from phone import *
+LANG="en"
+def go(lang):
+    D=sys.argv[1]; os.makedirs("out/raw",exist_ok=True); W=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../app/src/main/assets/ro.json"),encoding="utf-8")) if lang=="ro" else {}
+    R=lambda s: W.get(s) or s
+    def raw(n): shot("out/raw/"+n+".png"); print(n,flush=True)
+    def page(n,w=4): sh("shell","am start -n "+P+"/.AppActivity --es go 'page:"+n+"'"); time.sleep(w)
+    def text(k,v): pref("ui."+k,None if v is None else '\\n<string name="ui.%s">%s</string>\\n'%(k,v))
+    def tab(i,w=3): sh("shell","input","tap",str(155+192*i),"2140"); time.sleep(w)
+    def up(n=3):
+        for _ in range(n): sh("shell","input","swipe","540","700","540","1900","160"); time.sleep(.5)
+    def find(*w): return [b for t,b in nodes() if any(x in t for x in w)][:1]
+    sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061220002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
+    for _ in range(9):
+        if any(x.startswith('Slide to') for x in words()): break
+        hit('Next',1.1)
+    b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(3); text("langlog","1"); start(5); page("Settings"); down(5); hit("ample data",7,8); start(5); text("lang",lang); text("coin","RON" if lang=="ro" else "USD"); start(8)
+    start(3,"home"); up(4); raw("home"); down(); raw("home2"); start(3,"log"); up(3); raw("log"); start(2,"home"); tab(3); raw("trends"); tab(4); raw("you")
+    for n,f in (("Focus","focus"),("Try something","try"),("Bring your past","past"),("Reminders","reminders"),("Journal","journal"),("Profile","profile"),("Records","records"),("Letters","letters"),("Streaks","streaks"),("Phone time","phone-time"),("Achievements","achievements"),("Widgets","widgets"),("Company","tsar")): page(n); up(4); raw(f)
+    page("Profile"); up(4); down(3); raw("month"); page("Your cards",5); sh("shell","input","swipe","900","1000","200","1000","250"); time.sleep(2.5); raw("card")
+    start(3,"line:FIN"); up(4); raw("money"); hit(R("Budgets"),3,2,exact=True); down(); raw("budgets")
+    text("edition","ACE"); start(6); start(3,"log"); up(3); raw("log-ace"); page("Moonshot",6); up(4); raw("tree"); q=find(", "+R("Open"),", "+R("Done"))
+    if q: at(q[0],2.5); raw("tree-focus"); sh("shell","input","keyevent","4"); time.sleep(1)
+    hit(R("Logbook"),3,1,exact=True); up(3); raw("flight"); hit(R("Sky"),3,1,exact=True); up(2); raw("stars"); q=find(R("Iron Core"))
+    if q: at(q[0],2.5); hit(R("Open the last debrief"),4,2); raw("debrief")
+    page("Experiment Lab",6); raw("lab"); down(2); raw("tier"); hit(R("Report"),3,2); raw("report"); page("Look"); up(3); raw("colours")
+    start(4,"home"); up(4); q=find(R("Press and hold"),R("Or press and hold for the whole goal"))
+    if not q: down(); q=find(R("Press and hold"),R("Or press and hold for the whole goal"))
+    if q: x,y=(q[0][0]+q[0][2])//2,(q[0][1]+q[0][3])//2; sh("shell","input","swipe",str(x),str(y),str(x),str(y),"1900"); time.sleep(3.5); raw("evening")
+    for e in ("LITE","PICO"): text("edition",e); start(6); start(3,"home"); raw(e.lower())
+    print("crash",[l for l in sh("logcat","-d","-b","crash").split("\n") if "lifetracker" in l or "FATAL" in l][:6])

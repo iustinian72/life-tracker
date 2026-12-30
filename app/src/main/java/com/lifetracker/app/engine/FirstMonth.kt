@@ -78,6 +78,12 @@ val OFFER_LINE = mapOf(Cat.MOOD to "One tap a day, and most of what the app find
 /** The next part to offer, or null when it is too early. [no]: refused ones. [last]: logged days when one was offered the last time. */
 fun offer(a: AppData, logged: Int, no: Set<String>, last: Int): Cat? = if (logged < 4 || logged - last < 4) null else OFFERS.firstOrNull { it !in a.cats && it.name !in no }
 
+// ---------- the first flight ----------
+/** Logged days before a Moonshot is offered. By then the days show which mission fits. */ const val FIRST_FLIGHT = 30
+/** The missions Lite can fly. */ val SHORT_FLIGHTS = listOf("sleep", "body", "screen")
+/** The mission to begin with, for somebody who never flew: the one with the most to gain in their own days, and none that comes with a warning. Null before day thirty. */
+fun firstFlight(sn: Snap, short: Boolean): Tip? = if (sn.e.daysLogged < FIRST_FLIGHT || sn.data.conquests().isNotEmpty()) null else missionsFor(sn, null, Goal.ORBIT, false).firstOrNull { if (short) it.plan.id in SHORT_FLIGHTS else it.plan.care.isEmpty() }
+
 // ---------- a first experiment ----------
 
 /** Fourteen days, a new draw every two. Enough for something that changes a lot at once. */
