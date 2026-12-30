@@ -1,99 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<link rel="canonical" href="https://lifetracker.dev/"><link rel="alternate" hreflang="en" href="https://lifetracker.dev/"><link rel="alternate" hreflang="ro" href="https://ro.lifetracker.dev/"><link rel="alternate" hreflang="x-default" href="https://lifetracker.dev/">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#191828">
-<title>Life Tracker: find out what makes your days good</title>
-<meta name="description" content="A free app for Android and Windows that shows what your good days have in common. No account, no ads, and your days stay with you.">
-<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="logo-square.png">
-<meta property="og:type" content="website"><meta property="og:url" content="https://lifetracker.dev/"><meta property="og:title" content="Life Tracker"><meta property="og:description" content="See what your good days have in common. Free for Android and Windows."><meta property="og:image" content="https://lifetracker.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=39343b46">
-</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbf8ee"><title>Life Tracker: see what your good days have in common</title><meta name="description" content="Two free apps that track your sleep, mood, habits and money: Life Tracker for Android and Life Tracker Studio for Windows. No account, no ads.">
+<link rel="canonical" href="https://lifetracker.dev/"><link rel="alternate" hreflang="en" href="https://lifetracker.dev/"><link rel="alternate" hreflang="ro" href="https://ro.lifetracker.dev/"><link rel="alternate" hreflang="x-default" href="https://lifetracker.dev/"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="logo-square.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lifetracker.dev/"><meta property="og:title" content="Life Tracker: see what your good days have in common"><meta property="og:description" content="Two free apps that track your sleep, mood, habits and money: Life Tracker for Android and Life Tracker Studio for Windows. No account, no ads."><meta property="og:image" content="https://lifetracker.dev/banner.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=DM+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="duo.css?v=f782bfc2"></head>
 <body>
-<a class="skip" href="#get">Skip to the downloads</a>
-<header class="bar">
-  <a class="brand" href="./"><img src="logo.svg" alt="" width="36" height="36">Life Tracker</a>
-  <nav aria-label="Pages"><a href="how/">How it works</a><a href="story/">Story</a><a href="contact/">Contact</a><a href="https://ro.lifetracker.dev/" lang="ro" hreflang="ro">Română</a></nav>
-  <a class="btn main small" href="#get">Download</a>
-</header>
+<a class="skip" href="#which">Skip to the comparison</a>
+<header class="duo top"><a class="brand" href="./"><img src="logo.svg" alt="" width="38" height="38">Life Tracker</a><nav aria-label="Pages"><a href="android/">Android</a><a href="studio/">Studio</a><a href="how/">How it works</a><a href="story/">Story</a><a href="contact/">Contact</a><a href="https://ro.lifetracker.dev/" lang="ro" hreflang="ro">Română</a></nav></header>
+<main id="main">
+<div class="duo hero"><section class="half day" aria-label="On your phone"><h1>Log your day <mark>on your phone</mark></h1><p class="lead">A few taps each evening. Try it: how was today?</p>
+<div class="taps" id="taps"></div>
+<p class="go"><a class="btn ink" href="https://github.com/iustinian72/life-tracker">Get it for Android</a><a class="more" href="android/">See the Android app</a></p></section>
+<section class="half night" aria-label="On your PC"><h2 class="as1">Understand your life <u>on your PC</u></h2><p class="lead">Today joins the rest of your year, and Studio tells you what goes with it.</p>
+<div class="year"><div class="ring"><canvas id="ring" role="img" aria-label="A made-up year as a wheel. Every line is a day, and the white one is today"></canvas><div class="mid"><b id="score"></b><span>today</span></div></div><div class="tell" aria-live="polite"><p id="rank"></p><p id="link"></p><small>The year is made up. Your own takes a while.</small></div></div>
+<p class="go"><a class="btn glow" href="https://github.com/iustinian72/life-tracker-studio">Get it for Windows</a><a class="more" href="studio/">See Life Tracker Studio</a></p></section></div>
 
-<main id="top">
-<div class="hero" data-bark="wheel">
-  <div class="intro">
-    <h1>Find out what makes your days good</h1>
-    <p class="lead">Every day you log becomes a ray of light. A year of them shows what your good days have in common.</p>
-    <div class="row"><a class="btn main" id="best" href="https://github.com/iustinian72/life-tracker">Get it for Android</a><a class="btn" id="other" href="https://github.com/iustinian72/life-tracker-studio">Get it for Windows</a></div>
-  </div>
-  <div class="spin">
-    <div class="wheelbox"><canvas id="wheel" tabindex="0" role="slider" aria-label="A made-up year as a wheel. Every ray is a day. Turn it with the arrow keys, or press space to spin" aria-valuemin="1" aria-valuemax="365" aria-valuenow="365"></canvas>
-    <div class="core"><b class="num" id="score">0</b><span>Life Score</span></div></div>
-    <div class="swatches" id="themes" role="group" aria-label="Colours of this page, taken from the app"></div>
-  </div>
-  <div class="story"><p class="day" id="when"></p><p class="tale" id="tale" aria-live="polite"></p><div class="row"><button class="btn small" id="go" type="button">Spin the year</button><span class="dim">or grab the wheel. The year is made up</span></div></div>
-</div>
+<section id="which" class="which"><div class="duo names"><h2>Life Tracker for quick days</h2><h2>Life Tracker Studio for the full picture</h2></div>
+<dl>
+<div class="duo"><dt>Logging</dt><dd>A day in <mark>a few taps</mark>, wherever you are.</dd><dd>One sentence, or a table for <u>many days at once</u>.</dd></div>
+<div class="duo"><dt>Fills itself in</dt><dd><mark>Steps, sleep, workouts</mark> and screen time, if you allow it.</dd><dd>The hours and programs <u>of your PC</u>, once you switch it on.</dd></div>
+<div class="duo"><dt>Insights</dt><dd><mark>One thing at a time</mark>: how it's going and what goes with it.</dd><dd><u>Everything at once</u>: one timeline for your whole life, and all its links in one ring.</dd></div>
+<div class="duo"><dt>Money</dt><dd>What's <mark>safe to spend today</mark>, before you pay.</dd><dd>Budgets, bills and your bank statement <u>side by side</u>.</dd></div>
+<div class="duo"><dt>Always there</dt><dd><mark>21 widgets</mark> and one gentle reminder.</dd><dd><u>Nine small panels</u> on your desktop.</dd></div>
+</dl></section>
 
-<section data-bark="time">
-  <div class="head"><h2>Drag across any stretch of your life</h2><p class="lead dim">This is the timeline from Life Tracker Studio, running on that same year. Pull over a few days and everything is worked out again, just for those.</p></div>
-  <div class="pane time">
-    <div class="lanes"><canvas id="lanes" tabindex="0" role="img" aria-label="Timeline with seven tracks: Life Score, sleep, study, mood, screen time, habits and money. Drag to select days, or use the buttons beside it."></canvas>
-      <div class="under"><div class="tabs" id="zoom" role="group" aria-label="How much of the year you see"><button data-n="31" aria-pressed="false">Month</button><button data-n="92" aria-pressed="true">Quarter</button><button data-n="365" aria-pressed="false">Year</button></div><canvas id="mini" aria-hidden="true"></canvas></div></div>
-    <div class="look"><h3 id="lookWhen"></h3><p class="say2" id="lookSay" aria-live="polite"></p><div class="facts" id="facts"></div><div class="places" id="places"></div></div>
-  </div>
-</section>
+<section class="both"><h2>Use one, or both together</h2><p class="lead">Each app works alone. If you have both, they keep each other up to date over your home Wi-Fi.</p>
+<ol><li><b>Open both</b>Phone and PC on the same Wi-Fi.</li><li><b>Compare six digits</b>They must be the same on both screens.</li><li><b>That's it</b>What you log on one shows up on the other.</li></ol></section>
 
-<section class="links" data-bark="links">
-  <svg id="ring" viewBox="0 0 700 640" role="group" aria-label="Ring of ten things. Lines join those that move together."></svg>
-  <div class="txt"><h2>See what moves together</h2><p class="dim">Every line joins two things that rise or fall on the same days. Touch a name to see only its lines, or a line to see all the days behind it.</p>
-    <label class="slide"><span>Hide links weaker than <b class="num" id="cutSay">0.25</b></span><input type="range" id="cut" min="0.1" max="0.6" step="0.05" value="0.25"></label>
-    <h3 id="linkName"></h3><p id="linkSay" aria-live="polite"></p><canvas id="dots" role="img" aria-label="Every day of the year as a dot"></canvas></div>
-</section>
+<section class="yours"><h2>Free, and <mark>your days stay yours</mark></h2><ul><li><b>Nothing to buy</b>No ads and no subscription, in either app.</li><li><b>No account</b>Your days stay on your phone and your PC.</li><li><b>Backup in your own Google Drive</b>Only if you want one. From its next version on, Life Tracker Studio can sign in there with Google. It asks for one permission: to see and change the backup file it makes itself. <a href="privacy/">Privacy</a></li></ul></section>
 
-<section class="lab" data-bark="lab">
-  <div class="head"><h2>Going together isn't proof. So test it</h2><p class="lead dim">In the Laboratory, chance picks on which days you do something, and the answer stays sealed until the end. Then luck gets a thousand tries to do the same. Every run here is different, as in real life.</p></div>
-  <div class="tabs" id="ideas" role="group" aria-label="What to test"></div>
-  <div class="bench"><div class="dial"><svg id="dial" viewBox="0 0 400 400" aria-hidden="true"></svg><div><b id="dialSay"></b><small id="dialSub"></small></div></div><div class="result" id="result" aria-live="polite"></div></div>
-</section>
-
-<section class="money" data-bark="money">
-  <div class="txt"><h2>Can you afford it? Ask the next five weeks</h2><p class="dim">The app knows your balance, your bills and your payday. Pull the price and watch what it does to the rest of the month.</p>
-    <output class="price num" id="price" for="cost"></output><input type="range" id="cost" min="0" max="900" step="5" value="180" aria-label="Price of the thing you want"><p id="answer" aria-live="polite"></p></div>
-  <canvas id="cash" role="img" aria-label="Expected balance for the next 35 days"></canvas>
-</section>
-
-<section class="moon" data-bark="moon">
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="head"><div><h2>One goal, flown to the Moon</h2><p class="lead dim" style="margin-top:20px">Moonshot turns one big change into a mission. This is Night Flight, for people who want their sleep back. Pick a focus and hold it. Some paths shut others.</p></div><div><div class="far num" id="far">0%</div><p class="dim" id="farSay" aria-live="polite">of the way to the Moon</p></div></div>
-  <div class="flight"><div class="tree" id="tree"></div><div class="brief" id="brief"></div></div>
-</section>
-
-<section class="who" data-bark="who">
-  <div class="head"><h2>Fifty-five faces. One of them is you</h2><p class="lead dim">Pick a face for your profile. Your days pick the rest: every month gets a name of its own, like the Scholar, the Night Owl or the Wanderer.</p></div>
-  <div class="city"><canvas id="scene" width="400" height="90" aria-hidden="true"></canvas><canvas id="face" width="37" height="37" aria-hidden="true"></canvas><div><b id="who"></b><span id="whoSay"></span></div></div>
-  <div class="cast" id="cast"></div>
-</section>
-
-<section class="pocket" data-bark="week">
-  <div class="head"><h2>One sentence is a whole day</h2><p class="lead dim">Type it, or say it to your keyboard. The app understands it without the internet, and the map of your week sorts itself again: each part of life is a line, and the best one rides on top.</p></div>
-  <label for="say">How was your day?</label>
-  <input id="say" class="say" autocomplete="off" spellcheck="false" placeholder="slept 7, 35 lunch, gym an hour, mood 7">
-  <div class="heard" id="heard" aria-live="polite"></div>
-  <canvas id="week" role="img" aria-label="The last seven days as seven coloured lines that change places"></canvas>
-  <p class="dim after">Steps, sleep and screen time can fill themselves in. Phone and PC stay in step over your own Wi-Fi.</p>
-</section>
-
-<section class="get" id="get" data-bark="get">
-  <div class="last"><div class="txt"><h2>It's free, and it stays free</h2>
-    <p>Life Tracker is the app for Android, Life Tracker Studio the one for Windows. Both log your days and show what goes together, and each works without the other.</p>
-    <ul class="free"><li style="--k:var(--prod)"><b>Nothing to buy</b><span class="dim">Every feature is in it, from the first day.</span></li><li style="--k:var(--mood)"><b>No account and no server</b><span class="dim">Your days stay on your devices. If you want, a backup goes to your own Google Drive. From its next version on, Life Tracker Studio can sign in there with Google. It asks for one permission only: to see and change the backup file it makes itself. <a href="privacy/#studio">More about that</a></span></li><li style="--k:var(--nutr)"><b>English and Romanian</b><span class="dim">Including the jokes.</span></li></ul>
-    <div class="row"><a class="btn main" href="https://github.com/iustinian72/life-tracker">Get it for Android</a><a class="btn" href="https://github.com/iustinian72/life-tracker-studio">Get it for Windows</a></div>
-    <p class="dim">For Android 8 or newer and 64-bit Windows 11. Your phone or PC may show a warning, because the apps don't come from a store yet. Life Tracker is for getting to know yourself. It isn't a medical or financial tool.</p></div>
-  <img class="shot" src="studio.webp" width="1600" height="904" loading="lazy" alt="Life Tracker Studio with sample data: the year as a wheel, a conclusion of the day and the week in rings"></div>
-</section>
+<div class="duo hero last" id="get"><section class="half day"><h2>Start on your phone</h2><p>For Android 8.0 or newer.</p><p class="go"><a class="btn ink" href="https://github.com/iustinian72/life-tracker">Get it for Android</a></p></section><section class="half night"><h2>Start on your PC</h2><p>For 64-bit Windows 11.</p><p class="go"><a class="btn glow" href="https://github.com/iustinian72/life-tracker-studio">Get it for Windows</a></p></section></div>
 </main>
-<footer><span>Made by a student, with Claude</span><a href="https://github.com/iustinian72/life-tracker">Code of the Android app</a><a href="https://github.com/iustinian72/life-tracker-studio">Code of the Windows app</a><a href="privacy/">Privacy</a></footer>
-<button id="tsar" aria-label="Tsar, the borzoi. Press to hear him, or throw him"><canvas width="48" height="29"></canvas></button><div id="bark" role="status"></div>
-<script src="sprites.js?v=4a67ac38"></script><script src="words-en.js?v=683ad56e"></script><script src="app.js?v=9fdad34a"></script>
-</body>
-</html>
+<footer><p>Days count from 1 January 2027. Until then you can look around with sample data. Your phone or PC may show a warning, because the apps aren't in a store yet. Life Tracker is for getting to know yourself. It isn't a medical or financial tool.</p><p class="by"><span>Made by a student, with Claude</span><span>Android page and its bright look: <b>Andrei Pana</b></span><a href="https://github.com/iustinian72/life-tracker">Android code</a><a href="https://github.com/iustinian72/life-tracker-studio">Windows code</a><a href="privacy/">Privacy</a></p></footer>
+<script>const L={loc:'en-GB',ro:false,
+rows:{sleep:['Sleep','5 h','6 h 30','8 h','9 h'],mood:['Mood','4','6','8','9'],steps:['Steps','3,000','7,000','10,000','13,000'],screen:['Screen time','1 h','3 h','5 h','7 h']},
+rank:(a,n)=>`A better day than ${a} of your last ${n}.`,
+link:{sleep:(n,x,y)=>`You slept about this much ${n} times. Your mood then: ${x}. On other days: ${y}.`,mood:(n,x,y)=>`You felt like this ${n} times. Steps on those days: ${x}. On other days: ${y}.`,steps:(n,x,y)=>`You walked about this much ${n} times. Your mood then: ${x}. On other days: ${y}.`,screen:(n,x,y)=>`You had about this much screen time ${n} times. Sleep then: ${x}. On other days: ${y}.`}};</script>
+<script src="duo.js?v=3a35a6ed"></script>
+</body></html>
