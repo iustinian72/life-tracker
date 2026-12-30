@@ -3,7 +3,7 @@
 const W={loc:'en',day:'day',
 months:['January','February','March','April','May','June','July','August','September','October','November','December'],mon3:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],day3:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
 span:(p,q,r,s,a,b)=>q===s?`${p} to ${r} ${a}`:`${p} ${W.mon3[q]} to ${r} ${W.mon3[s]}`,nDays:n=>`, ${n} days`,
-themes:['Night','Lagoon','Ember','Deep sea','Aurora','Rosewood','Sorbet','Matcha'],
+themes:['Night','Lagoon','Ember','Deep sea','Aurora','Rosewood'],
 places:['Winter exams','Trip to the mountains','No phone after 22:00','Down with a cold'],
 m:{life:'Life Score',sleep:'Sleep',study:'Study',mood:'Mood',screen:'Screen time',habits:'Habits done',spent:'Spent',steps:'Steps',focus:'Productivity',people:'People',water:'Water'},
 cats:['Money','Body','Food','Focus','Mood','Screen','Habits'],lei:v=>v+' lei',of6:v=>v+' of 6',
