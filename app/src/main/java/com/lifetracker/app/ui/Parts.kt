@@ -111,7 +111,8 @@ fun BigButton(text: String, color: Color = pal.btn, on: Color = Color.White, m: 
     } }
 
 @Composable fun RoundBtn(icon: ImageVector, desc: String, bg: Color = pal.card, fg: Color = pal.ink, size: Dp = 48.dp, onClick: () -> Unit) =
-    Box(Modifier.size(size).tap(CircleShape, give = .86f, onClick = onClick).background(bg).semantics { spoken = desc; role = Role.Button }, Alignment.Center) { Icon(icon, null, tint = fg) }
+    // looks as small as it is asked to, but a finger always gets 48
+    Box(Modifier.size(maxOf(size, 48.dp)).tap(CircleShape, give = .86f, onClick = onClick).semantics { spoken = desc; role = Role.Button }, Alignment.Center) { Box(Modifier.size(size).clip(CircleShape).background(bg), Alignment.Center) { Icon(icon, null, tint = fg) } }
 
 @Composable fun Head(s: String, sub: String? = null, m: Modifier = Modifier, action: String? = null, icon: ImageVector? = iconFor(s), onAction: () -> Unit = {}) =
     Row(m.fillMaxWidth().padding(start = 6.dp, top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {

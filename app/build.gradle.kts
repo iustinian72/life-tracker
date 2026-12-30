@@ -17,8 +17,8 @@ android {
         applicationId = "com.lifetracker.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "2.1"
+        versionCode = 44
+        versionName = "2.2.1"
     }
     signingConfigs {
         if (keyFile.exists()) create("release") {

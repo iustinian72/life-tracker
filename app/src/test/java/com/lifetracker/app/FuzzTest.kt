@@ -1,0 +1,25 @@
+package com.lifetracker.app
+
+import com.lifetracker.app.engine.*
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.random.Random
+
+/** Broken files, nonsense settings and days full of holes. Nothing here may stop the app, and nothing may come out as NaN. */
+class FuzzTest {
+    private val t = day(2027, 5, 5)
+    private fun <T> survives(what: String, f: () -> T): T? = try { f() } catch (e: IllegalArgumentException) { assertTrue("$what: no words for it: $e", !e.message.isNullOrBlank()); null } catch (e: Throwable) { throw AssertionError("$what: ${e::class.simpleName} ${e.message} at ${e.stackTrace.take(4)}") }
+    private val files = listOf("full_date,date,weekday,time,mood,activities,note_title,note\n2027-04-01,April 1,Thursday,20:00,good,gym | friends,,\"Nice, \"\"really\"\"\"\n2027-04-02,April 2,Friday,21:00,meh,,,\n", "Date,Read,Walk,\n2027-04-01,YES_MANUAL,NO\n2027-04-02,2,0\n", "date;steps;sleep;mood\n01/04/2027;8000;7,5;8\n02/04/2027;9000;6:30;7\n",
+        """{"buckets":{"aw-watcher-afk_x":{"type":"afkstatus","events":[{"timestamp":"2027-04-01T10:00:00+00:00","duration":3600,"data":{"status":"not-afk"}}]}}}""", "Device,Apps\nPhone,2027-04-01,2027-04-02\nInstagram,1h 2m,3m\n")
+    @Test fun brokenFilesAreRefusedInWords() { val r = Random(7); for (f in files) repeat(200) { k -> val b = f.toByteArray().toMutableList(); repeat(1 + r.nextInt(6)) { if (b.isEmpty()) return@repeat; val i = r.nextInt(b.size); when (r.nextInt(5)) { 0 -> b[i] = r.nextInt(256).toByte(); 1 -> b.removeAt(i); 2 -> b.add(i, r.nextInt(256).toByte()); 3 -> { val n = r.nextInt(i, b.size); repeat(minOf(40, n - i)) { b.removeAt(i) } }; else -> b.addAll(i, b.subList(i, minOf(b.size, i + 30)).toList()) } }
+            survives("file ${files.indexOf(f)}, try $k") { past(b.toByteArray(), t) }?.let { p -> val a = AppData(start = t).bring(p, t); val sn = Snap(a, t); assertTrue(a.start >= t - 12 * 366 - 1); assertFalse(sn.e[S.LIFE].any { it.isInfinite() }); a.days.values.forEach { d -> assertTrue("$d", (d.mood ?: 5.0) in 0.0..10.0 && (d.steps ?: 0.0) in 0.0..100000.0 && (d.phone ?: 0) in 0..1439 && (d.pc ?: 0) in 0..1439) } } } }
+    @Test fun noiseIsNoFile() { val r = Random(3); repeat(600) { k -> survives("noise $k") { past(ByteArray(r.nextInt(1, 400)) { r.nextInt(256).toByte() }, t) } } }
+    @Test fun nonsenseInSettings() { val r = Random(5); val junk = listOf("", "|", "||||", "x", "-1", "NaN", "99999999999999", "STEPS|1|NaN|3", "STEPS|1|1e999|3", "LIFE|x|y|z", "art:nobody", "sign:", ":", "1:2:3", "a|b|c|d", "\u0000", "{}", "[1,2", "2147483648", "-5|20846")
+        val keys = listOf("ht0", "ht3", "ht99", "pf.face", "pf.bio", "pf.tone", "pf.art", "pf.frame", "pf.stats", "pf.pins", "letter:1:2", "letter:x", "letterread:1", "letter:20800:99999999999", "cq:a", "cqi:a:b", "cqd:a:1", "cqn:a:x", "cqs:a:1", "cqk:a:b", "cqe:a:b", "pet", "name"); val base = Demo.make(t, 60)
+        repeat(50) { k -> val a = base.copy(prefs = base.prefs + (0..6).associate { keys[r.nextInt(keys.size)] to junk[r.nextInt(junk.size)] }); survives("settings $k ${a.prefs - base.prefs.keys}") { val sn = Snap(a, t); lookOf(sn); a.letters(); a.conquests().forEach { Campaign(sn, it).debrief() }; (0 until HABIT_SLOTS).forEach { a.selfRule(it) }; a.selfTicked(t, a.days[t] ?: DayLog(), t); character(sn); wins(sn); sn.levels.points; AppData.restore(AppData.backup(a)) } }
+        for (j in junk) survives("rounds $j") { Rounds.of(j) } }
+    /** Every length of a first month, with any part of the days missing. */
+    @Test fun anyFirstMonth() { val r = Random(9); for (n in 1..45) repeat(1) { k -> val d = LOCK + n - 1; val full = Demo.make(d, n, start = LOCK); val a = full.copy(days = full.days.filterKeys { r.nextInt(3) > 0 }.mapValues { (_, l) -> l.copy(mood = l.mood.takeIf { r.nextBoolean() }, steps = l.steps.takeIf { r.nextBoolean() }, bed = l.bed.takeIf { r.nextBoolean() }, habits = if (r.nextBoolean()) emptySet() else l.habits) }); survives("day $n, try $k") { val sn = Snap(a, d)
+        val said = listOfNotNull(glimpse(sn)?.let { it.head + it.facts.joinToString() }, weekLetter(sn, d - 6)?.let { (it.lines + it.hello + it.ask).joinToString() }, nextStep(sn)?.let { it.text + it.why }, character(sn)?.let { it.name + it.proof }) + chases(sn.e).map { it.text(it.now) + it.text(it.best) }; for (s in said) assertFalse("day $n: $s", "NaN" in s || "Infinity" in s || "null" in s) } } }
+    @Test fun anySentence() { val r = Random(11); val w = "slept 7 23:30 to -5 0 99999999 mood gym hour an half run 5k km 35 lunch lei 7,5 7.5.5 steps k am dormit ore sală stare apă litri , . and și :: 12:99 \u0219 🙂 1e9 % 10/10 study phone focus".split(' '); val a = Demo.make(t, 60); repeat(1200) { k -> val s = (0..r.nextInt(9)).joinToString(" ") { w[r.nextInt(w.size)] }; survives("\u201C$s\u201D") { understand(s, a, t).into(DayLog()) }?.let { l -> assertTrue("$s -> $l", (l.mood ?: 5.0) in 0.0..10.0 && (l.steps ?: 0.0) in 0.0..200000.0 && (l.water ?: 0.0) in 0.0..20000.0 && (l.focus ?: 50.0) in 0.0..100.0 && (l.phone ?: 0) in 0..1440) } } }
+}

@@ -28,23 +28,23 @@ data class DayLog(
     val mood: Double? = null, val social: Double? = null, val partner: Boolean? = null,
     val pc: Int? = null, val phone: Int? = null, val counter: Int? = null, val note: String = "",
     val habits: Set<Int> = emptySet(),
-    /** What the phone filled in by itself: "steps", "sleep", "food", "water", "phone". It counts in the numbers but not as a day you logged. */ val auto: Set<String> = emptySet(),
+    /** What the phone filled in by itself: "steps", "sleep", "food", "water", "phone", "sport", "weight", "heart". It counts in the numbers but not as a day you logged. */ val auto: Set<String> = emptySet(),
     /** Your own trackers: id to value. */ val own: Map<String, Double> = emptyMap(),
     /** The one thing for this day, and whether it got done. Neither makes it a logged day. */ val plan: String = "", val planDone: Boolean? = null,
 ) {
     /** Ticks only count when on, matching the workbook. */
     /** Every workout of the day; more than one is joined with " + ". */ val workouts: List<String> get() = workoutType.split(" + ").filter { it.isNotBlank() }
     /** Adds a workout to the day, or takes it off. */ fun flip(t: String): DayLog { val l = if (t in workouts) workouts - t else workouts + t; return copy(workoutType = l.joinToString(" + "), workout = workout || l.isNotEmpty()) }
-    val hasDaily: Boolean get() = "sleep" !in auto && (bed != null || wake != null) || "steps" !in auto && steps != null || "food" !in auto && (kcal != null || carbs != null || fats != null || protein != null) || "water" !in auto && water != null || "phone" !in auto && phone != null || weight != null || workout || workoutType.isNotBlank() ||
-        workoutMin != null || run || runMin != null || runKm != null || runSpeed != null || school != null || outside != null || focus != null || prod != null || mood != null ||
-        social != null || partner != null || pc != null || counter != null || note.isNotBlank() || own.isNotEmpty()
+    val hasDaily: Boolean get() = "sleep" !in auto && (bed != null || wake != null) || "steps" !in auto && steps != null || "food" !in auto && (kcal != null || carbs != null || fats != null || protein != null) || "water" !in auto && water != null || "phone" !in auto && phone != null || "weight" !in auto && weight != null || "sport" !in auto && (workout || workoutType.isNotBlank() ||
+        workoutMin != null) || run || runMin != null || runKm != null || runSpeed != null || school != null || outside != null || focus != null || prod != null || mood != null ||
+        social != null || partner != null || pc != null || counter != null || note.isNotBlank() || own.keys.any { it != HEART || "heart" !in auto }
     /** Nothing logged by hand. */
-    val isEmpty get() = !hasDaily && habits.isEmpty()
+    val isEmpty get() = !hasDaily && habits.all { "h$it" in auto }
     /** Nothing at all, not even from the phone. */
     val blank get() = isEmpty && auto.isEmpty() && plan.isEmpty()
     /** After an edit: a value you changed yourself is yours, and the phone no longer overwrites it. */
     fun owned(old: DayLog): DayLog { var a = auto; if (steps != old.steps) a = a - "steps"; if (bed != old.bed || wake != old.wake) a = a - "sleep"
-        if (kcal != old.kcal || carbs != old.carbs || fats != old.fats || protein != old.protein) a = a - "food"; if (water != old.water) a = a - "water"; if (phone != old.phone) a = a - "phone"; return if (a == auto) this else copy(auto = a) }
+        if (kcal != old.kcal || carbs != old.carbs || fats != old.fats || protein != old.protein) a = a - "food"; if (water != old.water) a = a - "water"; if (phone != old.phone) a = a - "phone"; if (weight != old.weight) a = a - "weight"; if (workout != old.workout || workoutType != old.workoutType || workoutMin != old.workoutMin) a = a - "sport"; if (own[HEART] != old.own[HEART]) a = a - "heart"; return if (a == auto) this else copy(auto = a) }
 
     /** Any two of time, distance and speed give the third. */
     val runMinutes: Double? get() = runMin ?: if (runKm != null && (runSpeed ?: 0.0) > 0) runKm / runSpeed!! * 60 else null

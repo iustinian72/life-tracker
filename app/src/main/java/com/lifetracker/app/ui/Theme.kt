@@ -30,12 +30,18 @@ val GREY = Color(0xFF9AA8A6)
 
 /** Progress scale from the design document: red, orange, yellow, light green, green at goal, blue beyond it. fill: bars and dots. soft with text: badges. */
 class Tone(val fill: Color, val soft: Color, val text: Color)
-val LEVELS = listOf(GREY, Color(0xFFE5484D), Color(0xFFF2762E), Color(0xFFF2B90C), Color(0xFF8CCB3F), Color(0xFF2FA84F), Color(0xFF2F7DEB))
-private val DEEP = listOf(Color(0xFF54645F), Color(0xFFB02A2D), Color(0xFFA04300), Color(0xFF7A5E00), Color(0xFF4A6C00), Color(0xFF006B2E), Color(0xFF1C5ABE))
-private val PALE = listOf(Color(0xFFA3B4B4), Color(0xFFFFA69E), Color(0xFFFFBC9C), Color(0xFFFFDA7D), Color(0xFFC0EC85), Color(0xFF7FE196), Color(0xFFA3C5FE))
-private val LIGHT = LEVELS.indices.map { Tone(LEVELS[it], lerp(Color.White, LEVELS[it], if (it == 0) .12f else .2f), DEEP[it]) }
-private val DARK = LEVELS.indices.map { Tone(LEVELS[it], lerp(DarkPal.card, LEVELS[it], .28f), PALE[it]) }
-@Composable fun tone(l: Int) = (if (pal.dark) DARK else LIGHT)[l.coerceIn(0, 6)]
+private val USUAL = listOf(GREY, Color(0xFFE5484D), Color(0xFFF2762E), Color(0xFFF2B90C), Color(0xFF8CCB3F), Color(0xFF2FA84F), Color(0xFF2F7DEB))
+/** Brown over orange to blue. About one man in twelve can hardly tell the usual red from the usual green; these six stay apart for all common kinds of colour blindness. */
+private val APART = listOf(GREY, Color(0xFF6E1F0A), Color(0xFFC8541B), Color(0xFFF0A83C), Color(0xFFB9D3E6), Color(0xFF5B9BD0), Color(0xFF1F4FA8))
+/** On for the second set. */ val EYES = mutableStateOf(false)
+val LEVELS: List<Color> get() = if (EYES.value) APART else USUAL
+private val DEEP = listOf(Color(0xFF54645F), Color(0xFFB02A2D), Color(0xFFA04300), Color(0xFF7A5E00), Color(0xFF4A6C00), Color(0xFF006B2E), Color(0xFF1C5ABE)); private val DEEP2 = listOf(Color(0xFF54645F), Color(0xFF6E1F0A), Color(0xFF8F3A0C), Color(0xFF6F4A00), Color(0xFF2F5A7A), Color(0xFF1F5C94), Color(0xFF1F4FA8))
+private val PALE = listOf(Color(0xFFA3B4B4), Color(0xFFFFA69E), Color(0xFFFFBC9C), Color(0xFFFFDA7D), Color(0xFFC0EC85), Color(0xFF7FE196), Color(0xFFA3C5FE)); private val PALE2 = listOf(Color(0xFFA3B4B4), Color(0xFFFFB59B), Color(0xFFFFC39A), Color(0xFFFFDDA0), Color(0xFFCFE4F2), Color(0xFFA9D0F2), Color(0xFFA3C0FF))
+private fun light(l: List<Color>, d: List<Color>) = l.indices.map { Tone(l[it], lerp(Color.White, l[it], if (it == 0) .12f else .2f), d[it]) }
+private fun dark(l: List<Color>, p: List<Color>) = l.indices.map { Tone(l[it], lerp(DarkPal.card, l[it], .28f), p[it]) }
+private val LIGHT = light(USUAL, DEEP); private val DARK = dark(USUAL, PALE); private val LIGHT2 = light(APART, DEEP2); private val DARK2 = dark(APART, PALE2)
+/** The badge colours of a level, for tests and for the page. */ fun toneOf(l: Int, dark: Boolean, eyes: Boolean = EYES.value) = (if (dark) (if (eyes) DARK2 else DARK) else if (eyes) LIGHT2 else LIGHT)[l.coerceIn(0, 6)]
+@Composable fun tone(l: Int) = toneOf(l, pal.dark)
 /** Names of the six levels, as in the document. */
 val LEVEL_NAMES = listOf("Not scored", "Far from goal", "Well short", "Falling short", "Close to goal", "At goal", "Beyond goal")
 

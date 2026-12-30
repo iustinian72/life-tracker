@@ -14,6 +14,9 @@ object Lang {
     /** The user's name, which the app likes to put in the middle of a sentence. */
     @Volatile var name = ""
     val on get() = pack != null
+    /** What the user named: habits, trackers, events, subscriptions. A name of their own is never translated, also not in the middle of a sentence; one the app suggested still is. */
+    @Volatile private var own: Set<String> = emptySet()
+    fun mine(a: AppData) { val l = (a.habitNames.map { it.name } + a.trackers.map { it.name } + a.events.map { it.name } + a.subs.map { it.name } + a.pots.map { it.name } + a.wishes.map { it.name } + a.owes.map { it.who } + a.conquests().map { it.name } + a.trials.map { it.what }).map { it.trim() }.filter { it.length > 2 }.toHashSet(); if (l != own) { own = l; seen.clear() } }
 
     fun off() { pack = null; seen.clear() }
     fun load(json: String) { val o = JSONObject(json); val exact = HashMap<String, String>(); val by = HashMap<String, MutableList<Pat>>()
@@ -32,6 +35,7 @@ object Lang {
 
     private fun look(p: Pack, s: String, deep: Int): String? { val t = s.trim(); if (!WORD.containsMatchIn(t)) return s; val a = s.substring(0, s.indexOf(t)); val z = s.substring(a.length + t.length)
         fun out(x: String) = a + x.trim() + z
+        if (t in own && t !in p.exact) return s
         exact(p, t)?.let { return out(it) }; if (deep > 4) return null
         if (name.isNotBlank() && ", $name" in t) { look(p, t.replaceFirst(", $name", ""), deep + 1)?.let { r -> val i = r.indexOfFirst { it == '.' || it == '!' || it == '?' }; return out(if (i < 0) "$r, $name" else r.substring(0, i) + ", $name" + r.substring(i)) } }
         state(p, t)?.let { return out(it) }
@@ -49,7 +53,7 @@ object Lang {
         if (b.isEmpty()) return null; val low = b.replaceFirstChar { it.lowercase() }; val up = b.replaceFirstChar { it.uppercase() }; (p.exact[low] ?: p.exact[low + e])?.let { return it.trimEnd('.', '!', '?').replaceFirstChar { c -> c.uppercase() } + e }; (p.exact[up] ?: p.exact[up + e])?.let { return it.trimEnd('.', '!', '?').replaceFirstChar { c -> c.lowercase() } + e }; return null }
     /** Romanian puts "de" between a number from twenty on and what is counted. */
     private val COUNT = Regex("""(\d[\d.,]*)( )(zile|ore|minute|secunde|pași|puncte|prieteni|ture|ricoșeuri|experimente|luni|săptămâni|realizări|obiceiuri|provocări|câmpuri|ani|copii|intrări|valori|variabile|studii|reguli|categorii|litri|persoane|bătălii|runde|achiziții|nopți|respirații|legi|serii|note|rivali)\b""")
-    private val DATES = Regex("""\b(\d{1,2}) (Jan|May|Jun|Jul|Nov)\b|\b(Jan|May|Jun|Jul|Nov) (\d{4})\b|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?=\d)"""); private val SHORT = mapOf("Jan" to "ian", "May" to "mai", "Jun" to "iun", "Jul" to "iul", "Nov" to "noi", "Mon" to "lu", "Tue" to "ma", "Wed" to "mi", "Thu" to "jo", "Fri" to "vi", "Sat" to "sâ", "Sun" to "du")
+    private val DATES = Regex("""\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?=\d)"""); private val SHORT = mapOf("Jan" to "ian", "Feb" to "feb", "Mar" to "mar", "Apr" to "apr", "Aug" to "aug", "Sep" to "sept", "Oct" to "oct", "Dec" to "dec", "May" to "mai", "Jun" to "iun", "Jul" to "iul", "Nov" to "noi", "Mon" to "lu", "Tue" to "ma", "Wed" to "mi", "Thu" to "jo", "Fri" to "vi", "Sat" to "sâ", "Sun" to "du")
     private fun dates(s: String) = DATES.replace(s) { m -> val g = m.groupValues; if (g[1].isNotEmpty()) "${g[1]} ${SHORT[g[2]]}" else if (g[3].isNotEmpty()) "${SHORT[g[3]]} ${g[4]}" else "${SHORT[g[5]]} " }
     /** Romanian writes 5.374 and 62,5 where English writes 5,374 and 62.5. Version numbers stay as they are, and doing it twice changes nothing. */
     private val THOUSANDS = Regex("""(?<![\d.,/\p{L}])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d|[.,]\d)"""); private val DECIMALS = Regex("""(?<![\d.,/\p{L}])(?<!ersiunea )(?<!Tracker )\d+\.\d{1,2}(?![\d/]|[.,]\d)""")

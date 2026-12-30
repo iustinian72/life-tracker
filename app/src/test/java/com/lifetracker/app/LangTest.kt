@@ -25,4 +25,8 @@ class LangTest {
         assertEquals("Punctul tău forte ieri: Timp pe ecran, la 100.", tr("Screen Time was your strong side yesterday, at 100."))
         val bad = Regex("(?<![\\d.,])\\d{1,3},\\d{3}(?!\\d)|(?<![\\d.,])0\\.\\d"); val o = org.json.JSONObject(json); o.keys().forEach { k -> if ('{' !in k) assertFalse(tr(k), bad.containsMatchIn(tr(k))) } } finally { Lang.off() }
         assertEquals("5,374", tr("5,374")) }
+
+    /** What somebody named themselves is theirs, also in the middle of a sentence. A name the app suggested still speaks Romanian. */
+    @Test fun yourOwnNamesStayYours() { val dict = java.io.File("src/main/assets/ro.json").readText(); try { Lang.load(dict); assertNotEquals("Trip to Rome", Lang.tr("Trip to Rome"))
+        Lang.mine(AppData(events = listOf(Event(name = "Trip to Rome", start = BASE)), habitNames = listOf(NameChange(BASE, 0, "Read 10 pages"), NameChange(BASE, 1, "Walk to work")))); assertEquals("Trip to Rome", Lang.tr("Trip to Rome")); assertEquals("Walk to work", Lang.tr("Walk to work")); assertEquals("Citește 10 pagini", Lang.tr("Read 10 pages")); assertTrue(Lang.tr("Log today to keep Walk to work"), "Walk to work" in Lang.tr("Every day at Walk to work")) } finally { Lang.mine(AppData()); Lang.off() } }
 }

@@ -5,7 +5,7 @@
 <img src="https://img.shields.io/badge/price-100%25%20free-276DF9" alt="100% free">
 <img src="https://img.shields.io/badge/Android-8.0%2B-12883D" alt="Android 8.0 or newer">
 <img src="https://img.shields.io/badge/Kotlin-2.2-8B4DF0" alt="Kotlin 2.2">
-<img src="https://img.shields.io/badge/tests-314-D46E00" alt="314 tests">
+<img src="https://img.shields.io/badge/tests-389-D46E00" alt="389 tests">
 <img src="https://img.shields.io/badge/network-your%20own%20computer%20only-CC1F42" alt="Network: your own computer only">
 </p>
 
@@ -66,11 +66,19 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 
 <img src="docs/daily.png" alt="Home with a line for every category, logging a day in a few taps, Trends with one line for the last 30 days, and the You page with the profile">
 
+<img src="docs/first-month.png" alt="Try something: a two-week experiment, Bring your past from Daylio, Loop or StayFree, Focus rounds with a bell, and Reminders with a test">
+
 | | |
 |---|---|
 | **Categories** | Health, nutrition, productivity, mood, screen time, habits and finances. Each can be turned off |
 | **A day in a few taps** | The round plus opens a line with a few stops: only what you usually log, with values from your own last weeks. Every field, saved meals, a timer and over 100 sports are one tab further |
 | **One sentence** (Core, Ace) | "Slept 7, 35 lunch, gym an hour, mood 7", typed or said to your keyboard, in English or Romanian. You see what was understood before it is saved. No internet, no AI service |
+| **Try something** | The short way to a real answer: pick one small change, chance picks the days, and after two weeks you open an envelope. One in Core, as many as you like in Ace |
+| **Bring your past** | Days from Daylio, Loop Habit Tracker, StayFree or a table with one row a day. The file is read on the phone, and only empty fields are filled |
+| **Focus rounds** | 25 and 5, or your own pace, with a bell between rounds. The minutes go into your study time |
+| **Colours you can tell apart** | Orange to blue instead of red to green, for colour blindness, in both apps |
+| **Words instead of scores** | Home and the categories say how it went, without a number |
+| **Habits that tick themselves** | Link a habit to steps, sleep, water, study or another number, and it ticks once the number is there |
 | **Comebacks** | Returning after empty days counts, with how long you usually need |
 | **First domino** (in Ace) | The habit that pulls the others along, tested against luck |
 | **Your own trackers** | Coffee, headaches or anything else, as a count, a number, a rating, a time or yes/no. They never change your score, and the app looks for what goes with them |
@@ -78,23 +86,27 @@ Android may warn you, because the app doesn't come from Google Play. Each releas
 | **Trends** | One thing at a time: how it goes, what goes with it and what tomorrow looks like. History, links and forecasts are one tap deeper |
 | **Ask your days** | "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck |
 | **Goal dates** | When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date |
-| **Experiment Lab** (in Ace) | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same |
+| **Experiment Lab** (in Ace) | "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same. Every answer lands in your own tier list from S to F, next to an x-ray of where the change begins, what studies say, and a score for how solid your experiment was |
 | **Finishing a day** | Slide to finish, and every category lights up a note higher, runs into your score and shows what was special about the day |
-| **Profile and friends** | In the corner of every page. Over 130 pictures, frames, backgrounds, titles, three numbers of your choice, a shelf for medals, and eleven cards to share as a picture. Friends swap a short code in any messenger: no account, no messages |
+| **Profile and friends** | In the corner of every page. 55 pixel characters in the style of Tsar and Jenica, frames, pixel scenes, titles, three numbers of your choice, a shelf for medals, and eleven cards to share as a picture. Friends swap a short code in any messenger: no account, no messages |
 | **Tsar and Jenica** | A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown |
-| **Colours of the season** | Over 25 themes in light and dark. They can follow the season and the holidays |
+| **Colours of the season** | The colours follow the season and the holidays by themselves, or you pick one of over 35 themes, in light and dark |
 | **Lock in** | A black, sharp look, and a screen with nothing but the clock and your one thing |
-| **Moonshot** (in Ace) | One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions in four groups, each with its own tree of stages, ready-made objectives and three tiers that open one after the other. A flight can fail: only 85% on the last day is a landing, and a debrief shows why it fell short. With a log of every change and what came after, and its own journal |
+| **Moonshot** (in Ace, a two-week flight in Core) | One personal focus, flown to the space station (2 to 3 weeks), the Moon (1 to 3 months) or Mars (4 to 6 months). 18 missions, each with a focus tree: one focus at a time, two paths that shut each other out, effects that last as long as you keep them, conditions your log opens, and three tiers with focuses and endings of their own. A flight can fail, and a debrief shows why. With a star map that keeps every ending, a log of every change and what came after, and its own journal |
 | **Icarus** | The alerts: they say something before you fly too close to the sun |
 | **Levels** | 24 tiers, a level for every category, three quests a week, and the formulas with your own numbers in them |
 | **Journal** | Tags, search, mood by tag, and letters to yourself that open on a day you choose |
 | **Search** | Finds pages, numbers, notes and purchases, with or without accents |
 | **Sounds** | A small sound for water, money, timers, breathing and medals; soft, usual, loud or off |
-| **Reminder** | At most one a day, and it can wait an hour |
+| **Reminders** | One in the evening, only if you haven't logged, and one for each habit that you give a time. A test shows if they get through on your phone |
 | **Phone time** | What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup |
-| **From your phone** | Steps, sleep, food and water from Health Connect, and screen time from Android. All optional |
+| **From your phone** | Steps, sleep, food, water, workouts, weight and resting heart rate from Health Connect, and screen time from Android. All optional |
 
-<img src="docs/moonshot.png" alt="Moonshot: choosing a mission in groups, the climb and what holds you back, the star map with three tiers for each mission, a debrief of a failed mission, and the warning before turning back">
+<img src="docs/profile.png" alt="A profile with a pixel city behind it, some of the 55 pixel characters, the pixel scenes, and the month as The Athlete above a year in squares">
+
+<img src="docs/journal.png" alt="The Journal with a book for every month, first lines for a letter to yourself, bests within reach, and Streaks">
+
+<img src="docs/moonshot.png" alt="Moonshot: the flight with the focus of the day, the focus tree, one focus with its reason and effect, the star map, and the debrief of a failed mission">
 
 <img src="docs/lab-phone.png" alt="The Experiment Lab with a running experiment, the days falling into place, the verdict It helps you, and phone time by kind of app and by hour">
 
@@ -131,10 +143,10 @@ You can switch at any time. Nothing is deleted.
 <img src="docs/play.png" alt="Streaks, an achievement, a Versus battle and the yearly Wrapped">
 
 - **Streaks that wait** while you are sick or away, and a quick catch-up after a few empty days.
-- **621 achievements** in five rarities, many of them secret.
+- **648 achievements** in five rarities, many of them secret.
 - **Versus:** compare stats with a friend in the same room, using a 6-digit code over Bluetooth. The code changes for every battle and everything between the phones is encrypted.
 - **Recaps** of every week, month and year, which you can share as pictures.
-- **16 home screen widgets, one with Tsar or Jenica** and 28 app icons.
+- **21 home screen widgets, one with Tsar or Jenica** and 28 app icons.
 
 ### Tsar and Jenica
 
@@ -144,7 +156,7 @@ Choose who keeps you company. **Tsar** is a borzoi with a very long nose who quo
 
 ### Themes
 
-<img src="docs/themes.png" alt="Classic dark, Purple, Halloween, Christmas, Fall and Spring themes">
+<img src="docs/themes.png" alt="The Spring, Lagoon, Christmas, Borzoi, Halloween and Purple themes">
 
 Classic, 7 one-colour and 12 seasonal themes, all in light and dark. The app is in English and Romanian.
 
@@ -185,29 +197,33 @@ In simulations, 0.7 to 4.3% of people with unrelated habits were shown a false p
 
 **Limits:** a correlation isn't a cause, so the app says "goes with" and never "causes". About 1 in 20 links shown can still be chance. The numbers above come from simulated people, not real ones.
 
-## How a Moonshot counts
+## How a Moonshot works
 
-**Altitude = 50% engines + 30% stages + 20% good burns.**
+Every one of the 18 missions has a **focus tree**: 31 focuses, written by hand, each with something to do every day and the reason why it comes at that point.
 
-- **Engines** are the numbers you chose. Each counts how far it came from your usual value before the start (30 days) to your target, measured over the last ten days.
-- **Stages** are ideas you held on enough days. The app works out how many a perfect pilot could finish in the time you chose, and never asks for more.
-- **A good burn** is a day on which at least half of your engines reached their line. The line starts where you were and moves to the target over the first two thirds, so it never asks for everything at once.
+- **One focus at a time.** It takes a number of held days, usually three to nine. Where your log can answer, it does.
+- **Two paths that shut each other out.** Guard the evening or guard the morning, cold turkey or the fence. Everything below the other one closes for this flight, and each path has its own ending.
+- **A finished focus changes the rest of the flight.** It shortens others, forgives a missed day, loosens conditions or opens a chart. It works as long as you keep it; after a few days without, it goes dark.
+- **Conditions come from your log.** "Bedtime on target on 5 of the last 7 days" opens a focus. What you already do is skipped.
+- **Decisions.** After three dark days, ten in a row or halfway and behind, something happens and you choose. A bad stretch opens a hidden focus.
 
-| | Stages | Targets | A missed day | A good burn needs | Moon, 45 days |
+| | Held days it takes | A missed day | Conditions | In the tree | Moon, 45 days |
 |---|---|---|---|---|---|
-| **Tier I** | 5 to 21 days | your best fifth | costs time | half of the engines | 570 points |
-| **Tier II** | a quarter longer, one more | your best tenth | two in a row start the stage over | three out of five | 1,440 points |
-| **Tier III** | half as long again, two more | your best twentieth | a single one starts it over | three out of four | 3,100 points |
+| **Tier I** | about 6 out of 10 | the first is free, then one day back | two days milder | the basic tree | 570 points |
+| **Tier II** | 3 out of 4 | one day back | one day milder | three more focuses, harder tasks | 1,440 points |
+| **Tier III** | nearly 9 out of 10 | two days back, and nothing new while two old ones are dark | as written | two more, the hardest tasks, endings of its own | 3,100 points |
 
-Your rocket starts bare and gains a visible part with every stage, 16 mission patches mark what you reached, a flight report sums up every week, and you can refit names, targets and the length on the way. You can add stages of your own.
+The number of days is worked out from the shortest way through the tree, so every mission, path and length asks for the same share. A test flies all of them.
 
-40% is an orbit around the Earth, 65% one around the Moon, and 85% lands on it. **Only a landing is a success** and opens the next tier. Between 65% and 85% you get a third of the points, below that the mission has failed, and turning back early brings none. The debrief lists what cost most height, taken from your own days. For every change you write down, the app compares the ten days before with the days since. That shows what came after, not what caused it. To find out what causes something, use the laboratory.
+**Only reaching an ending in time is a landing** and opens the next tier. From 65% of the way you get a third of the points, below that the mission has failed, and turning back early brings none. The debrief shows what cost you most days, taken from your own log. For every change you write down, the app compares the ten days before with the days since. That shows what came after, not what caused it. To find out what causes something, use the laboratory.
 
 ### Testing one change
 
 The Experiment Lab splits the days into pairs and lets chance decide which half of each pair is "on". Good weeks and weekends can't lean on one side. Results stay hidden until the end. Then the app replays the experiment: it picks the days again, 4,000 times, and counts how often chance alone makes a difference at least as large ($p \le 0.05$). This is a randomisation test for a single person. Before the start, the same is done with your past days, which shows how large a change the plan would find 8 times out of 10.
 
 Repeating an experiment until it works would always work in the end, so all tries at the same question are also weighed together. In simulations, 2.3 to 7% of experiments without any effect still "found" one, around the 5% the test allows. Plans that promised to find a change 8 times out of 10 found it in 78% of cases.
+
+How sure you can be is worked out from the careful guess that most changes do little: the difference starts from a bell curve around zero, 0.4 normal swings wide, and your days move it from there. In simulations with known truths, it was right as often as it said. **Tiers:** S is proven and at least 0.8 swings large, A is proven, B is at least 90% likely but not proven, C shows no difference, and F is proven to be worse.
 
 ### When a goal will be reached
 
@@ -277,7 +293,7 @@ flowchart LR
 | [`app/.../engine/`](app/src/main/java/com/lifetracker/app/engine) | All calculations. Start with `Engine.kt` (scores), `Laws.kt` and `Covariance.kt` (correlations), `Forecast.kt` and `Plan.kt` (money) |
 | [`app/.../data/`](app/src/main/java/com/lifetracker/app/data) | Storage, backup, Health Connect, screen time, notifications and Bluetooth |
 | [`app/.../ui/`](app/src/main/java/com/lifetracker/app/ui) | Screens, themes and animations |
-| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 314 unit tests |
+| [`app/src/test/`](app/src/test/java/com/lifetracker/app) | 389 unit tests |
 | [`tools/`](tools) | Scripts that draw the app icons and these pictures |
 | [`PLAN.md`](PLAN.md) | Design decisions and notes for each version |
 
