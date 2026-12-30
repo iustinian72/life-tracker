@@ -126,7 +126,7 @@ Does no phone after 22:00 help you sleep? Chance picks the days, Home tells you 
 
 ### Know what you can still spend
 
-Plan the month, see what's safe to spend today, and ask "Can I afford it?" before you buy. Subscriptions log themselves and warn you before a free trial ends. The app never connects to your bank and can't move money.
+Plan the month, see what's safe to spend today, and ask "Can I afford it?" before you buy. Subscriptions log themselves and warn you before a free trial ends. 36 currencies to choose from. The app never connects to your bank and can't move money.
 
 <p align="center">
 <img src="docs/shots/money.webp" width="30%" alt="Safe to spend today and the money ahead">
@@ -211,8 +211,8 @@ There are four editions with the same data. You can switch at any time, and noth
 
 <table>
 <tr>
-<td width="25%" align="center" valign="top"><b>Pico</b><br><img src="docs/shots/pico.webp" width="100%" alt="The Pico edition"><br>One page with a few numbers</td>
-<td width="25%" align="center" valign="top"><b>Lite</b><br><img src="docs/shots/lite.webp" width="100%" alt="The Lite edition"><br>Large text, no animations</td>
+<td width="25%" align="center" valign="top"><b>Pico</b><br><img src="docs/shots/pico.webp" width="100%" alt="The Pico edition"><br>One page, black on white</td>
+<td width="25%" align="center" valign="top"><b>Lite</b><br><img src="docs/shots/lite.webp" width="100%" alt="The Lite edition"><br>The essentials, and results that say what to do</td>
 <td width="25%" align="center" valign="top"><b>Core</b><br><img src="docs/shots/core.webp" width="100%" alt="The Core edition"><br>For most people: Trends, themes, widgets, one experiment, a two-week flight</td>
 <td width="25%" align="center" valign="top"><b>Ace</b><br><img src="docs/shots/ace.webp" width="100%" alt="The Ace edition"><br>Everything, with the full lab and every mission</td>
 </tr>

@@ -189,7 +189,7 @@ fun NumSheet(title: String, unit: String, start: Double?, quick: List<Double> = 
     fun str(x: Double) = if (x == floor(x)) x.toLong().toString() else ((x * 100).roundToLong() / 100.0).toString()
     var s by rememberSaveable { mutableStateOf(start?.let { str(it) } ?: "") }
     var fresh by rememberSaveable { mutableStateOf(true) }
-    /** What was typed before each plus. */ var sum by rememberSaveable { mutableDoubleStateOf(0.0) }
+    /** What was typed before each plus. */ var sum by rememberSaveable { mutableDoubleStateOf(0.0) }; val max = if (unit.startsWith("lei") && max == 1e7) max * maxOf(1.0, com.lifetracker.app.engine.Coins.now.per) else max
     val v = (s.toDoubleOrNull() ?: if (sum > 0) 0.0 else null)?.let { ((it + sum) * 100).roundToLong() / 100.0 }; val bad = v != null && v > max; val h = LocalHapticFeedback.current
     fun key(k: String) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         s = when (k) { "del" -> if (fresh) "" else s.dropLast(1); "." -> if (fresh) "0." else if ('.' in s || s.isEmpty()) s.ifEmpty { "0." } else "$s."; else -> if (fresh || s == "0") k else if (s.length < 9 && !(s.contains('.') && s.substringAfter('.').length >= 2)) s + k else s }; fresh = false }

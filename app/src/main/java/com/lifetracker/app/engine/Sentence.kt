@@ -45,7 +45,7 @@ private const val GYM = """gym|sala|worked out|work out|workout|working out|antr
 private val SPARE = setOf("lei", "leu", "ron", "for", "on", "pe", "la", "pentru", "de", "am", "dat", "cheltuit", "platit", "luat", "cumparat", "spent", "paid", "bought", "cost", "a", "the", "i", "of", "in", "at", "din", "cu", "with", "my", "some", "un", "o", "today", "azi", "then", "apoi", "had", "got")
 
 /** Everything in [text] about [day]. Only what [a] follows is looked for. */
-fun understand(text: String, a: AppData, day: Int): Heard {
+fun understand(said: String, a: AppData, day: Int): Heard { val text = Coins.plain(said)
     val bits = ArrayList<Piece>(); val lost = ArrayList<String>(); val seen = HashSet<String>(); fun on(c: Cat) = c in a.cats
         val was = a.days[day] ?: DayLog(); var lastTx = -1
     fun put(key: String, b: Piece) { if (seen.add(key)) bits += b }

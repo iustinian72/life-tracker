@@ -25,7 +25,8 @@ object Lang {
         by.values.forEach { l -> l.sortByDescending { it.size } }; pack = Pack(exact, by); seen.clear() }
     private val GAP = Regex("""\{\d+\}"""); private val WORD = Regex("""\p{L}{2,}"""); private val CUT = Regex("""(?<=[.!?:;,])\s+|(?<=\S)(?=\n)|\s(?=\()""")
 
-    fun tr(s: String): String { val p = pack ?: return s; if (s.length < 2 || s.length > 900) return s; seen[s]?.let { return it }; val r = polish(look(p, s, 0) ?: s.also { if (LETTERS.containsMatchIn(it)) missing?.add(it) }); if (seen.size > 4000) seen.clear(); seen[s] = r; return r }
+    /** In the chosen language, and with the chosen currency. */ fun tr(s: String): String = Coins.show(said(s), s)
+    private fun said(s: String): String { val p = pack ?: return s; if (s.length < 2 || s.length > 900) return s; seen[s]?.let { return it }; val r = polish(look(p, s, 0) ?: s.also { if (LETTERS.containsMatchIn(it)) missing?.add(it) }); if (seen.size > 4000) seen.clear(); seen[s] = r; return r }
     /** "Stars and comets: on" is a whole name before its state, so that no pattern cuts the name apart. */
     private fun state(p: Pack, t: String): String? { val i = t.lastIndexOf(": "); if (i < 3 || t.substring(i + 2) !in STATES) return null; val name = exact(p, t.substring(0, i)) ?: return null; val how = exact(p, t.substring(i + 2)) ?: return null; return name + ": " + how }
     private val STATES = setOf("on", "off", "held", "not yet", "held today")

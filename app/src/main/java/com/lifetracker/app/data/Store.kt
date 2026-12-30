@@ -89,7 +89,7 @@ class Store(private val app: Context) {
         db = Db(app, dbName()); data = AppData(); side = Side2(AppData(), HashMap(), 0, "ph"); broken = null }
 
     private fun recompute() {
-        job?.cancel(); val a = data; val t = today; com.lifetracker.app.engine.Lang.mine(a)
+        job?.cancel(); val a = data; val t = today; com.lifetracker.app.engine.Lang.mine(a); if (!demo) a.prefs["coin"].orEmpty().let { if (it != pref("coin")) setPref("coin", it) }; if (com.lifetracker.app.engine.Coins.use(pref("coin"))) Words.turn.intValue++
         job = scope.launch { if (snap != null) delay(40); val s = withContext(Dispatchers.Default) { Snap(a, t).also { it.w.open; it.ins.topLaws; it.wins } }; snap = s; if (!demo) { facts(s); withContext(io) { runCatching { com.lifetracker.app.saveFace(app, com.lifetracker.app.faceOf(s)); com.lifetracker.app.refreshWidgets(app) } } }; saves++ }
     }
 
@@ -153,6 +153,8 @@ class Store(private val app: Context) {
     fun pref(k: String) = ui["ui.$k"] ?: ""
     /** For phones that updated before the app kept its own note of this. */
     val hadVersion: String by lazy { flags.getString("had", null) ?: flags.getString("version", null)?.takeIf { it != version } ?: "1.7.3" }
+    /** The currency everything is shown in. Kept with the data, so the computer uses the same one. Sums stay the numbers they are. */
+    fun setCoin(code: String) { if (demo) { setPref("coin", code); recompute() } else edit { it.copy(prefs = it.prefs + ("coin" to code)) } }
     fun setPref(k: String, v: String) { val old = pref(k); ui["ui.$k"] = v; flags.edit().putString("ui.$k", v).apply(); if (k == "lang") { Words.ready(app); if (old != v) mark("lang") }; if (k in LOOKS && old != v) { if (k == "scheme") mark("theme"); repaint?.cancel(); repaint = scope.launch { delay(400); withContext(io) { runCatching { com.lifetracker.app.refreshWidgets(app) } } } } }
     private var repaint: Job? = null
     /** Grows after every finished calculation. Widgets wait for it. */

@@ -102,7 +102,7 @@ class Money(val e: Engine) {
 
     val byCategory: List<CatStat> by lazy { (d.categories + exp.map { it.category }).distinct().filter { it.isNotBlank() }.map { c -> val x = exp.filter { it.category == c }
         val j = avg(x.map { it.joy?.toDouble().na() }); val a = avg(x.map { it.amount }); val ans = x.filter { it.worth != null }
-        CatStat(c, x.size, x.sum(), j, a, if (j.ok && a.ok && a > 0) j / a * 100 else NA, if (ans.isEmpty()) NA else ans.count { it.worth == false }.toDouble() / ans.size) }.filter { it.count > 0 }.sortedByDescending { it.total } }
+        CatStat(c, x.size, x.sum(), j, a, if (j.ok && a.ok && a > 0) j / a * Coins.about(100.0) else NA, if (ans.isEmpty()) NA else ans.count { it.worth == false }.toDouble() / ans.size) }.filter { it.count > 0 }.sortedByDescending { it.total } }
     val byKind: List<Triple<String, Double, Double>> by lazy { listOf("Need", "Planned want", "Impulse").map { k -> val x = exp.filter { it.kind == k }; val ans = x.filter { it.worth != null }
         Triple(k, avg(x.map { it.joy?.toDouble().na() }), if (ans.isEmpty()) NA else ans.count { it.worth == false }.toDouble() / ans.size) } }
     val bestValue by lazy { exp.filter { (it.joy ?: 0) > 0 && it.amount > 0 }.sortedByDescending { it.joy!! / it.amount }.take(10) }
@@ -156,7 +156,7 @@ class Money(val e: Engine) {
             row(isImp(c), isImp(k)) { a, b -> "${Fmt.pct(a)} of card purchases are impulse buys, against ${Fmt.pct(b)} of cash purchases." },
             row(joy(im), joy(w)) { a, b -> "Impulse buys bring an average joy of ${Fmt.n1(a)} out of 5, against ${Fmt.n1(b)} for planned wants." },
             row(bad(im), bad(w)) { a, b -> "${Fmt.pct(a)} of impulse buys were not worth it, against ${Fmt.pct(b)} of planned wants." },
-            row(joy(exp.filter { it.amount >= 200 }), joy(exp.filter { it.amount < 200 })) { a, b -> "Purchases of 200 lei or more bring an average joy of ${Fmt.n1(a)}, against ${Fmt.n1(b)} for smaller ones." },
+            row(joy(exp.filter { it.amount >= Coins.about(200.0) }), joy(exp.filter { it.amount < Coins.about(200.0) })) { a, b -> "Purchases of 200 lei or more bring an average joy of ${Fmt.n1(a)}, against ${Fmt.n1(b)} for smaller ones." },
             row(exp.filter { Fmt.wd(it.date) > 5 }.map { it.amount }, exp.filter { Fmt.wd(it.date) <= 5 }.map { it.amount }) { a, b -> "Weekend purchases average ${Fmt.n0(a)} lei against ${Fmt.n0(b)} lei on weekdays." }).let { l -> val c = cutoff(l.mapNotNull { it.test?.p }); l.map { if (it.test == null && it.value == "–" || (it.test?.p ?: 1.0) <= c) it else it.copy(status = "Could be chance") } }
     }
     val records: List<Rec> by lazy {
@@ -165,7 +165,7 @@ class Money(val e: Engine) {
             full.minByOrNull { it.spent }.let { Rec("Cheapest month", if (it != null) Fmt.n0(it.spent) + " lei" else "–", if (it != null) Fmt.month(it.start) else "After one full month") },
             months.filter { it.savingsRate.ok }.maxByOrNull { it.savingsRate }.let { Rec("Best savings rate", if (it != null) Fmt.pct(it.savingsRate) else "–", if (it != null) Fmt.month(it.start) else "") },
             Rec("Biggest purchase", if (big != null) Fmt.n0(big.amount) + " lei" else "–", big?.let { listOf(it.note.ifBlank { it.category }, Fmt.dm(it.date)).joinToString(", ") } ?: ""),
-            Rec("Best value", if (bv != null) Fmt.n1(bv.joy!! / bv.amount * 100) + " joy" else "–", bv?.let { "per 100 lei, " + it.note.ifBlank { it.category } } ?: ""),
+            Rec("Best value", if (bv != null) Fmt.n1(bv.joy!! / bv.amount * Coins.about(100.0)) + " joy" else "–", bv?.let { "per 100 lei, " + it.note.ifBlank { it.category } } ?: ""),
             Rec("Saved in total", Fmt.n0(sav.sum()) + " lei", "${sav.size} ${if (sav.size == 1) "transfer" else "transfers"}"), Rec("Spent in total", Fmt.n0(exp.sum()) + " lei", "${exp.size} ${if (exp.size == 1) "purchase" else "purchases"}"))
     }
     val sentence: String by lazy { if (now.spent == 0.0) "No spending logged this month yet. Add each purchase and this line will say where the money went." else {

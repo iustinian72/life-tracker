@@ -35,6 +35,7 @@
 - **On the 1st of the month**: Type your balances, look at your bills and plan the month. You see how much money went missing. Can be turned off.
 - **Subscriptions and bills**: Log themselves on their day, with a warning before a free trial ends, price rises and the cost per use.
 - **Budgets**: Every leu gets a job. Leftovers can carry over, and money can move between budgets.
+- **Your currency**: 36 to choose from. It shows everywhere, also on your computer. Nothing is converted.
 - **Looking ahead**: Safe to spend today, "Can I afford it?" and your expected balance for the next five weeks.
 - **Your bank**: Import a CSV statement, or let the app notice purchases from your bank's notifications. You confirm each one.
 - **Also**: Savings pots, round-ups, a wish list with a waiting time, split bills and who owes whom.

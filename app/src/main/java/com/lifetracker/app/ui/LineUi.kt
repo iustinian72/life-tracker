@@ -27,6 +27,7 @@ import kotlin.math.*
 /** Seven category tabs: tap a bullet or swipe. */
 @Composable
 fun LineScreen(start: Cat) {
+    if (LocalPlain.current) { LiteLine(start) { LinePage(start) }; return }
     val ctx = LocalCtx.current; val cats = ctx.cats; val at = max(0, cats.indexOf(start)); val pager = rememberPagerState(at) { cats.size }; val cur = cats[pager.currentPage.coerceIn(cats.indices)]; val scope = rememberCoroutineScope()
     LaunchedEffect(start) { if (pager.currentPage != at) pager.scrollToPage(at) }
     LaunchedEffect(pager.settledPage) { val c = cats[pager.settledPage.coerceIn(cats.indices)]; if (ctx.store.pref("line") != c.name) ctx.store.setPref("line", c.name); if (ctx.nav.top != Page.Line(c) && ctx.nav.top is Page.Line) ctx.nav.replace(Page.Line(c)) }
@@ -58,9 +59,10 @@ private fun LinePage(c: Cat) {
     val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (ctx.hint("line")) item { Hint(ctx, "line") }
-        item { ScoreHead(ctx, c) }
+        if (!ctx.store.lite) item { ScoreHead(ctx, c) }
         if (tabs.size > 1) item { Tabs(tabs, tab, c.c, c.on) { tab = it } }
         when {
+            tab == "In short" && ctx.store.lite && c == Cat.FIN -> liteMoney(ctx)
             tab == "In short" -> catShort(ctx, c) { m = it }
             c == Cat.FIN -> moneyTabs(ctx, tab, find, { find = it }, type, { type = it }) { tx = it }
             tab == "Charts" -> catCharts(ctx, c)

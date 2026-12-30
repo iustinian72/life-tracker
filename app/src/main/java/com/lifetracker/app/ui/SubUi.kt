@@ -22,7 +22,7 @@ private val F = Cat.FIN
 private val KNOWN = mapOf("" to listOf("Spotify", "Netflix", "YouTube Premium", "HBO Max", "Disney+", "Apple Music", "iCloud", "Google One", "PlayStation Plus", "Xbox Game Pass", "ChatGPT", "Claude", "Duolingo", "Gym"), "Bill" to listOf("Rent", "Phone plan", "Internet", "Electricity", "Gas", "Water bill", "Transport pass", "Insurance", "Loan"), "Income" to listOf("Allowance", "Salary", "Scholarship", "Side job"))
 private val TYPES = listOf("" to "Subscription", "Bill" to "Bill", "Income" to "Income")
 private val EVERY = listOf("Weekly", "Monthly", "Every 3 months", "Yearly")
-private fun subColor(s: Sub) = if (s.income) LEVELS[5] else if (s.type == "Bill") Color(0xFF276DF9) else Color(0xFF8B4DF0)
+private fun subColor(s: Sub) = if (MONO) Cat.FIN.c else if (s.income) LEVELS[5] else if (s.type == "Bill") Color(0xFF276DF9) else Color(0xFF8B4DF0)
 private fun subIcon(s: Sub) = if (s.income) Icons.Rounded.Payments else iconFor(s.name).takeIf { it != Icons.Rounded.AccountBalanceWallet } ?: if (s.type == "Bill") Icons.AutoMirrored.Rounded.ReceiptLong else Icons.Rounded.Autorenew
 private fun perWord(e: String) = when (e) { "Weekly" -> "a week"; "Every 3 months" -> "every 3 months"; "Yearly" -> "a year"; else -> "a month" }
 

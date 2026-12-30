@@ -80,7 +80,7 @@ fun Count(v: Double, style: TextStyle, color: Color = androidx.compose.material3
     if (!v.ok) { Txt("–", style, color, m, 1); return }
     val calm = LocalCalm.current; var from by rememberSaveable { mutableDoubleStateOf(0.0) }; val a = remember { Animatable(if (calm) 1f else 0f) }; val start = remember(v) { from }
     LaunchedEffect(v) { if (start != v && !calm) { a.snapTo(0f); a.animateTo(1f, tween(750, easing = FastOutSlowInEasing)) } else a.snapTo(1f); from = v }
-    Txt(fmt(if (start == v) v else start + (v - start) * a.value), style, color, m.clearAndSetSemantics { text = AnnotatedString(fmt(v)) }, 1)
+    Txt(fmt(if (start == v) v else start + (v - start) * a.value), style, color, m.clearAndSetSemantics { text = AnnotatedString(com.lifetracker.app.engine.tr(fmt(v))) }, 1)
 }
 
 /** Text whose characters slide when they change, like a departure board. */

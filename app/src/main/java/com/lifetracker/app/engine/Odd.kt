@@ -65,7 +65,7 @@ internal fun B.odd() {
     day("onebuck", "Big Spender", "Buy something for one leu or less", "Easy there, moneybags.", 3, Cat.FIN, "cash", true) { buys(it).any { t -> t.amount > 0 && t.amount <= 1 } }
     one("p99", "They Got You With the 99", "Three purchases that end in .99", "It was basically free. Plus one ban.", 3, Cat.FIN, "sale", "Secrets", true, 3) { d -> d.d.txs.count { it.type == "Expense" && (it.amount * 100).roundToLong() % 100 == 99L } }
     day("cardio", "Retail Cardio", "Six purchases in one day", "Your card is sweating.", 3, Cat.FIN, "card", true) { buys(it).size >= 6 }
-    day("shop", "Did You Buy the Shop", "Spend 4,000 lei in one day", "Do you at least get a name tag?", 4, Cat.FIN, "spend", true) { e[S.SPENT][it] >= 4000 }
+    day("shop", "Did You Buy the Shop", "Spend 4,000 lei in one day", "Do you at least get a name tag?", 4, Cat.FIN, "spend", true) { e[S.SPENT][it] >= Coins.about(4000.0) }
     day("hands", "Look, Don't Touch", "Get paid and spend nothing that day", "It's still warm. Leave it.", 3, Cat.FIN, "income", true) { e[S.INCOME][it] > 0 && buys(it).isEmpty() && e.nospend[it] == 1.0 }
     one("remorse", "Buyer's Remorse", "Log an impulse purchase with a joy of 1", "It looked different in the shop. So did you.", 3, Cat.FIN, "regret", "Secrets", true) { d -> d.d.txs.count { it.kind == "Impulse" && it.joy == 1 } }
     // ---------- habits ----------

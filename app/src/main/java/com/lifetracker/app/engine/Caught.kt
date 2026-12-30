@@ -18,7 +18,7 @@ private val NOPE = Regex("""primit|[iî]ncas|received|sent you|[tț]i-a trimis|r
 private val AT = Regex("""(?:\s|^)(?:la|at|to|c[aă]tre)\s+(.{2,40}?)(?=\s+(?:[iî]n|cu|with|using|on|pe|din|from|via|for|la data)\b|[.,;:!•\n]|\s[-–]\s|$)""", RegexOption.IGNORE_CASE)
 
 /** Reads a payment out of a notification: the sum and, when it says so, the shop. Null when it isn't clearly a purchase. */
-fun caughtIn(title: String, text: String): Pair<Double, String>? { val all = "$title\n$text"; if (NOPE.containsMatchIn(all) || !PAID.containsMatchIn(all)) return null; val hits = MONEY.findAll(all).toList(); val m = hits.firstOrNull() ?: return null; val v = bankSum(m.groupValues[1].ifEmpty { m.groupValues[2] }) ?: return null; if (v < .5 || v > 20000) return null
+fun caughtIn(title0: String, text0: String): Pair<Double, String>? { val title = Coins.plain(title0, true); val text = Coins.plain(text0, true); val all = "$title\n$text"; if (NOPE.containsMatchIn(all) || !PAID.containsMatchIn(all)) return null; val hits = MONEY.findAll(all).toList(); val m = hits.firstOrNull() ?: return null; val v = bankSum(m.groupValues[1].ifEmpty { m.groupValues[2] }) ?: return null; if (v < min(.5, Coins.about(.5)) || v > Coins.about(20000.0)) return null
     fun name(s: String) = s.replace(MONEY, "").trim(' ', '.', ',', ':', '-', '–').takeIf { x -> x.count { it.isLetter() } >= 2 && !Regex("""^(ron|lei|card.*|visa.*|contul.*|your .*)$""", RegexOption.IGNORE_CASE).matches(x) }
     val shop = AT.findAll(text.replace(MONEY, " ")).mapNotNull { name(it.groupValues[1]) }.firstOrNull() ?: name(title)?.takeIf { !PAID.containsMatchIn(it) && it.length <= 40 } ?: ""; return v to shop.replace(Regex("\\s+"), " ").take(40) }
 

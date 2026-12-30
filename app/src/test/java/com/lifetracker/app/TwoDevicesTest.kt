@@ -34,6 +34,11 @@ class TwoDevicesTest {
         x.onPhone { miss(it, t - 2) }; x.onPc { miss(it, t - 1) }; x.meet(); same(x.phone.data, x.pc.data); assertEquals(setOf(t - 2, t - 1), x.phone.data.trials.single().missed)
         x.onPhone { miss(it, t) }; x.onPc { a -> a.setTrial(a.trials.single().copy(ended = t)) }; x.meet(); same(x.phone.data, x.pc.data); assertEquals("one that was stopped stays stopped", t, x.phone.data.trials.single().ended) }
 
+    @Test fun workoutsFromBothSidesStay() { fun add(a: AppData, w: String) = a.copy(days = a.days + (t to (a.days[t] ?: DayLog()).flip(w)))
+        val x = Two(add(AppData(), "Gym Push"), AppData()); x.meet(); x.onPhone { add(it, "Volleyball") }; x.onPc { add(it, "Swimming") }; x.meet(); same(x.phone.data, x.pc.data)
+        val l = x.phone.data.days[t]!!; assertEquals(setOf("Gym Push", "Volleyball", "Swimming"), l.workouts.toSet()); assertEquals("none twice", 3, l.workouts.size); assertTrue(l.workout)
+        x.onPc { add(it, "Swimming") }; x.meet(); assertEquals("taking one off still works", setOf("Gym Push", "Volleyball"), x.phone.data.days[t]!!.workouts.toSet()) }
+
     @Test fun theNewThingsSurviveARoughLine() { for (seed in 1..40) { val r = Random(seed); val x = Two(Demo.make(t, 25, seed.toLong()), if (seed % 3 == 0) AppData() else Demo.make(t, 15, seed + 99L), r.nextLong(-90_000_000, 90_000_000)); var n = 0
         fun edit(): (AppData) -> AppData { n++; val d = t - r.nextInt(6); val w = r.nextInt(14); val id = "n$seed-$n"; return { a -> val c = a.conquest(); when (w) { 0 -> if (c == null) a.put(flight(id, d)) else a.put(c.copy(over = d.coerceAtLeast(c.start))); 1, 2 -> if (c == null) a else c.plan.let { a.aim(c.id, listOf("root", "eve", "dock", "dim").random(r), d) }; 3 -> if (c == null) a else a.tick(c.id, "root", d); 4 -> if (c == null) a else a.keep(c.id, "root", d, r.nextBoolean())
             5 -> if (c == null) a else a.answer(c.id, "k$d", r.nextInt(3), d); 6 -> if (c == null) a else a.decree(c.id, d, "No phone / after \"ten\" | $n"); 7 -> if (c == null) a else a.burn(d, 25); 8 -> if (a.trialOn(d) == null) a.setTrial(trial(id, d, seed.toLong())) else a.trialOn(d)!!.let { q -> a.setTrial(if (r.nextBoolean()) q.copy(missed = q.missed + d) else q.copy(ended = d)) }

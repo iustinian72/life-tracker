@@ -21,8 +21,8 @@ import kotlin.math.*
 
 /** Four ways to use the same data. Changing it never touches what is stored. */
 enum class Edition(val label: String, val icon: ImageVector, val short: String, val text: String, val points: List<String>) {
-    PICO("Pico", Icons.Rounded.FiberManualRecord, "One page", "The bare minimum. One number for each part of life, and that's it.", listOf("One page, no menus", "One number per category", "Averages of your week in plain words")),
-    LITE("Lite", Icons.Rounded.Spa, "Calm and simple", "Type a few numbers. Larger text, and nothing moves.", listOf("A day in a few taps", "Number boxes, no sliders", "Few fields on each page")),
+    PICO("Pico", Icons.Rounded.FiberManualRecord, "One page", "The bare minimum: one page, black on white.", listOf("Tap a line, type a number", "How the day and the week went, in two sentences", "No pictures, no colours")),
+    LITE("Lite", Icons.Rounded.Spa, "Calm and simple", "Only the essentials, in plain sentences. Nothing moves.", listOf("A day in a few taps", "Results that say what to do", "One quiet colour that follows the season")),
     CORE("Core", Icons.Rounded.AutoAwesome, "The standard one", "The full app, with the detail tucked away until you want it.", listOf("A whole day in one sentence", "Themes, widgets, achievements and recaps", "Plain words first, numbers behind")),
     ACE("Ace", Icons.Rounded.Science, "Everything, all at once", "Nothing is hidden. Technical terms and real statistics.", listOf("Every table and chart open", "Standard deviations, intervals, p-values", "Moonshot, the Experiment Lab and your first domino")) ;
     /** Number boxes, no motion, few fields. */ val plain get() = this <= LITE }
@@ -59,26 +59,35 @@ fun openTitle(key: String, title: String) = when (key) { "set" -> "Model paramet
 @Composable fun Certainty(l: Law) { val r = l.value.replace("+", "").toDoubleOrNull() ?: return; val t = l.test; val s = (if (t != null) sureOf(r, t.eff, LOST) else sureOf(r, l.days)) ?: return; Txt("95% CI ${Fmt.signed2(s.lo)} to ${Fmt.signed2(s.hi)}, n = ${l.days}, ${s.pText}" + if (t != null && t.eff < l.days - .5) ". Worth ${Fmt.n0(t.eff)} independent days" else "", T.small, pal.dim, Modifier.padding(top = 2.dp)) }
 
 // ---------- Pico ----------
-/** The whole app on one page: a day, one number for each category, the score and the last week. */
+/** One line of the day: a name and its value. A tap changes it. */
+@Composable private fun Line1(name: String, value: String?, raw: Boolean = false, f: () -> Unit) = Column(Modifier.fillMaxWidth().tap(androidx.compose.ui.graphics.RectangleShape, give = 1f, onClick = f).semantics { role = Role.Button }) { Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Txt(name, T.h2, m = Modifier.weight(1f), raw = raw); if (value == null) Icon(Icons.Rounded.Add, "Not filled in", tint = pal.dim) else Txt(value, T.h2) }; Rule() }
+@Composable private fun Rule() = Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
+
+/** The whole app on one page: a line for each part of the day, and below it what it comes to. No pictures, no colours, no other pages. */
 @Composable fun PicoHome() { val ctx = LocalCtx.current; val st = ctx.store; var back by rememberSaveable { mutableIntStateOf(0) }; val day = ctx.today - back; val l = st.day(day); val e = ctx.e; val i = e.idx(day); fun set(f: (DayLog) -> DayLog) = ctx.log(day, f = f)
-    var o by remember { mutableStateOf("") }; val wait = !st.demo && ctx.today < LOCK
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        item { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(if (wait) "Life Tracker" else if (back == 0) "Today" else if (back == 1) "Yesterday" else Fmt.WDL[Fmt.wd(day) - 1], T.huge); Txt(Fmt.date(day), T.h3, pal.dim) }; RoundBtn(Icons.Rounded.Settings, "Settings", pal.card, size = 54.dp) { ctx.nav.go(Page.Sub("Settings")) } } }
-        if (wait) { item { Panel { Txt("Logging opens on 1 January 2027.", T.h2); Txt("There is nothing to do until then.", T.body, pal.dim, Modifier.padding(top = 4.dp)) } }; return@LazyColumn }
+    var o by remember { mutableStateOf("") }; val wait = !st.demo && ctx.today < LOCK; val p = remember(ctx.snap) { Plainly(ctx.snap) }
+    fun can(d: Int) = d <= ctx.today && (d >= ctx.data.start || d < day && ctx.data.days.containsKey(d))
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 60.dp)) {
+        item { Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(if (wait) "Life Tracker" else if (back == 0) "Today" else if (back == 1) "Yesterday" else Fmt.WDL[Fmt.wd(day) - 1], T.huge, m = Modifier.semantics { heading() }); Txt(Fmt.date(day), T.body, pal.dim) }
+            if (!wait) { RoundBtn(Icons.Rounded.ChevronLeft, "Day before", Color.Transparent, if (can(day - 1)) pal.ink else pal.line, 54.dp) { if (can(day - 1)) back++ }; RoundBtn(Icons.Rounded.ChevronRight, "Day after", Color.Transparent, if (back > 0) pal.ink else pal.line, 54.dp) { if (back > 0) back-- } } } }
+        if (wait) { item { Txt("Logging opens on 1 January 2027. There is nothing to do until then.", T.body); Spacer(Modifier.height(20.dp)); Rule(); Line1("Settings", "") { ctx.nav.go(Page.Sub("Settings")) } }; return@LazyColumn }
+        ctx.cats.forEach { c -> item(key = c.name) { when (c) {
+            Cat.HEALTH -> Line1("Steps", l.steps?.let { Fmt.n0(it) }) { o = "steps" }
+            Cat.NUTR -> Line1("Water", l.water?.let { "${Fmt.n0(it)} ml" }) { o = "water" }
+            Cat.PROD -> Line1("Productivity", l.prod?.let { "${Fmt.trim(it)} of 10" }) { o = "prod" }
+            Cat.MOOD -> Line1("Mood", l.mood?.let { "${Fmt.trim(it)} of 10" }) { o = "mood" }
+            Cat.SCREEN -> Line1("Phone time", l.phone?.let { Fmt.dur(it / 60.0) }) { o = "phone" }
+            Cat.HABITS -> Column { ctx.data.habitSlots(day).forEach { h -> val on = h in l.habits; Column(Modifier.fillMaxWidth().tap(androidx.compose.ui.graphics.RectangleShape, give = 1f) { set { x -> x.copy(habits = if (on) x.habits - h else x.habits + h) } }.semantics { selected = on; role = Role.Checkbox }) { Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Txt(ctx.data.habitName(h, day), T.h2, m = Modifier.weight(1f)); Icon(if (on) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null, tint = if (on) pal.ink else pal.dim) }; Rule() } } }
+            Cat.FIN -> Line1("Spent", ctx.data.txs.filter { it.date == day && it.type == "Expense" }.sumOf { it.amount }.let { if (it > 0) "${Fmt.trim(it)} lei" else null }) { o = "spend" } } } }
+        item { Line1("Note", l.note.replace("\n", " ").trim().let { if (it.isEmpty()) null else if (it.length > 18) it.take(17).trim() + "\u2026" else it }) { ctx.nav.go(Page.Sub("note:$day")) } }
+        // what it comes to: the day, the week, and one thing to do
+        item { val v = if (i in 0 until e.n) e[S.LIFE][i] else NA; Column(Modifier.padding(top = 26.dp, bottom = 26.dp), Arrangement.spacedBy(16.dp)) {
+            Txt(if (!v.ok) "Fill in a line, and this day gets a score." else "${Plainly.word(v, e.target(null))} day: ${Fmt.n0(v)} of 100.", T.h1)
+            if (p.weekWord != null) { Txt("${p.weekWord}: ${Fmt.n0(p.weekScore!!)} on average." + (p.weekThan?.let { " $it" } ?: ""), T.body); p.first?.let { Txt("${it.fact} ${it.next}", T.body) } } else Txt("After three days, this tells you how your week is going.", T.body, pal.dim) } }
         if (!st.demo && Letter.ready(ctx.data.letters(), ctx.today).isNotEmpty()) item { LetterHere(ctx) }
-        item { DaySteps(day, ctx.today) { d -> if (d >= ctx.data.start || d < day && ctx.data.days.containsKey(d)) back = ctx.today - d } }
-        ctx.cats.forEach { c -> item(key = c.name) { CompositionLocalProvider(LocalTint provides c.mark) { when (c) {
-            Cat.HEALTH -> NumberRow("Steps", l.steps, 0.0, 100000.0, 500.0, 5000.0, { Fmt.n0(it) }) { v -> set { it.copy(steps = v) } }
-            Cat.NUTR -> NumberRow("Water", l.water, 0.0, 10000.0, ctx.data.cup.toDouble(), ctx.data.cup.toDouble(), { "${Fmt.n0(it)} ml" }) { v -> set { it.copy(water = v) } }
-            Cat.PROD -> Rating("Productivity", l.prod?.toInt(), c.c, c.on, emptyList()) { v -> set { it.copy(prod = v?.toDouble()) } }
-            Cat.MOOD -> Rating("Mood", l.mood?.toInt(), c.c, c.on, emptyList()) { v -> set { it.copy(mood = v?.toDouble()) } }
-            Cat.SCREEN -> { NumberRow("Phone", l.phone?.toDouble(), 0.0, 1439.0, 15.0, 60.0, { Fmt.dur(it / 60) }, exact = { o = "phone" }) { v -> set { it.copy(phone = v.toInt()) } } }
-            Cat.HABITS -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { val some = ctx.data.habitSlots(day).isNotEmpty(); if (some) { Txt("Tick off", T.h3); HabitTicks(day) } else Txt("Something to do every day? It can be medicine, a walk or calling someone.", T.body, pal.dim); Pill(if (some) "Change the list" else "Add something to tick off", icon = if (some) Icons.Rounded.Edit else Icons.Rounded.Add) { ctx.nav.go(Page.Sub("Habits")) } }
-            Cat.FIN -> { val s = ctx.data.txs.filter { it.date == day && it.type == "Expense" }.sumOf { it.amount }; Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.ShoppingBag, null, Modifier.size(22.dp), tint = c.mark); Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Txt("Spent", T.h3); Txt("${Fmt.trim(s)} lei", T.h1) }; Pill("Add", true, c.c, icon = Icons.Rounded.Add) { o = "spend" } } } } } } }
-        item { val v = if (i in 0 until e.n) e[S.LIFE][i] else NA; Panel(rise = false) { Row(verticalAlignment = Alignment.CenterVertically) { Txt("Score", T.h2, m = Modifier.weight(1f)); Txt(if (v.ok) "${Fmt.n0(v)} of 100" else "–", T.h1, tone(Level.score(v, e.target(null))).text) }
-            Row(Modifier.padding(top = 14.dp).fillMaxWidth()) { for (k in 6 downTo 0) { val x = ctx.today - k; val j = e.idx(x); val w = if (j in 0 until e.n) e[S.LIFE][j] else NA; Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Txt(tr(Fmt.WD[Fmt.wd(x) - 1]).take(2), T.small, pal.dim, raw = true); Txt(Fmt.n0(w), T.h3, if (w.ok) pal.ink else pal.dim) } } } } }
-        if (e.daysLogged > 0) item { CalmCard(ctx, setOf(S.STEPS, S.WATER, S.PROD, S.MOOD, S.PHONE, S.HABITN, S.SPENT)) }
-        item { NoteCard(ctx, day) }
-        item { BackupWarn(ctx) } }
-    when (o) { "phone" -> PlainDuration("Phone", l.phone, Cat.SCREEN.c, { o = "" }) { v -> set { it.copy(phone = v) }; o = "" }
-        "spend" -> NumSheet("How much did you spend?", "lei", null, c = Cat.FIN.c, clear = false, onClose = { o = "" }) { v -> o = ""; if ((v ?: 0.0) > 0) st.saveTx(Tx(date = day, amount = v!!, category = ctx.data.categories.last())) } } }
+        item { BackupWarn(ctx) }
+        item { Rule(); if (Cat.HABITS in ctx.cats) Line1("Edit the list of habits", "") { ctx.nav.go(Page.Sub("Habits")) }; Line1("Settings", "") { ctx.nav.go(Page.Sub("Settings")) } } }
+    fun num(title: String, unit: String, v: Double?, max: Double, put: (DayLog, Double?) -> DayLog) = @Composable { NumSheet(title, unit, v, max = max, onClose = { o = "" }) { x -> o = ""; set { put(it, x) } } }
+    when (o) { "steps" -> num("Steps", "", l.steps, 100000.0) { d, x -> d.copy(steps = x) }(); "water" -> num("Water", "ml", l.water, 10000.0) { d, x -> d.copy(water = x) }(); "prod" -> num("Productivity", "of 10", l.prod, 10.0) { d, x -> d.copy(prod = x) }(); "mood" -> num("Mood", "of 10", l.mood, 10.0) { d, x -> d.copy(mood = x) }()
+        "phone" -> PlainDuration("Phone time", l.phone, pal.btn, { o = "" }) { v -> set { it.copy(phone = v) }; o = "" }
+        "spend" -> NumSheet("How much did you spend?", "lei", null, clear = false, onClose = { o = "" }) { v -> o = ""; if ((v ?: 0.0) > 0) st.saveTx(Tx(date = day, amount = v!!, category = ctx.data.categories.last())) } } }

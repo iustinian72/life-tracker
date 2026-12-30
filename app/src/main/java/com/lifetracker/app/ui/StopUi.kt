@@ -48,7 +48,7 @@ import kotlin.math.*
 
 @Composable private fun RowScope.PickBtn(p: Pick, on: Boolean, c: Cat, face: Boolean, go: () -> Unit) { val bg by animateColorAsState(if (on) c.c else pal.card, label = ""); val fg = if (on) c.on else pal.ink
     Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp).tap(R16, give = .9f, onClick = go).background(bg).semantics(true) { selected = on; role = Role.RadioButton; if (face) spoken = "Mood ${p.label}" }.padding(horizontal = 3.dp, vertical = 9.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        if (face) Icon(faceOf(p.value / 10), null, Modifier.pop(on).size(36.dp), tint = if (on) c.on else c.mark) else { Fit(p.label, T.h2, fg); if (p.note.isNotEmpty()) Txt(p.note, T.tiny, if (on) c.on else pal.dim, max = 2, align = androidx.compose.ui.text.style.TextAlign.Center) } } }
+        if (face) Icon(faceOf(p.value / 10), null, Modifier.pop(on).size(36.dp), tint = if (on) c.on else c.mark) else { Fit(p.label, T.h2, fg); if (p.note.isNotEmpty() && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f) Txt(p.note, T.tiny, if (on) c.on else pal.dim, max = 2, align = androidx.compose.ui.text.style.TextAlign.Center) } } }
 
 /** All stops of the day, and after them habits and money. Each is an item of its own, so long lists stay quick. */
 @OptIn(ExperimentalLayoutApi::class) fun LazyListScope.quickLine(ctx: Ctx, day: Int, list: List<Stop>, spend: () -> Unit) { val l = ctx.store.day(day); val hs = if (Cat.HABITS in ctx.cats) ctx.data.habitSlots(day) else emptyList(); val fin = Cat.FIN in ctx.cats

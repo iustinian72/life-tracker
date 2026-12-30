@@ -67,6 +67,11 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "2.3" to listOf(
+        News(Icons.Rounded.CurrencyExchange, Cat.FIN, "Your own currency", "36 to choose from, under Settings. It shows everywhere, also on your computer. Sums you already logged keep their numbers."),
+        News(Icons.Rounded.Spa, Cat.NUTR, "Lite, from scratch", "Only the essentials: how the day went, and results in plain sentences that say what to do. One quiet colour that follows the season."),
+        News(Icons.Rounded.FiberManualRecord, Cat.PROD, "Pico, from scratch", "One page, black on white. Tap a line, type a number, and read in two sentences how it's going."),
+        News(Icons.Rounded.Sync, Cat.HEALTH, "Workouts from phone and PC both stay", "If you added one on each before they met, only the newer one was kept. Now both are.")),
     "2.2.2" to listOf(
         News(Icons.Rounded.Sync, Cat.PROD, "Nothing gets lost between phone and PC", "Ticks you made on both sides before they met all stay now. If both had begun a flight or an experiment, the one that began first goes on.")),
     "2.2.1" to listOf(

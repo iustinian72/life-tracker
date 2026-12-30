@@ -52,6 +52,11 @@ val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat
     mix("Martisor", Fx.TASSELS, 2f, .35f, 0xFFC1272D, 0xFFC1272D, 0xFF4A7D3A, 0xFF3C6E9F, 0xFFD6466A, 0xFF9C6B1E, 0xFF8E3B4A, 0xFF2F7A72), mix("Midsummer", Fx.FIREFLIES, 158f, .5f, 0xFF1B7A5A, 0xFF1B7A5A, 0xFF4F7F1C, 0xFF2D6FA3, 0xFFC04A63, 0xFFA3700A, 0xFF7E57B0, 0xFF17697A),
     mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) }
 /** A black, sharp look for people who want no play at all. */ const val LOCK_LOOK = "Lock in"
+/** Lite: the season, but quiet. One colour for everything, nothing falls from the sky. */
+fun hushed(s: Scheme) = Scheme(s.name, true, Fx.NONE, Cat.entries.map { s.light.btn }, s.light, s.dark)
+/** True while one colour stands for everything, in Lite and Pico. */ val MONO get() = CATS.value.let { it[0] == it[1] && it[2] == it[6] }
+/** Pico: ink on paper. */
+val PAPER by lazy { val ink = Color(0xFF2A2D31); Scheme("Paper", true, Fx.NONE, Cat.entries.map { ink }, Pal(false, Color(0xFFFFFFFF), Color(0xFFF4F4F5), Color(0xFFEDEDEF), Color(0xFF111214), Color(0xFF5B5E63), Color(0xFFDADBDD), Color(0xFF111214), ink), Pal(true, Color(0xFF000000), Color(0xFF17181A), Color(0xFF222326), Color(0xFFF2F2F3), Color(0xFFA3A6AB), Color(0xFF2E3034), Color(0xFFF2F2F3), Color(0xFF4A4D52))) }
 /** The theme behind a setting. "Seasons" follows the calendar, and so does everybody who never chose one. */
 const val PLAIN_LOOK = "Classic"
 fun schemeOf(s: String, today: Int) = (if (s == "Seasons" || s.isEmpty()) seasonOf(today) else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }

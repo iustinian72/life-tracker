@@ -105,8 +105,8 @@ val FEATS: List<Feat> by lazy { B().apply {
     day("nice", "Nice", "A Life Score of exactly 69", "Nice.", 1, null, "life score", true) { e[S.LIFE][it].let { v -> v.ok && v.roundToInt() == 69 } }
     day("answer", "The Answer", "A Life Score of exactly 42", "Now, what was the question?", 2, null, "life score", true) { e[S.LIFE][it].let { v -> v.ok && v.roundToInt() == 42 } }
     day("half", "Perfectly Mediocre", "A Life Score of exactly 50", "Thanos nods.", 1, null, "balance", true) { e[S.LIFE][it].let { v -> v.ok && v.roundToInt() == 50 } }
-    day("splurge", "Treat Yourself", "Spend 500 lei in one day", "Your wallet needs a hug.", 1, Cat.FIN, "spend", true) { e[S.SPENT][it] >= 500 }
-    day("payday", "Money Printer", "Income of 2,000 lei in a day", "Brrr.", 2, Cat.FIN, "income") { e[S.INCOME][it] >= 2000 }
+    day("splurge", "Treat Yourself", "Spend 500 lei in one day", "Your wallet needs a hug.", 1, Cat.FIN, "spend", true) { e[S.SPENT][it] >= Coins.about(500.0) }
+    day("payday", "Money Printer", "Income of 2,000 lei in a day", "Brrr.", 2, Cat.FIN, "income") { e[S.INCOME][it] >= Coins.about(2000.0) }
     day("impulse", "It Was on Sale", "Log an impulse purchase", "You saved so much by spending it.", 0, Cat.FIN, "impulse", true) { e[S.IMPULSE][it] > 0 }
     day("fri13", "Not Superstitious", "Log on a Friday the 13th", "Just a little stitious.", 2, null, "early warning", true) { e.date(it).date().let { t -> t.dayOfMonth == 13 && t.dayOfWeek.value == 5 } }
     day("nye", "New Year, Same Legend", "Log on 1 January", "Resolutions: pending.", 1, null, "event") { e.date(it).date().dayOfYear == 1 }

@@ -42,13 +42,13 @@ fun bankFile(text: String, a: AppData, today: Int): BankFile { val all = csv(tex
     // one column that only says which way the money went, next to a sum without a sign
     val cw = head.indices.firstOrNull { k -> val l = all.drop(h + 1).take(60).mapNotNull { r -> r.getOrNull(k)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } }; l.size > 0 && l.all { Regex("d|c|db|cr|dr|debit|credit|debitare|creditare").matches(it) } }
     // the currency may only stand in the head of the column, as in "Amount (EUR)"
-    val other = cc == null && listOfNotNull(cs, co, ci).any { k -> Regex("\\b(?:eur|usd|gbp|chf|huf|euro)\\b").containsMatchIn(head[k].lowercase()) }
+    val other = cc == null && listOfNotNull(cs, co, ci).any { k -> Coins.others(head[k]) }
     var foreign = 0; var outside = 0; var pending = 0; val mine = learned(a); val free = a.txs.toMutableList(); val seen = HashMap<String, Int>(); val rows = ArrayList<BankRow>(); val need = Plan.NEEDS
     // ING and others put the shop on lines of their own, under the payment they belong to
     val recs = ArrayList<Pair<List<String>, StringBuilder>>(); for (r in all.drop(h + 1)) { val x = ct?.let { r.getOrNull(it) }.orEmpty().trim(); if (r.getOrNull(cd)?.let(::bankDate) != null) recs += r to StringBuilder() else if (x.isNotEmpty() && x != head[ct!!].trim() && recs.isNotEmpty() && recs.last().second.length < 600) recs.last().second.append('\n').append(x) }
     for ((r, more) in recs) { val d = bankDate(r[cd]) ?: continue
         if (cx != null && r.getOrNull(cx).orEmpty().isNotBlank() && !has(r[cx], "complet|final|book|execut|procesat|decontat")) { pending++; continue }
-        if (other || cc != null && r.getOrNull(cc).orEmpty().isNotBlank() && !has(r[cc], "ron|lei")) { foreign++; continue }
+        if (other || cc != null && r.getOrNull(cc).orEmpty().isNotBlank() && !Coins.ours(r[cc])) { foreign++; continue }
         val fee = cf?.let { r.getOrNull(it) }?.let(::bankSum) ?: 0.0
         val v = (if (co != null && ci != null && co != ci) { val o = r.getOrNull(co)?.let(::bankSum); val i = r.getOrNull(ci)?.let(::bankSum); if (o != null && o != 0.0) -abs(o) else i?.let(::abs) } else cs?.let { r.getOrNull(it) }?.let(::bankSum)?.let { x -> if (cw != null && r.getOrNull(cw).orEmpty().isNotBlank()) (if (r[cw].trim().lowercase().startsWith("d")) -abs(x) else abs(x)) else x })?.minus(abs(fee)) ?: continue; if (abs(v) < .005) continue
         if (d > today || d < max(a.start, LOCK)) { outside++; continue }
