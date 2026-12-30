@@ -67,6 +67,16 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "2.2" to listOf(
+        News(Icons.Rounded.AccountTree, Cat.HABITS, "Focus trees for Moonshot", "Each of the 18 missions has a tree of 31 focuses: one at a time, two paths that shut each other out, effects that last as long as you keep them, and endings to collect on a real star map. In Ace."),
+        News(Icons.Rounded.Biotech, Cat.PROD, "The lab grew up", "Every answer lands in your own tier list, from S to F. The x-ray shows where a change begins in the body and what studies say, and each report says how solid your experiment was. In Ace."),
+        News(Icons.Rounded.Science, Cat.MOOD, "An answer in two weeks", "Try something: pick one small change, and Home tells you each morning if today is a day with it or without it. After two weeks the envelope opens. In Lite and Core too."),
+        News(Icons.Rounded.MoveToInbox, Cat.PROD, "Bring your past", "Days from Daylio, Loop Habit Tracker, StayFree or a table of your own. The file is read on the phone, and only empty fields are filled."),
+        News(Icons.Rounded.NotificationsActive, Cat.HEALTH, "Reminders that arrive", "Send yourself a test. If your phone holds them back, the app notices and shows the way out. Habits can have a time of their own."),
+        News(Icons.Rounded.TaskAlt, Cat.HABITS, "Habits that tick themselves", "8,000 steps, seven hours of sleep, two litres of water: link a habit to a number, and it ticks once the number is there."),
+        News(Icons.Rounded.Timelapse, Cat.SCREEN, "Focus in rounds", "25 and 5, or a pace of your own, with a bell at the end of each round. It stands right on Home, next to Breathe, and the minutes go into your day."),
+        News(Icons.Rounded.Face, Cat.MOOD, "55 faces, pixel by pixel", "Foxes, wizards, a cactus: a whole cast in the style of Tsar and Jenica. Your profile also has pixel scenes, a year in squares, and a name for every month."),
+        News(Icons.Rounded.SaveAlt, Cat.FIN, "A copy that survives", "One switch under Backup, and a copy goes to Documents, Life Tracker, every day you use the app. It stays there even if you delete the app.")),
     "2.1" to listOf(
         News(Icons.Rounded.Bolt, Cat.PROD, "A day in a few taps", "The log opens as a line with a few stops: only what you usually log, with values from your own last weeks. Tap what fits, skip the rest. Every field is still there, one tab further."),
         News(Icons.Rounded.Mic, Cat.MOOD, "Or in one sentence", "Type or say: slept 7, 35 lunch, gym an hour, mood 7. You see what was understood before anything is saved. In Core and Ace, in English and Romanian, without the internet."),
@@ -75,7 +85,7 @@ val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
         News(Icons.Rounded.SwipeRightAlt, Cat.HABITS, "Your first domino", "The one habit that pulls the others along, with falling stones and the numbers behind it. In Ace, under Habits.")),
     "2.0" to listOf(
         News(Icons.Rounded.DashboardCustomize, Cat.PROD, "A new layout", "Home, Moonshot, Trends and You. Everything the app can do is one or two taps away, and nothing hides under More."),
-        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One goal, a rocket and a tree of stages. Hop to the space station, land on the Moon or fly to Mars. 18 missions, each with its own tree and objectives to take as they are. In Ace."),
+        News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Moonshot", "One goal and a focus tree. Hop to the space station, land on the Moon or fly to Mars. 18 missions, each with its own tree and objectives to take as they are. In Ace."),
         News(Icons.Rounded.WorkspacePremium, Cat.FIN, "Three tiers, and flights that can fail", "Land a mission and its next tier opens, up to thousands of points. Fall short and a debrief shows the reasons, day by day."),
         News(Icons.Rounded.AccountCircle, Cat.MOOD, "Your profile, everywhere", "Your picture is in the corner of every main page. Over 130 pictures, 12 frames, 12 backgrounds, 24 colours, titles in groups, and three numbers of your choice under your name."),
         News(Icons.Rounded.IosShare, Cat.FIN, "Eleven cards to share", "Your level, streak, moonshot, year, skills, medals and more as a picture. They never show money, notes or weight."),

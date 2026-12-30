@@ -52,6 +52,10 @@ fun seconds(s: String): Long? { val x = s.trim().lowercase(); if (x.isEmpty()) r
 private val WRITTEN = listOf("yyyy-M-d", "yyyy/M/d", "MMMM d, yyyy", "MMM d, yyyy", "d MMMM yyyy", "d MMM yyyy", "EEEE, MMMM d, yyyy", "EEE, MMM d, yyyy", "d.M.yyyy").map { DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(it).toFormatter(Locale.ENGLISH) }
 private fun written(s: String): LocalDate? = WRITTEN.firstNotNullOfOrNull { f -> runCatching { LocalDate.parse(s, f) }.getOrNull() }
 private val SLASH = Regex("""(\d{1,2})[/-](\d{1,2})[/-](\d{4})""")
+/** A day written in one of the usual ways. [us]: 04/03 is April 3. */
+internal fun dayOf(s: String, us: Boolean): Int? { val t = s.trim().trimEnd(',').let { x -> Regex("""^(\d{4}-\d{1,2}-\d{1,2})[T ].*""").matchEntire(x)?.groupValues?.get(1) ?: x }; return (written(t) ?: SLASH.matchEntire(t)?.let { m -> val (a, b, y) = m.destructured; runCatching { if (us) LocalDate.of(y.toInt(), a.toInt(), b.toInt()) else LocalDate.of(y.toInt(), b.toInt(), a.toInt()) }.getOrNull() })?.ep() }
+/** Whether a column of dates can only be read with the month first. */
+internal fun monthFirst(l: List<String>): Boolean = l.mapNotNull { SLASH.matchEntire(it.trim()) }.let { x -> x.any { it.groupValues[2].toInt() > 12 } && x.none { it.groupValues[1].toInt() > 12 } }
 
 /** Phone minutes per day out of a StayFree CSV. Reads days across the top or days down the side. Throws with a plain reason when it can't. */
 fun stayFree(text: String): Map<Int, Int> { val rows = csv(text); val cells = rows.flatten()

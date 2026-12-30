@@ -1,6 +1,6 @@
 # Privacy policy of Life Tracker
 
-Last changed: 29 December 2026, for version 1.17.
+Last changed: 30 December 2026, for version 2.2.
 
 Life Tracker is a free personal project. It has no account, no ads, no analytics and no server. Whatever you log stays on your phone.
 
@@ -9,7 +9,7 @@ Life Tracker is a free personal project. It has no account, no ads, no analytics
 Everything you type (sleep, food, mood, money, notes, habits, your own trackers and so on) is kept in the app's private storage on your phone. Android's cloud backup is switched off for it.
 
 - **Backups** are files that you save where you choose. Without a password they are plain text, so anyone who has the file can read it. With a password they are encrypted (AES-256-GCM, key from PBKDF2). A forgotten password can't be recovered.
-- **Automatic copies** stay inside the app's private storage.
+- **Automatic copies** stay inside the app's private storage. If you leave the switch on during setup, or turn it on later under *Backup*, one more copy goes to *Documents/Life Tracker* every day you use the app, so that it survives if you delete the app (Android 10 and newer). It is encrypted if you set a backup password. Without one, another app that you gave access to all your files could read it.
 - **Phone time by app** is a separate file: for each day which apps were open, for how long and at what hours, and how often the phone was unlocked. It exists only if you allow usage access, stays on this phone, is never synced, and is in no backup. *Phone time* has a button that deletes it. Only the total of a day goes into your log.
 - **Errors** are written to a small file in the same place: the time, the version and where in the code it happened. Nothing sends it.
 
@@ -28,10 +28,10 @@ Nothing, unless you do it yourself:
 
 | Permission | What it is for |
 |---|---|
-| Health Connect (steps, sleep, nutrition, hydration) | Fills in values so you type less. The app only reads |
+| Health Connect (steps, sleep, nutrition, hydration, and if you turn them on, workouts and weight) | Fills in values so you type less. The app only reads |
 | Usage access | Your phone time for the day |
 | Notification access | Notices payments. Android then lets the app see every notification; it looks only for payments and keeps the sum, the shop and the app's name until you confirm or dismiss them |
-| Notifications | One reminder a day at most |
+| Notifications | One evening reminder at most, and one for each habit you gave a time |
 | Bluetooth (location on Android 11 and older) | Finding a friend's phone for Versus, only while that page is open |
 | Fingerprint or face | The app lock. Android checks it, the app only learns yes or no |
 | Internet and network state | Only the connection to your own computer |

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.*
@@ -20,25 +21,41 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.lifetracker.app.engine.*
 import com.lifetracker.app.engine.Look
+import kotlinx.coroutines.withContext
 import kotlin.math.*
 
 /** Somebody's picture: a letter, an animal or a sign on their colour. With [ring], the way to the next level, it wears its frame. */
-@Composable fun Face(l: Look, name: String, size: Dp, ring: Float? = null) { val c = Color(l.color); val art = faceArt(l.face) ?: if (name.isBlank() && l.sign == null) LocalPet.current to "sit" else null; val g by grow(l.level to ring, 900); val moves = l.frame in setOf("orbit", "rays", "flame", "prism", "gem"); val clock = if (ring != null && moves) space() else null; val inner = if (ring == null) 1f else 1f / frameRoom(l.frame)
+@Composable fun Face(l: Look, name: String, size: Dp, ring: Float? = null) { val c = Color(l.color); val art = faceArt(l.face) ?: if (name.isBlank() && l.sign == null && l.pic == null) LocalPet.current to "sit" else null; val g by grow(l.level to ring, 900); val moves = l.frame in setOf("orbit", "rays", "flame", "prism", "gem"); val clock = if (ring != null && moves) space() else null; val inner = if (ring == null) 1f else 1f / frameRoom(l.frame)
     Box(Modifier.size(size).quiet(), Alignment.Center) { if (ring != null) Canvas(Modifier.fillMaxSize()) { val r = this.size.minDimension / 2 * inner; frame(l.frame, center, r * (if (l.frame == "gem") 1.18f else 1.10f), ring * g, Tier.of(max(1, l.level)), clock?.value ?: 1f) }
-        Box(Modifier.size(size * inner * (if (ring != null && l.frame == "none") .98f else .94f)).clip(CircleShape).background(Brush.linearGradient(listOf(lerp(c, Color.White, .22f), lerp(c, Color.Black, .22f)))), Alignment.Center) { if (art != null) PetArt(art.second, size * .80f * inner / (Pet.W + 2), dark = true, pet = art.first) else if (l.sign != null) Icon(signOf(l.sign!!), null, Modifier.size(size * .50f * inner), tint = Color.White) else { val s = with(LocalDensity.current) { (size * .42f * inner).toSp() }; Txt(name.trim().take(1).ifEmpty { "?" }.uppercase(), T.h1.copy(fontSize = s, lineHeight = s * 1.2f), Color.White, raw = true) } } } }
+        Box(Modifier.size(size * inner * (if (ring != null && l.frame == "none") .98f else .94f)).clip(CircleShape).background(Brush.linearGradient(listOf(lerp(c, Color.White, .22f), lerp(c, Color.Black, .22f)))), Alignment.Center) { if (l.pic != null) Canvas(Modifier.fillMaxSize()) { portrait(l.pic!!, center, this.size.minDimension / 2) } else if (art != null) PetArt(art.second, size * .80f * inner / (Pet.W + 2), dark = true, pet = art.first) else if (l.sign != null) Icon(signOf(l.sign!!), null, Modifier.size(size * .50f * inner), tint = Color.White) else { val s = with(LocalDensity.current) { (size * .42f * inner).toSp() }; Txt(name.trim().take(1).ifEmpty { "?" }.uppercase(), T.h1.copy(fontSize = s, lineHeight = s * 1.2f), Color.White, raw = true) } } } }
 private fun myCard(ctx: Ctx) = sideOf(ctx.snap, ctx.store.account(), VERSUS)
+
+/** A name for each month, chosen by its days. The newest is large, the others stand in a row. */
+@Composable private fun WhoPanel(ctx: Ctx) { val now by produceState<MonthName?>(null, ctx.snap) { value = withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { character(ctx.snap) }.getOrNull() } }; val old by produceState<List<Pair<Int, MonthName>>>(emptyList(), ctx.snap) { value = withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { characters(ctx.snap, 11) }.getOrDefault(emptyList()) } }; val x = now
+    if (x == null) { Panel(pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.TheaterComedy, size = 42.dp); Column(Modifier.padding(start = 12.dp)) { Txt("Who you are this month", T.h2); Txt("After ten logged days your month gets a name: the Night Owl, the Wanderer, the Rock.", T.small, pal.dim) } } }; return }
+    val c = x.cat?.c ?: Color(0xFF3A4C8F); var at by remember(x.id) { mutableStateOf<Pair<Int, MonthName>?>(null) }; val show = at?.second ?: x; val k = show.cat?.c ?: Color(0xFF3A4C8F)
+    Column(Modifier.rise().fillMaxWidth().clip(R28).background(k).padding(18.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(76.dp).clip(CircleShape).background(Color.White.copy(alpha = .18f)), Alignment.Center) { Icon(signOf(show.icon), null, Modifier.pop(show.id).size(44.dp), tint = Color.White) }; Column(Modifier.weight(1f).padding(start = 16.dp)) { Txt(at?.let { Fmt.month(it.first) } ?: "This month you are", T.small, Color.White); Txt(show.name, T.huge, Color.White); Txt(show.text, T.body, Color.White); Txt(show.proof, T.small, Color.White.copy(alpha = .86f), Modifier.padding(top = 4.dp)) } }
+        if (old.isNotEmpty()) Row(Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { (listOf<Pair<Int, MonthName>?>(null) + old).forEach { o -> val on = o?.first == at?.first; Row(Modifier.tap(CircleShape, give = .93f) { at = o }.background(Color.White.copy(alpha = if (on) .34f else .15f)).semantics { selected = on; role = Role.Tab }.padding(start = 10.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(signOf((o?.second ?: x).icon), null, Modifier.size(20.dp), tint = Color.White); Txt(o?.let { Fmt.MON[it.first.date().monthValue - 1] } ?: "Now", T.small, Color.White, Modifier.padding(start = 7.dp), 1) } } } } }
+
+/** A square for every day of the last year, week by week. A tap opens the day. */
+@Composable private fun YearSquares(ctx: Ctx) { val e = ctx.e; val p = pal; val n = 53; val sc = rememberScrollState(Int.MAX_VALUE); val today = ctx.today; val first = today - Fmt.wd(today) + 1 - 7 * (n - 1); val goal = e.target(null); val lit = (first..today).count { d -> e.idx(d).let { it in 0 until e.n && e[S.LIFE][it].ok } }
+    Panel(pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Your year in squares", T.h2); Txt(if (lit == 1) "1 day lit up" else "$lit days lit up", T.small, pal.dim) } }; Spacer(Modifier.height(10.dp)); val cell = 15.dp; val gap = 3.dp; val tm = androidx.compose.ui.text.rememberTextMeasurer(24); val ink = T.tiny.copy(color = pal.dim)
+        Box(Modifier.horizontalScroll(sc)) { Canvas(Modifier.size((cell + gap) * n, (cell + gap) * 7 + 18.dp).pointerInput(first) { detectTapGestures { o -> val q = (cell + gap).toPx(); val d = first + (o.x / q).toInt() * 7 + ((o.y - 18.dp.toPx()) / q).toInt(); if (o.y > 18.dp.toPx() && d in ctx.data.start..today) ctx.nav.go(Page.Log(d)) } }.semantics { contentDescription = tr("Your year in squares") }) { val q = (cell + gap).toPx(); val z = cell.toPx(); val top = 18.dp.toPx(); var last = 0
+            for (w in 0 until n) { val m = (first + w * 7).date().monthValue; if (m != last && w < n - 2) { drawText(tm.measure(tr(Fmt.MON[m - 1]), ink), topLeft = Offset(w * q, 0f)); last = m }; for (d in 0 until 7) { val day = first + w * 7 + d; if (day > today) continue; val i = e.idx(day); val v = if (i in 0 until e.n) e[S.LIFE][i] else NA; val l = Level.score(v, goal); drawRoundRect(if (l == 0) p.sunk else LEVELS[l], Offset(w * q, top + d * q), androidx.compose.ui.geometry.Size(z, z), CornerRadius(z * .26f)) } } } } } }
 
 private enum class Open { NONE, PINS, ADD, SHARE }
 @Composable fun ProfileScreen(at: String = "") { val ctx = LocalCtx.current; val st = ctx.store; val a = ctx.data; val sn = ctx.snap; val e = sn.e; val look = remember(sn) { lookOf(sn) }; val p = remember(sn) { points(sn) }; val l = remember(sn) { forms(sn) }; var open by remember { mutableStateOf(if (at == "add") Open.ADD else Open.NONE) }; var medal by remember { mutableStateOf<Feat?>(null) }; val c = Color(look.color); val me = remember(sn) { myCard(ctx) }; var board by remember { mutableStateOf(BOARDS[0]) }
     PageList("Profile") {
         item { ProfileHero(ctx, null, { ctx.nav.go(Page.Sub("Customize")) }) { ctx.nav.go(Page.Sub("Your cards")) } }
-        item { QuestPanel(ctx) }; item { SkillPanel(ctx) }; item { TierPanel(ctx) }; item { FormulaPanel(ctx) }
+        item { WhoPanel(ctx) }; item { YearSquares(ctx) }; item { QuestPanel(ctx) }; item { SkillPanel(ctx) }; item { TierPanel(ctx) }; item { FormulaPanel(ctx) }
         if (a.featsOn) item { Panel(pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Your shelf", T.h2); Txt(if (a.prefs["pf.pins"].isNullOrEmpty()) "The rarest ones stand here until you choose" else "The medals you chose", T.small, pal.dim) }; Pill("Choose", icon = Icons.Rounded.PushPin) { open = Open.PINS } }; Spacer(Modifier.height(10.dp))
                 (0 until PINS).chunked(3).forEach { r -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { r.forEach { i -> val f = look.pins.getOrNull(i)?.let(::feat); Column(Modifier.weight(1f).tap(R20, give = .92f) { if (f != null) medal = f else open = Open.PINS }.padding(6.dp).semantics { role = Role.Button }, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) { if (f != null) Medal(f, true, 62.dp) else Box(Modifier.size(62.dp).clip(CircleShape).background(pal.sunk), Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = pal.dim) }; Txt(f?.name ?: "Empty", T.tiny, if (f == null) pal.dim else pal.ink, max = 2, align = TextAlign.Center) } } }; Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(pal.line)) } } }
         item { val on = l.filter { it.cat != null && it.now.ok }; if (on.size >= 3) Radar("Your scores", on.map { Triple(it.cat!!.short, it.now, e.target(it.cat)) }, c) else Panel { Txt("Your scores", T.h2); Txt("After three logged days the shape of your life appears here.", T.body, pal.dim) } }

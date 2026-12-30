@@ -5,6 +5,10 @@ on:
   push:
     branches: [next]
   workflow_dispatch:
+    inputs:
+      tour:
+        description: Which walk
+        default: tour.py
 
 permissions:
   contents: read
@@ -40,7 +44,7 @@ jobs:
           nohup emulator -avd tour -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.txt 2>&1 &
           timeout 240 adb wait-for-device || { tail -40 emulator.txt; exit 1; }
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -40 emulator.txt; exit 1; }
-          pip install -q pillow; cd tools/tour; mkdir -p out; timeout 1200 python -u tour.py "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" | tee out/tour.txt; mv -f M*.png out/ || true
+          pip install -q pillow; cd tools/tour; mkdir -p out; timeout 1500 python -u "${{ inputs.tour || 'tour.py' }}" "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" | tee out/tour.txt; mv -f M*.png out/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

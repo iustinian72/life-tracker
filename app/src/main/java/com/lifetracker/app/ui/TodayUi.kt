@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifetracker.app.Reminder
+import com.lifetracker.app.data.SafeCopy
 import com.lifetracker.app.engine.*
 import kotlin.math.*
 
@@ -243,8 +244,9 @@ fun askTips(st: com.lifetracker.app.data.Store) { HINTS.keys.forEach { st.setPre
         Step1("Pick your goals", "What does a good day look like?", Icons.Rounded.Flag, st.pref("goalsdone").isNotEmpty() || ctx.data.goals.isNotEmpty()) { ctx.nav.go(Page.Sub("Goals")) },
         if (Cat.HABITS in ctx.cats) Step1("Add a habit or two", "Something you'd like to do every day", Icons.Rounded.Checklist, ctx.data.habitNames.isNotEmpty()) { ctx.nav.go(Page.Sub("Habits")) } else null,
         Step1("Choose your colours", "${SCHEMES.size} themes, light and dark", Icons.Rounded.Palette, st.pref("scheme").isNotEmpty() || st.pref("look") == "1") { st.setPref("look", "1"); ctx.nav.go(Page.Sub("Look")) },
-        Step1("An evening reminder", "One a day, and none once you've logged", Icons.Rounded.NotificationsActive, Reminder.minutes(c) >= 0) { ctx.nav.go(Page.Sub("Settings")) },
-        Step1("Turn on backup", "Pick a folder once", Icons.Rounded.SaveAlt, st.folder.isNotEmpty() || st.cloud.isNotEmpty()) { ctx.nav.go(Page.Sub("Backup")) },
+        Step1("An evening reminder", "One a day, and none once you've logged", Icons.Rounded.NotificationsActive, Reminder.minutes(c) >= 0) { ctx.nav.go(Page.Sub("Reminders")) },
+        if (ctx.e.daysLogged < 14 && st.pref("pastno") != "1") Step1("Bring your past", "Days from Daylio, Loop or StayFree", Icons.Rounded.History, ctx.data.start < ctx.today - 60 || st.pref("pastno") == "1") { ctx.nav.go(Page.Sub("Bring your past")) } else null,
+        Step1("Turn on backup", if (SafeCopy.works) "A copy every day, in one tap" else "Pick a folder once", Icons.Rounded.SaveAlt, st.copying) { ctx.nav.go(Page.Sub("Backup")) },
     )
     val left = steps.filter { !it.done }; LaunchedEffect(left.isEmpty()) { if (left.isEmpty()) st.setPref("first", "") }; if (left.isEmpty()) return
     Panel(pad = 14.dp) {

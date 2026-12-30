@@ -36,8 +36,8 @@ def hit(w,wait=1.6,n=1,exact=False):
     print("no",w,words()[:14]); return False
 def start(w=7,go=None):
     sh("shell","am","start","-n",P+"/.AppActivity",*(["--es","go",go] if go else [])); time.sleep(w)
-    for _ in range(4):
-        b=[b for t,b in nodes() if t=="Great"]
+    for _ in range(8):
+        b=[b for t,b in nodes() if t in ("Great","Next")]
         if not b: break
         at(b[0],1.5)
 def down(n=1):

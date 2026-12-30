@@ -50,11 +50,16 @@ data class Trial(
 }
 
 /** Ready-made questions. [next]: the answer comes the next morning. */
-class TrialIdea(val what: String, val metric: S, val next: Boolean = false)
-val TRIAL_IDEAS = listOf(
-    TrialIdea("No phone after 22:00", S.SLEEP, true), TrialIdea("No coffee after 14:00", S.SLEEP, true), TrialIdea("A 20-minute walk", S.MOOD),
-    TrialIdea("Phone in another room while studying", S.FOCUS), TrialIdea("Ten minutes of reading in bed", S.SLEEP, true), TrialIdea("Study before noon", S.PROD),
-)
+class TrialIdea(val what: String, val metric: S, val next: Boolean = false, /** The study in [STUDIES] it comes from, by its title. */ val study: String = "")
+/** What somebody may want to improve, with experiments that are ready to start. Nothing medical, nothing that takes away sleep or food. */
+val IDEA_GROUPS: List<Pair<String, List<TrialIdea>>> = listOf(
+    "Sleep longer" to listOf(TrialIdea("No phone after 22:00", S.SLEEP, true, "Bright screens before bed"), TrialIdea("No coffee after 14:00", S.SLEEP, true), TrialIdea("Ten minutes of reading in bed", S.SLEEP, true, "Bright screens before bed"), TrialIdea("Lights out at the same time", S.SLEEP, true, "Same bed, same time"), TrialIdea("Phone outside the bedroom", S.SLEEP, true), TrialIdea("A walk after dinner", S.SLEEP, true)),
+    "Feel better" to listOf(TrialIdea("A 20-minute walk", S.MOOD, false, "How much movement is enough"), TrialIdea("Write down three good things", S.MOOD, false, "Counting good things"), TrialIdea("Message a friend first", S.MOOD, false, "The happiest people have company"), TrialIdea("At most 30 minutes of social media", S.MOOD, false, "Thirty minutes a day"), TrialIdea("Buy something small for someone else", S.MOOD, false, "Spend it on someone else"), TrialIdea("Go outside before noon", S.MOOD)),
+    "Focus" to listOf(TrialIdea("Phone in another room while studying", S.FOCUS, false, "Out of sight, out of mind?"), TrialIdea("Study before noon", S.PROD), TrialIdea("Rounds of 25 minutes", S.FOCUS, false, "A wandering mind"), TrialIdea("Test myself instead of rereading", S.PROD, false, "Test yourself, don't just reread"), TrialIdea("A short walk before studying", S.FOCUS, false, "Walk to think"), TrialIdea("Write down tomorrow's three tasks", S.PROD, true, "If this, then that")),
+    "Less screen" to listOf(TrialIdea("Grey screen all day", S.PHONE), TrialIdea("No phone for the first hour", S.PHONE), TrialIdea("All notifications off", S.PHONE), TrialIdea("Phone in a drawer after dinner", S.SCREEN)),
+    "Move more" to listOf(TrialIdea("Shoes ready by the door", S.STEPS, false, "If this, then that"), TrialIdea("Get off one stop earlier", S.STEPS, false, "The step sweet spot"), TrialIdea("A walk during every call", S.STEPS)),
+    "Other people" to listOf(TrialIdea("Eat one meal with somebody", S.SOCIAL, false, "Friends and a longer life"), TrialIdea("Say yes to the first plan of the day", S.SOCIAL)))
+val TRIAL_IDEAS: List<TrialIdea> = IDEA_GROUPS.flatMap { it.second }
 /** What can be measured. Scores are left out: too much goes into them. */
 val TRIAL_STATS = listOf(S.MOOD, S.SLEEP, S.PROD, S.FOCUS, S.SOCIAL, S.STUDY, S.STEPS, S.SCREEN, S.PHONE, S.WATER)
 /** Stats of a day that were already decided the night before. */

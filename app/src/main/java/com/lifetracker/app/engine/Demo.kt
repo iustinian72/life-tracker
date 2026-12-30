@@ -40,7 +40,7 @@ object Demo {
                 if (gym) clampI(g(75.0, 10.0) / 5, 8, 24) * 5 else if (volley) 100 else null, run, km?.let { (it * g(5.8, .3)).roundToInt().toDouble() }, km, null,
                 round((4 * (prot + carb) + 9 * fat) / 10) * 10, round(carb), round(fat), round(prot), clampI(g(2350.0 + (if (gym) 350 else 0), 420.0) / 50, 16, 90) * 50.0, school, out, clampI(g(70 + prog * 10 + (prod - 6) * 3, 7.0), 20, 100).toDouble(),
                 round(prod), round(mood), clampI(g(5.6 + (if (partner) 1.2 else 0.0) + (if (wd >= 5) .7 else 0.0), 1.1), 1, 10).toDouble(), partner, clampI(screen * .56 * 12, 0, 140) * 5, clampI(screen * .44 * 12, 0, 140) * 5, counter.roundToInt(),
-                if (isTrip && d == trip.first) "First day of the trip" else "", done)
+                if (isTrip && d == trip.first) "First day of the trip" else NOTES.getOrNull(Math.floorMod(d * 31, 97)) ?: "", done)
             // money
             val dom = dt.dayOfMonth
             if (dom == 1) { t(d, "Income", 1500.0, "Card", src = "Allowance"); t(d, "Expense", 45.0, "Card", "Subscriptions", kind = "Planned want", joy = 4, worth = true, note = "Music") }
@@ -55,7 +55,8 @@ object Demo {
         fun c(v: Double) = listOf(Change(BASE, v))
         val trials = listOf(Trial("x1", "A 20-minute walk", "own:energy", today - 70, 1, 21, seed = 11), Trial("x2", "No phone after 22:00", S.SLEEP.name, today - 9, 1, 14, true, 5)).filter { it.start >= start }
         own(map, today, trials.firstOrNull { it.id == "x1" })
-        return flown(base.copy(days = map, trials = trials, trackers = listOf(Tracker("coffee", "Coffee", "count", "cups", 0, color = 5, since = start), Tracker("energy", "Energy", "scale", "", 1, false, 1, start), Tracker("headache", "Headache", "yes", "", -1, color = 3, since = start)), txs = tx, start = start, balanceDate = start,
+        val lab = labDemo(AppData(start = start, days = map, trials = trials), today)
+        return flown(base.copy(days = lab.days, trials = lab.trials, trackers = listOf(Tracker("coffee", "Coffee", "count", "cups", 0, color = 5, since = start), Tracker("energy", "Energy", "scale", "", 1, false, 1, start), Tracker("headache", "Headache", "yes", "", -1, color = 3, since = start)), txs = tx, start = start, balanceDate = start,
             goals = mapOf(G.KCAL to c(2400.0), G.CARBS to c(270.0), G.FATS to c(75.0), G.PROTEIN to c(145.0), G.SCHOOL to c(5.0), G.OUTSIDE to c(1.0), G.RUN to c(30.0), G.WEIGHT to c(76.0), G.STEPS to listOf(Change(start + 90, 9000.0, "Exam term"))),
             budgets = mapOf("Food & groceries" to listOf(Change(m0, 1000.0)), "Eating out" to listOf(Change(m0, 250.0)), "Transport" to listOf(Change(m0, 120.0)), "Fun & going out" to listOf(Change(m0, 450.0)), "Clothes" to listOf(Change(m0, 150.0)), "Subscriptions" to listOf(Change(m0, 60.0)), INCOME to listOf(Change(m0, 2450.0)), SAVE to listOf(Change(m0, 400.0))),
             habitNames = names.mapIndexed { i, s -> NameChange(BASE, i, s) },
@@ -66,18 +67,20 @@ object Demo {
                 Sub("s5", "Video streaming", 40.0, "Monthly", today + 5, "Card", trial = today + 5), Sub("s6", "Allowance", 1500.0, "Monthly", start.date().withDayOfMonth(1).ep(), "Card", type = "Income"), Sub("s7", "News app", 25.0, "Monthly", start + 3, "Card", active = false, ended = today - 80)),
             wishes = listOf(Wish("w1", "Headphones", 450.0, today - 8, 7), Wish("w2", "Concert ticket", 220.0, today - 2, 7), Wish("w3", "Third hoodie", 180.0, today - 40, 7, "dropped", today - 33)), owes = listOf(Owe("o1", "Andrei", 60.0, false, today - 6, note = "Pizza night")),
             snaps = listOf(1, 2, 3).map { k -> val m = today.date().withDayOfMonth(1).minusMonths((3 - k).toLong()).ep(); Snapshot(m, 180.0, 2500.0 + 350 * k, 900.0 + 500 * k, null) },
-            prefs = if (today - start >= 60) war(today) else emptyMap(), nums = mapOf("startCash" to 400.0, "startCard" to 2600.0)), today)
+            prefs = if (today - start >= 60) war(today) else emptyMap(), nums = lab.nums + mapOf("startCash" to 400.0, "startCard" to 2600.0)), today)
     }
     /** A warpath in its third week. */
     /** Two flights that are over: a landing and one that failed, so that the star map and the debrief have something to show. */
     private fun flown(a: AppData, today: Int): AppData { if (today - a.days.keys.min() < 150) return a; fun mean(r: IntRange, f: (DayLog) -> Double?) = r.mapNotNull { a.days[it]?.let(f) }.let { if (it.isEmpty()) NA else it.average() }
-        fun flight(id: String, name: String, plot: String, s: Int, days: Int, goal: Goal, k: Double, vow: String, keep: Boolean): AppData.() -> AppData = { val f = listOf<Pair<String, (DayLog) -> Double?>>("STEPS" to { it.steps }, "MOOD" to { it.mood }).mapNotNull { (n, g) -> val b = mean(s - 30..s - 1, g); val z = mean(s + days - 10..s + days - 1, g); if (b.ok && z.ok && kotlin.math.abs(z - b) > 1e-6) Front(n, b + (z - b) * k) else null }; val c = Conquest(id, name, plot, s, days, f, vow, s + days - 1, goal); var x = put(c); val done = HashSet<String>(); var at = s
-            if (keep) c.ideas.forEach { q -> if (at + q.days <= s + days) { x = x.begin(id, q.id, at); for (d in at until at + q.days) x = x.tick(id, q.id, d); done += q.id; at += q.days } } else { x = x.begin(id, "a", s); for (d in s..s + 6) if (d != s + 2) x = x.tick(id, "a", d); x = x.begin(id, "b", s + 9); for (d in s + 9..s + 12) x = x.tick(id, "b", d); x = x.decree(id, s + 6, "Notifications off, except from people") }; x }
-        val x = flight("war2", "10,000 steps a day", "body", today - 128, 21, Goal.ORBIT, .97, "I walk without thinking about it", true)(a); return flight("war3", "Under two hours of phone", "screen", today - 92, 30, Goal.MOON, 3.4, "The evening is long again", false)(x) }
-    private fun war(today: Int): Map<String, String> { val s = today - 30; val c = Conquest("war1", "Win back the night", "sleep", s, 60, listOf(Front("SLEEP", 8.5), Front("BED", 22.75), Front("own:energy", 7.5), Front("habit:3", .85)), "I wake up before the alarm and I am not tired.")
-        fun days(from: Int, vararg gone: Int, n: Int) = (from until from + n + gone.size).filter { it - from !in gone.toList() }.joinToString(",") { "${s + it}" }
-        return mapOf("cq:war1" to c.json().toString(), "cqi:war1:a" to "$s|${days(0, n = 5)}", "cqi:war1:b" to "${s + 5}|${days(5, 4, n = 10)}", "cqi:war1:c" to "${s + 16}|${days(16, 3, n = 10)}", "cqi:war1:d" to "${s + 16}|${days(16, n = 10)}", "cqi:war1:e" to "${s + 27}|${days(27, n = 3)}",
-            "cqd:war1:1" to "$s|Lights out at 22:45, written on the door", "cqd:war1:2" to "${s + 5}|No more phones in the bedroom", "cqd:war1:3" to "${s + 13}|Last coffee at one", "cqd:war1:4" to "${s + 22}|Reading instead of scrolling",
+        fun flight(id: String, name: String, plot: String, s: Int, days: Int, goal: Goal, k: Double, vow: String, keep: Boolean, route: List<String>): AppData.() -> AppData = { val f = listOf<Pair<String, (DayLog) -> Double?>>("STEPS" to { it.steps }, "MOOD" to { it.mood }).mapNotNull { (n, g) -> val b = mean(s - 30..s - 1, g); val z = mean(s + days - 10..s + days - 1, g); if (b.ok && z.ok && kotlin.math.abs(z - b) > 1e-6) Front(n, b + (z - b) * k) else null }; flew(put(Conquest(id, name, plot, s, days, f, vow, null, goal)), id, s + days - 1, route) { d -> if (keep) Math.floorMod(d - s, 9) != 5 else if (d < s + 9) (d - s) % 4 != 3 else (d - s) in listOf(12, 17, 22, 31) }.let { x -> x.put(x.conquests().first { it.id == id }.copy(over = s + days - 1)) }.let { if (keep) it else it.decree(id, s + 6, "Notifications off, except from people") } }
+        val x = flight("war2", "10,000 steps a day", "body", today - 128, 21, Goal.ORBIT, .97, "I walk without thinking about it", true, listOf("base", "dail", "same", "port", "floo"))(a); val y = flight("war3", "Under two hours of phone", "screen", today - 92, 45, Goal.MOON, 3.4, "The evening is long again", false, listOf("real", "cut", "grey", "itch", "hand", "brow", "bore"))(x)
+        val c = y.conquest(); return if (c == null) y else flew(y, c.id, today - 1, listOf("root", "eve", "dock", "dim", "clos", "worr", "fri", "fall")) { d -> Math.floorMod(d - c.start, 8) != 6 && d !in c.start + 12..c.start + 14 } }
+    /** Flies a flight day by day: takes the next open focus of [route], holds it when [good] says so and answers what comes up. */
+    private fun flew(a0: AppData, id: String, to: Int, route: List<String>, good: (Int) -> Boolean): AppData { var a = a0; val c = a.conquests().first { it.id == id }
+        for (d in c.start..to) { val g = Campaign(Snap(a, d), c); if (g.arrived) break; if (g.goal == null) route.firstOrNull { k -> g.by[k]?.stand == Stand.OPEN || g.by[k]?.stand == Stand.GATED }?.let { a = a.aim(id, it, d) }; val h = Campaign(Snap(a, d), c); h.goal?.let { q -> if (good(d)) a = a.tick(id, q.id, d) }; h.question?.let { a = a.keep(id, it.id, d, d % 11 != 0) }
+            Campaign(Snap(a, d), c).signal?.let { f -> a = a.answer(id, f.key, if (f.signal.id == "dark") 1 else 0, d) } }; Campaign(Snap(a, to + 1), c).let { g -> if (g.goal == null && !g.arrived) (route + "cave").firstOrNull { k -> g.by[k]?.stand == Stand.OPEN }?.let { a = a.aim(id, it, to + 1) } }; return a }
+    private fun war(today: Int): Map<String, String> { val s = today - 30; val c = Conquest("war1", "Win back the night", "sleep", s, 60, listOf(Front("SLEEP", 8.25), Front("BED", 23.0), Front("own:energy", 6.5), Front("habit:3", .85)), "I wake up before the alarm and I am not tired.")
+        return mapOf("cq:war1" to c.json().toString(), "cqd:war1:1" to "$s|Lights out at 22:45, written on the door", "cqd:war1:2" to "${s + 5}|No more phones in the bedroom", "cqd:war1:3" to "${s + 13}|Last coffee at one", "cqd:war1:4" to "${s + 22}|Reading instead of scrolling",
             "cqn:war1:${s + 1}" to "3|Lay awake for half an hour. It felt strange without the phone, even though it was only on the desk.", "cqn:war1:${s + 8}" to "2|Bad night. The neighbours had a party.", "cqn:war1:${s + 17}" to "4|Woke up before the alarm for the first time in months.", "cqn:war1:${s + 26}" to "4|Less tired in the afternoon. I notice it most at training.") }
 
     /** Trackers and plans. They have their own dice, so the rest of the sample stays as it always was. */
@@ -93,3 +96,7 @@ object Demo {
         }
     }
 }
+
+/** What the sample person wrote now and then. */
+private val NOTES = listOf("Slept like a stone and it showed. #sleep", "Long walk with Andrei, talked about nothing important. Best part of the day. #friends", "Too much phone in bed again. Tomorrow it stays in the kitchen.", "Finished the chapter I kept pushing away. Felt lighter the whole evening. #study", "Rain all day. Tea, a book, early night.", "New personal best at the gym. My legs disagree. #gym",
+    "Cooked for once. It was edible!", "Tired and grumpy, and mostly hungry, I think.", "Volleyball, then pizza. We lost and nobody cared. #friends", "Quiet day. Not every day has to be something.", "Studied in the library and got twice as much done. #study", "Said no to a party and slept nine hours. No regrets. #sleep")
