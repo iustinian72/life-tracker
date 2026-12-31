@@ -64,6 +64,11 @@ class Vault(val salt: ByteArray, val rounds: Int, val key: ByteArray) {
         return head.put("rounds", rounds).put("salt", b64(salt)).put("iv", b64(iv)).put("data", b64(gcm(Cipher.ENCRYPT_MODE, key, iv, zip, MARK))).toString()
     }
 
+    /** Opens what this very key has closed, to see whether a copy arrived in one piece. */
+    fun reopen(file: String): String { val o = JSONObject(file)
+        val zip = try { gcm(Cipher.DECRYPT_MODE, key, raw(o.getString("iv")), raw(o.getString("data")), MARK) } catch (_: GeneralSecurityException) { throw BackupProblem("The copy is not complete") }
+        return GZIPInputStream(ByteArrayInputStream(zip)).use { it.readBytes().decodeToString() } }
+
     /** To keep in the app's own settings. */
     fun text() = "$rounds:${b64(salt)}:${b64(key)}"
 

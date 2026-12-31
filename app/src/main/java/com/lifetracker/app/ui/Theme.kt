@@ -49,8 +49,9 @@ val LEVEL_NAMES = listOf("Not scored", "Far from goal", "Well short", "Falling s
 
 private fun st(size: Int, w: FontWeight, lh: Int, ls: Double = 0.0) = TextStyle(fontSize = size.sp, fontWeight = w, lineHeight = lh.sp, letterSpacing = ls.sp)
 object T {
-    val giant = st(64, FontWeight.Black, 64, -2.5); val huge = st(40, FontWeight.Black, 42, -1.2); val h1 = st(28, FontWeight.Black, 32, -.6); val h2 = st(20, FontWeight.ExtraBold, 24, -.2)
-    val h3 = st(16, FontWeight.Bold, 21); val body = st(15, FontWeight.Medium, 21); val small = st(13, FontWeight.Medium, 18); val tiny = st(11, FontWeight.SemiBold, 14)
+    /* two weights and few sizes: what matters is large or bold, never both and a colour as well */
+    val giant = st(64, FontWeight.ExtraBold, 68, -1.6); val huge = st(40, FontWeight.ExtraBold, 44, -.9); val h1 = st(28, FontWeight.ExtraBold, 32, -.5); val h2 = st(20, FontWeight.ExtraBold, 25, -.2)
+    val h3 = st(16, FontWeight.ExtraBold, 21); val body = st(16, FontWeight.Medium, 23); val small = st(13, FontWeight.Medium, 18); val tiny = st(12, FontWeight.Medium, 15)
 }
 
 /** Colours for a choice of settings. The app and its widgets both come here, so they always match. */

@@ -105,7 +105,7 @@ fun Confetti(n: Int) {
     if (n == 0 || LocalCalm.current) return; val lite = LocalLite.current
     val t = remember { Animatable(0f) }; val bits = remember(n) { val r = java.util.Random(n * 7919L); List(if (lite) 40 else 110) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
     LaunchedEffect(n) { t.snapTo(0f); t.animateTo(1f, tween(2300, easing = LinearEasing)) }
-    if (t.value < 1f) Canvas(Modifier.fillMaxSize()) { val k = t.value
+    if (t.value < 1f) PixelCanvas(Modifier.fillMaxSize()) { val k = t.value
         bits.forEachIndexed { i, b -> val a = -PI / 2 + (b[0] - .5) * 2.2; val v = (.55f + b[1] * .75f) * size.height; val x = size.width / 2 + (cos(a) * v * k).toFloat() + sin(k * 9 + i) * 10; val y = size.height * .72f + (sin(a) * v * k).toFloat() + size.height * 1.25f * k * k; val left = i % 2 == 0; val p = when (n % 3) { 1 -> Offset(x, y); 2 -> Offset((if (left) 0f else size.width) + (if (left) 1 else -1) * size.width * (.25f + .8f * b[1]) * (1 - (1 - k) * (1 - k)), size.height * (.75f - (.45f + .5f * b[0]) * k * 1.5f + 1.35f * k * k)); else -> Offset(size.width * b[0] + sin(k * 8 + i) * 34, size.height * (-.15f - .35f * b[1] + (1.1f + .5f * b[2]) * k)) }
             rotate(k * (400 + 900 * b[2]) * if (i % 2 == 0) 1 else -1, p) { drawRoundRect(Cat.entries[i % 7].c.copy(alpha = (2.2f - 2.2f * k).coerceIn(0f, 1f)), Offset(p.x - 9, p.y - 5), Size(14f + 14 * b[3], 9f + 9 * b[4]), CornerRadius(5f)) } } }
 }

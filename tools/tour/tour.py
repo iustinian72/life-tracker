@@ -14,10 +14,7 @@ def moving(on):
     sh("shell","settings","put","global","animator_duration_scale","1" if on else "0"); time.sleep(.5)
 import atexit; atexit.register(flush)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","010520002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4)
+begin()
 hit("More",1.6,exact=True); print("core has no Moonshot:", "Moonshot" not in " ".join(words()), "Experiments" not in words()); 
 pref("ui.edition",'<string name="ui.edition">ACE</string>'); start(6); hit("More",1.6,exact=True); print("ace:",[w for w in words() if w in("Moonshot","Experiments")]); hit("Moonshot",2.2,exact=True); snap("plan"); hit("Iron Core",1.4); down(); snap("plan2"); down(3); snap("plan3"); down(3); b=[b for t,b in nodes() if t=="Launch"]; moving(True); at(b[0],.1) if b else print("no Launch",words()[-12:])
 for w in (1.0,1.6,1.4,1.6): time.sleep(w); snap("launch")

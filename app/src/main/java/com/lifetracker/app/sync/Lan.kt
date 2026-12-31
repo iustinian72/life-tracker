@@ -84,7 +84,9 @@ class Wire internal constructor(private val s: Socket, private val i: DataInputS
 /** The PC's side: waits for the paired phone, and for a new one only while [pairing] is on. Each call gets its own thread. */
 class LanHost(val id: String, private val key: (String) -> ByteArray?, port: Int = LAN_PORT, at: InetAddress? = null, private val take: (Wire) -> Unit) : Closeable {
     @Volatile var pairing = false
-    private val tcp = ServerSocket(port, 8, at); private val udp = DatagramSocket(tcp.localPort, at); private val busy = AtomicInteger()
+    private val both = open(port, at); private val tcp = both.first; private val udp = both.second; private val busy = AtomicInteger()
+    /** Both sockets on one port, or none: when the second one is taken, the first is let go, so trying again can work. With port 0 any free pair will do. */
+    private fun open(port: Int, at: InetAddress?): Pair<ServerSocket, DatagramSocket> { var n = 0; while (true) { val t = ServerSocket(port, 8, at); try { return t to DatagramSocket(t.localPort, at) } catch (x: Exception) { t.close(); if (port != 0 || ++n > 30) throw x } } }
     val port get() = tcp.localPort
     init {
         thread(isDaemon = true, name = "lan-link") { while (!tcp.isClosed) { val s = runCatching { tcp.accept() }.getOrNull() ?: continue

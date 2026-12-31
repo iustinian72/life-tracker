@@ -55,3 +55,10 @@ def down(n=1):
 def pref(k,v=None):
     """Sets a preference while the app is closed. None takes it away."""
     sh("shell","am","force-stop",P); sh("shell","sed -i -e '/name=.%s./d' %s %s"%(k,"" if v is None else "-e 's|</map>|%s</map>|'"%v,X1))
+def begin(wait=5):
+    """Through the setup: Next until it says Start, in either language."""
+    for _ in range(6):
+        w=words()
+        if any(t in ("Start","Începe") for t in w): break
+        hit("Următoarea" if "Următoarea" in w else "Next",1.2,exact=True)
+    return hit("Start" if "Start" in words() else "Începe",wait,exact=True)

@@ -17,4 +17,4 @@ fun TextMeasurer.said(s: String, style: TextStyle) = measure(tr(s), style)
 /** What a screen reader says. */
 var SemanticsPropertyReceiver.spoken: String get() = ""; set(v) { contentDescription = tr(v) }
 var SemanticsPropertyReceiver.spokenState: String get() = ""; set(v) { stateDescription = tr(v) }
-@Composable fun Icon(i: ImageVector, desc: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) = androidx.compose.material3.Icon(i, desc?.let { say(it) }, modifier, tint)
+@Composable fun Icon(i: ImageVector, desc: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) = PixelIcon(i, desc?.let { say(it) }, modifier, tint)

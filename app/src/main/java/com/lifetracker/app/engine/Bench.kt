@@ -164,7 +164,7 @@ fun AppData.dropTrial(id: String): AppData = copy(trials = trials.filter { it.id
 /** What helped becomes a habit. Null when every place is taken. */
 fun AppData.addHabit(name: String, today: Int): AppData? {
     val free = (0 until HABIT_SLOTS).filter { s -> habitName(s, today).isBlank() }; val s = free.firstOrNull { f -> habitNames.none { it.slot == f && it.name.isNotBlank() } } ?: free.firstOrNull() ?: return null
-    return copy(habitNames = habitNames.filterNot { it.slot == s && it.date >= today } + NameChange(if (habitNames.none { it.slot == s } && today <= start) BASE else today, s, name))
+    return copy(nums = nums - "off_HABITS", habitNames = habitNames.filterNot { it.slot == s && it.date >= today } + NameChange(if (habitNames.none { it.slot == s } && today <= start) BASE else today, s, name))
 }
 
 // ---------- from the design document, section 14 ----------

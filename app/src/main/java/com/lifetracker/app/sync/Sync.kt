@@ -67,6 +67,7 @@ fun patch(a: AppData, c: Map<String, String?>): AppData { if (c.isEmpty()) retur
 internal fun joined(k: String, x: String, y: String): String? = runCatching { when {
     k.startsWith("pref/cqi:") -> { val l = listOf(x, y).map { value(it).toString().split("|") }; canon(l.minOf { it[0].toInt() }.toString() + "|" + l.flatMap { it[1].split(",") }.mapNotNull { it.toIntOrNull() }.distinct().sorted().joinToString(",")) }
     k.startsWith("day/") && k.endsWith("/wt") -> canon(listOf(x, y).flatMap { value(it).toString().split(" + ") }.filter { it.isNotBlank() }.distinct().joinToString(" + "))
+    k.startsWith("day/") && k.endsWith("/off") -> canon(JSONArray(listOf(x, y).flatMap { v -> (value(v) as JSONArray).let { l -> (0 until l.length()).map(l::getInt) } }.distinct().sorted()))
     k.startsWith("trial/") -> { val a = Trial.of(value(x) as JSONObject); val b = Trial.of(value(y) as JSONObject); if (a.copy(missed = emptySet(), ended = null) != b.copy(missed = emptySet(), ended = null)) null else canon(a.copy(missed = a.missed + b.missed, ended = listOfNotNull(a.ended, b.ended).minOrNull()).json()) }
     else -> null } }.getOrNull()
 
@@ -88,7 +89,8 @@ class Side2(var data: AppData, val stamps: HashMap<String, Stamp>, var seq: Long
             if (v != null && here != null && (k.startsWith("feat/") || k.startsWith("mark/"))) { val a = here.toDouble(); val b = v.toDouble(); val keep = if (k[0] == 'f') minOf(a, b) else maxOf(a, b); if (keep == b) { f[k] = v; touched = true; out[k] = Stamp(maxOf(at, s?.at ?: 0), peer, ++seq) } else back += k; continue }
             // both changed it since they last met: a list keeps what both added
             if (v != null && here != null && !first && how != "phone" && s != null && s.dev == me && s.at > last) joined(k, here, v)?.let { j -> f[k] = j; touched = true; out[k] = Stamp(now, me, ++seq); back += k } ?.let { continue }
-            val mine = if (here == null && (s == null || first)) -1L else s?.at ?: 0L; val theirs = how == "phone" || at > mine || at == mine // the phone wins when nobody knows
+            val mine = if (here == null && (s == null || first)) -1L else s?.at ?: 0L; // what is here came from the phone itself: then its newer word counts, even if its clock was set back in between
+            val theirs = how == "phone" || !first && s?.dev == peer || at >= mine // the phone wins when nobody knows
             if (theirs) { if (s != null && s.at > last && s.dev == me && !first) lost(Lost(k, here, v, s.at, false)); if (v == null) f.remove(k) else f[k] = v; touched = true; out[k] = Stamp(at, peer, ++seq) } else { if (at > last && !first) lost(Lost(k, v, here, at, true)); back += k } }
         val said = HashSet<String>(); for (i in 0 until ch.length()) said += ch.getJSONArray(i).getString(0)
         if (first) f.keys.forEach { if (it !in said) back += it } else stamps.forEach { (k, s) -> if (s.seq > since && s.dev != peer && k !in out) back += k }

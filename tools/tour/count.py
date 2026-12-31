@@ -9,10 +9,7 @@ def edition(e): text("edition",e); start(6)
 def theme(s,dark=False): text("scheme",s); text("theme","dark" if dark else "light"); start(6)
 def tab(i,w=3): sh("shell","input","tap",str(155+192*i),"2140"); time.sleep(w)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061220002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(3); text("langlog","1"); start(5); page("Settings"); down(5); hit("ample data",7,8); start(5)
+begin(); start(3); text("langlog","1"); start(5); page("Settings"); down(5); hit("ample data",7,8); start(5)
 import re
 theme("Seasons")
 def cold(): 

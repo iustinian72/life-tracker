@@ -1,4 +1,4 @@
-<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="docs/art/hero.webp" width="100%" alt="Life Tracker for Android. Log your day. Fly to the Moon. A rocket rises from a phone, between the Earth and the Moon."></a>
+<a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="docs/art/hero.webp" width="100%" alt="Life Tracker for Android. Log your day. Fly to the Moon. A red rocket flies out of a phone, between the Earth and the Moon."></a>
 
 <p align="center">
 <a href="https://github.com/iustinian72/life-tracker/releases/latest"><img src="docs/art/btn-android.webp" width="44%" alt="Download Life Tracker for Android"></a>
@@ -93,11 +93,11 @@ Pick a goal for two weeks to six months. Home shows how far your ship is, what t
 
 <img src="docs/art/ships.webp" width="100%" alt="From paper to singularity: 24 ships in one year.">
 
-Every day you log brings flight hours, also without a mission. They never go down, and they lead through 24 ships.
+Every day you log brings flight hours, also without a mission. They never go down, and they lead through 24 ships. Each has its own shape, and your profile has a show where you can turn them all.
 
-<img src="docs/art/log.webp" width="100%" alt="A whole day in one sentence: slept 7, 35 lunch, gym an hour, mood 7.">
+<img src="docs/art/log.webp" width="100%" alt="A whole day in one sentence, or in a few taps: what you spent, and four choices for your sleep.">
 
-Write it, say it, or pick from the values you usually log. Steps, sleep, workouts and screen time can come from your phone. Blank fields are fine.
+Tap +, then write it, say it, or pick from the values you usually log. That is the only place where you log; Home just shows you where you are. Steps, sleep, workouts and screen time can come from your phone. Blank fields are fine.
 
 <img src="docs/art/trends.webp" width="100%" alt="What do your good days share? Trends with the last 30 days and what goes with them.">
 
@@ -111,6 +111,10 @@ Does no phone after 22:00 help you sleep? Chance picks the days, Home tells you 
 
 See what's safe today, plan the month, and ask "Can I afford it?" before you buy. There are 36 currencies. The app never connects to your bank and can't move money.
 
+<img src="docs/art/doctor.webp" width="100%" alt="One page for your doctor: sleep, mood and steps of the last 30 days on one sheet, with two questions on top.">
+
+Sleep, mood, steps and your own trackers on one sheet, as a PDF. You choose what goes on it, and money and notes never do. It describes, it doesn't diagnose.
+
 <p align="center">
 <img src="docs/art/focus.webp" width="49%" alt="Focus, until the bell: a timer for 25 minutes.">
 <img src="docs/art/journal.webp" width="49%" alt="A book for every month: the shelf of your journal.">
@@ -120,11 +124,11 @@ See what's safe today, plan the month, and ask "Can I afford it?" before you buy
 <img src="docs/art/yours.webp" width="49%" alt="A ship that is yours: your profile with 3,666 flight hours.">
 </p>
 
-Focus rounds count as study time. The journal can hold letters to yourself that open on a day you choose. Streaks wait while you're sick or away. And there are 648 achievements, 21 widgets, and a battle with a friend in the same room.
+Focus rounds count as study time. The journal can hold letters to yourself that open on a day you choose. Streaks wait while you're sick or away, and a single habit can have a day off. Your profile keeps the best day of every month. And there are 648 achievements, 21 widgets, and a battle with a friend in the same room.
 
 <img src="docs/art/themes.webp" width="100%" alt="Which one is you? The themes Night, Deep Water, Olive Grove, Fig and Newsprint.">
 
-Six themes with a character of their own, or one that changes with every season.
+The app starts in black, dark blue and orange, drawn in pixels like the ships. There are five more themes with a character of their own, and one that changes with every season.
 
 <img src="docs/art/editions.webp" width="100%" alt="As little or as much as you like: the editions Pico, Lite, Core and Ace.">
 
@@ -152,7 +156,7 @@ Tsar is the navigator. He reads your log and tells you what he sees in it. You c
 - **Your data stays on your phone.** The app contacts only a computer that you connect yourself, encrypted, over your own Wi-Fi.
 - **Nothing is collected:** no account, no ads, no analytics.
 - **Reading notifications is off** until you turn it on. It only looks for payments, and you confirm each one.
-- **You decide about copies.** Backups are files that you save where you like, with a password if you want.
+- **You decide about copies.** Backups are files that you save where you like, with a password if you want. The app opens every automatic copy again to check that nothing is missing.
 
 Every permission and what it's for: [PRIVACY.md](PRIVACY.md).
 

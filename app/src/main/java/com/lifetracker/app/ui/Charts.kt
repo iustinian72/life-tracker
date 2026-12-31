@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +30,7 @@ class Ser(val name: String, val v: List<Double>, val color: Color, val kind: Str
 private fun nice(m: Double): Double { if (m <= 0 || m.isNaN()) return 1.0; val p = 10.0.pow(floor(log10(m))); return listOf(1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.5, 10.0).first { it * p >= m * .999 } * p }
 private fun axis(v: Double) = if (abs(v) >= 10000) Fmt.trim(v / 1000) + "k" else if (v == floor(v)) Fmt.n0(v) else Fmt.n1(v)
 
-@Composable fun Legend(items: List<Pair<String, Color>>) = @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(14.dp)) {
+@Composable fun Legend(items: List<Pair<String, Color>>) = @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(16.dp)) {
     items.forEach { (n, c) -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(10.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(5.dp)); Txt(n, T.small, pal.dim) } } }
 
 /** The six progress colours, so a chart that uses them explains itself. */
@@ -82,7 +81,7 @@ fun HBars(title: String, rows: List<Triple<String, Double, Color>>, max: Double?
     val ok = rows.indices.filter { rows[it].second.ok }
     if (ok.isEmpty()) Txt("Fills in as you log.", T.small, pal.dim, Modifier.padding(vertical = 16.dp))
     val m = max ?: maxOf(ok.maxOfOrNull { abs(rows[it].second) } ?: 1.0, marks?.valid()?.maxOrNull() ?: 0.0).coerceAtLeast(1e-9)
-    ok.forEach { i -> val (n, v, c) = rows[i]; Column(Modifier.padding(top = 10.dp)) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { iconFor(n)?.let { Icon(it, null, Modifier.size(17.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(7.dp)) }; Txt(n, T.small, pal.ink, Modifier.weight(1f), 1); Txt(fmt(v), T.h3) }; Bar(abs(v) / m, c, Modifier.padding(top = 3.dp), pal.sunk, 12.dp, marks?.get(i)?.orNull()?.div(m)) } }
+    ok.forEach { i -> val (n, v, c) = rows[i]; Column(Modifier.padding(top = 12.dp)) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { iconFor(n)?.let { Icon(it, null, Modifier.size(17.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(7.dp)) }; Txt(n, T.small, pal.ink, Modifier.weight(1f), 1); Txt(fmt(v), T.h3) }; Bar(abs(v) / m, c, Modifier.padding(top = 4.dp), pal.sunk, 12.dp, marks?.get(i)?.orNull()?.div(m)) } }
 }
 
 @Composable private fun ChartHead(title: String, sub: String?) = Row(verticalAlignment = Alignment.CenterVertically) { iconFor(title)?.let { Sym(it, size = 30.dp); Spacer(Modifier.width(9.dp)) }; Column { Txt(title, T.h3); if (sub != null) Txt(sub, T.small, pal.dim) } }
@@ -92,7 +91,7 @@ fun HBars(title: String, rows: List<Triple<String, Double, Color>>, max: Double?
 fun Parts(title: String, parts: List<Triple<String, Double, Color>>, fmt: (Double) -> String = { Fmt.trim(it) }, sub: String? = null) = Panel(pad = 16.dp) {
     ChartHead(title, sub); val g by grow(title, 900); val ps = parts.filter { it.second.ok && it.second > 0 }; val tot = ps.sumOf { it.second }
     if (ps.isEmpty()) { Txt("Fills in as you log.", T.small, pal.dim, Modifier.padding(vertical = 16.dp)); return@Panel }
-    Row(Modifier.fillMaxWidth(g.coerceAtLeast(.02f)).padding(vertical = 10.dp).height(44.dp).clip(R16), Arrangement.spacedBy(2.dp)) { ps.forEach { Box(Modifier.weight((it.second / tot).toFloat().coerceAtLeast(.008f)).fillMaxHeight().background(it.third)) } }
+    Row(Modifier.fillMaxWidth(g.coerceAtLeast(.02f)).padding(vertical = 12.dp).height(44.dp).clip(R16), Arrangement.spacedBy(2.dp)) { ps.forEach { Box(Modifier.weight((it.second / tot).toFloat().coerceAtLeast(.008f)).fillMaxHeight().background(it.third)) } }
     ps.forEach { (n, v, c) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(26.dp).clip(CircleShape).background(c), Alignment.Center) { iconFor(n)?.let { Icon(it, null, Modifier.size(15.dp), tint = Color.White) } }; Txt(n, T.small, pal.ink, Modifier.padding(start = 8.dp).weight(1f), 1); Txt(fmt(v), T.small, pal.dim, Modifier.padding(end = 12.dp)); Txt(Fmt.pct(v / tot), T.h3) } }
 }
 
@@ -100,12 +99,13 @@ fun Parts(title: String, parts: List<Triple<String, Double, Color>>, fmt: (Doubl
 fun Radar(title: String, axes: List<Triple<String, Double, Double>>, c: Color) { val p = pal; val tm = rememberTextMeasurer(); Panel(pad = 16.dp) {
     ChartHead(title, "Filled shape: your 30-day average. Outline: target."); val g by grow(title, 1000)
     if (axes.none { it.second.ok }) { Txt("Fills in as you log.", T.small, pal.dim, Modifier.padding(vertical = 16.dp)); return@Panel }
-    Canvas(Modifier.fillMaxWidth().height(270.dp)) { val o = Offset(size.width / 2, size.height / 2); val r = min(size.width, size.height) / 2 - 34.dp.toPx(); val n = axes.size
+    Canvas(Modifier.fillMaxWidth().height(270.dp)) { val o = Offset(size.width / 2, size.height / 2); val n = axes.size; val names = axes.map { tm.said(it.first + " " + Fmt.n0(it.second), T.tiny.copy(color = p.ink)) }
+        /* names stand outside the shape, also when the text is large */ val r = min(size.height / 2 - 34.dp.toPx(), size.width / 2 - names.maxOf { it.size.width } * .92f).coerceAtLeast(56.dp.toPx())
         fun pt(i: Int, v: Double): Offset { val a = -PI / 2 + 2 * PI * i / n; return Offset(o.x + (r * v / 100 * cos(a)).toFloat(), o.y + (r * v / 100 * sin(a)).toFloat()) }
         fun poly(f: (Int) -> Double) = Path().apply { for (i in 0 until n) pt(i, f(i)).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) }; close() }
         for (g in listOf(25.0, 50.0, 75.0, 100.0)) drawPath(poly { g }, p.line, style = Stroke(1.dp.toPx())); for (i in 0 until n) drawLine(p.line, o, pt(i, 100.0), 1.dp.toPx())
         val a = poly { (axes[it].second.orNull() ?: 0.0) * g }; drawPath(a, c.copy(alpha = .3f)); drawPath(a, c, style = Stroke(3.dp.toPx(), join = StrokeJoin.Round)); drawPath(poly { axes[it].third }, p.ink, style = Stroke(1.5.dp.toPx()))
-        for (i in 0 until n) { val t = tm.said(axes[i].first + " " + Fmt.n0(axes[i].second), T.tiny.copy(color = p.ink)); val q = pt(i, 114.0); drawText(t, topLeft = Offset((q.x - t.size.width / 2).coerceIn(0f, size.width - t.size.width), q.y - t.size.height / 2)) } }
+        for (i in 0 until n) { val t = names[i]; val q = pt(i, 108.0); val side = (q.x - o.x) / r; val from = if (side > .2f) 0f else if (side < -.2f) t.size.width.toFloat() else t.size.width / 2f; val lift = if (abs(side) <= .2f) (if (q.y < o.y) t.size.height / 2f else -t.size.height / 2f) else 0f; drawText(t, topLeft = Offset((q.x - from).coerceIn(0f, (size.width - t.size.width).coerceAtLeast(0f)), q.y - t.size.height / 2 - lift)) } }
 } }
 
 /** A year as 12 rows of days. Tap a day to read it. */
@@ -114,7 +114,7 @@ fun YearPixels(e: Engine, s: S, year: Int, onDay: (Int) -> Unit) { val p = pal; 
     fun lvl(d: Int): Int { val i = e.idx(d); return if (i !in 0 until e.n || !a[i].ok) 0 else if (s == S.MOOD) Level.rating(a[i], e.goal(G.MOOD)[i]) else Level.score(a[i], tg) }
     val g by grow(s to year, 1300); Panel(pad = 16.dp) { ChartHead("Year in Pixels, $year", null)
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { val d = sel; Txt(if (d == null) "Tap a day to read it" else Fmt.wdm(d) + ": " + e.idx(d).let { if (it in 0 until e.n) Fmt.stat(s, a[it]) else "–" }, if (d == null) T.small else T.h3, if (d == null) p.dim else p.ink)
-            if (d != null && d <= e.today) Txt("Open day", T.h3, p.go, Modifier.clip(CircleShape).clickable { onDay(d) }.padding(10.dp)) }
+            if (d != null && d <= e.today) Txt("Open day", T.h3, p.go, Modifier.clip(CircleShape).clickable { onDay(d) }.padding(12.dp)) }
         val tm = rememberTextMeasurer()
         Canvas(Modifier.fillMaxWidth().aspectRatio(2.35f).pointerInput(year, s) { detectTapGestures { o -> val l = 30.dp.toPx(); val c = (size.width - l) / 31; val m = (o.y / (size.height / 12f)).toInt().coerceIn(0, 11); val dd = ((o.x - l) / c).toInt() + 1; val dt = java.time.LocalDate.of(year, m + 1, 1); sel = if (dd in 1..dt.lengthOfMonth()) dt.withDayOfMonth(dd).ep() else null } }) {
             val l = 30.dp.toPx(); val c = (size.width - l) / 31; val rh = size.height / 12

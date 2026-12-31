@@ -20,7 +20,7 @@ class AppActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Trouble.watch(this); inFront(this); Words.ready(this); if (b == null) read(intent); Reminder.schedule(this); Cues.schedule(this)
         setContent {
-            val motion = vm.store.pref("motion").ifEmpty { if (weak) "light" else "full" }; val mode = vm.store.pref("theme").ifEmpty { if (!vm.store.lite && schemeOf(vm.store.pref("scheme"), vm.store.today).stern) "dark" else "system" }; val dark = mode == "dark" || mode == "system" && isSystemInDarkTheme()
+            val motion = vm.store.pref("motion").ifEmpty { if (weak) "light" else "full" }; val mode = vm.store.pref("theme").ifEmpty { if (vm.store.lite || schemeOf(vm.store.pref("scheme"), vm.store.today).stern) "dark" else "system" }; val dark = mode == "dark" || mode == "system" && isSystemInDarkTheme()
             /* some themes are deep by day as well, then the clock has to be white */ val deep = dark || !vm.store.lite && schemeOf(vm.store.pref("scheme"), vm.store.today).light.dark
             LaunchedEffect(deep) { val s = if (deep) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0); enableEdgeToEdge(s, s) }
             val lite = vm.store.lite; val dn = androidx.compose.ui.platform.LocalDensity.current

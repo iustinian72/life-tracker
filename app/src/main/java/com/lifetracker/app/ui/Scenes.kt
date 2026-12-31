@@ -48,7 +48,7 @@ fun DrawScope.scene(fx: Fx, p: Pal, c: List<Color>, u: Float, k: Float) { val w 
         else -> {} } }
 
 /** Paints something once and keeps it as a picture, so the phone doesn't draw it again for every frame. */
-fun Modifier.once(vararg key: Any?, paint: DrawScope.() -> Unit) = drawWithCache { key.size; val img = ImageBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)); CanvasDrawScope().draw(this, layoutDirection, Canvas(img), size) { paint() }; onDrawBehind { drawImage(img) } }
+fun Modifier.once(vararg key: Any?, paint: DrawScope.() -> Unit) = pixelated(*key, grain = 3.dp, hard = false, paint = paint)
 
 /** The scene behind the top of Home, with a little life in it: bubbles rise in the water, a few leaves fall in the grove. */
 @Composable fun Modifier.scenery(fx: Fx): Modifier { val p = pal; val c = CATS.value; val still = once(fx, p) { scene(fx, p, c, 1.dp.toPx(), when (fx) { Fx.INK -> .15f; Fx.WAVES -> .8f; Fx.GROVE -> if (p.dark) .55f else .62f; else -> if (p.dark) .42f else .40f }) }; if (fx != Fx.WAVES && fx != Fx.GROVE) return still; val t = loop(26000, .35f, gap = 30)

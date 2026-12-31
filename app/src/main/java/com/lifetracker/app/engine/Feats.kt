@@ -16,6 +16,8 @@ class Deeds(val sn: Snap) { val e = sn.e; val d = sn.data; val marks get() = d.m
     private val logs by lazy { Array(e.n) { d.days[e.date(it)] ?: NONE } }
     /** The workouts of a day, taken apart once: a hundred achievements ask for them. */ fun sports(i: Int): List<String> = taken[i] ?: l(i).workouts.also { taken[i] = it }
     private val taken = arrayOfNulls<List<String>>(e.n)
+    /** What was bought on a day. Sorted once: looking through years of purchases for every single day took longer each year. */ fun bought(i: Int): List<Tx> = shop[e.date(i)] ?: emptyList()
+    private val shop by lazy { d.txs.filter { it.type == "Expense" }.groupBy { it.date } }
     /** How far somebody is with [f]. The sizes of one idea share their sum, so each is worked out once and not once per size. */
     fun got(f: Feat): Int = known[f.have] ?: runCatching { f.have(this) }.getOrDefault(0).also { known[f.have] = it }
     private val known = java.util.IdentityHashMap<(Deeds) -> Int, Int>(FEATS_ROOM)

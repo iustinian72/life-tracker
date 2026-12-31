@@ -74,6 +74,18 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "3.1" to listOf(
+        News(Icons.Rounded.Bedtime, Cat.HABITS, "Not today", "A habit can have a day off. It doesn't count that day, and its row stays whole. The button is under your habits in the log."),
+        News(Icons.Rounded.VerifiedUser, Cat.PROD, "Backups that prove themselves", "Every automatic copy is opened again and checked. Under Backup you see when, and what it would bring back."),
+        News(Icons.Rounded.MedicalServices, Cat.HEALTH, "One page for your doctor", "Your sleep, mood and days of the last weeks on one sheet, with your own questions on top. As a PDF, under Trends."),
+        News(Icons.Rounded.RocketLaunch, Cat.PROD, "24 new ships", "Every ship has its own shape now, from a folded paper rocket to a black hole with a ring. Turn them with a finger. They are drawn in the same pixels as Tsar."),
+        News(Icons.Rounded.WavingHand, Cat.MOOD, "A simple start", "Three pages instead of eight. For the first days Home only asks how your day was, with the answers right there."),
+        News(Icons.Rounded.Savings, Cat.FIN, "One budget for everything", "Say how much you can spend this month, and see what is left. On Home, under Money. Budgets for single categories still work."),
+        News(Icons.Rounded.Palette, Cat.SCREEN, "Black, dark blue, orange", "The app starts in the dark now, and every icon, medal and face is drawn in the pixels of the ships. Other themes are under Look and icon."),
+        News(Icons.Rounded.TouchApp, Cat.PROD, "A calm Home", "Home shows, and the + writes. Everything you log is in one place."),
+        News(Icons.Rounded.Star, Cat.MOOD, "Your best day", "Your profile shows the best day of every month and what set it apart. All 24 ships have a show of their own there, too."),
+        News(Icons.Rounded.History, Cat.PROD, "When did I last\u2026?", "Every sport, habit, purchase and tag, how long ago it was, and how often it usually happens. Under Ask your days."),
+        News(Icons.Rounded.AutoMode, Cat.HEALTH, "Goals that adjust themselves", "Steps, exercise, study and phone time can move by themselves every two weeks, a tenth at most. Switch it on inside a goal. Food, weight and sleep never do that.")),
     "3.0" to listOf(
         News(Icons.Rounded.RocketLaunch, Cat.HABITS, "Your days fly a ship", "Moonshot is now the heart of the app. Home shows how far it is, what today asks for and when it counts. All 647 tasks have a goal of their own."),
         News(Icons.Rounded.Spa, Cat.MOOD, "Hard days are part of the flight", "A smaller version is enough on a hard day, and days in reserve step in by themselves. If you do more than you had to, that counts too."),

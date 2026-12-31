@@ -13,6 +13,8 @@
 - **One thing a day**: Pick it in the morning, tick it in the evening.
 - **Finishing a day**: Slide to finish, and every category lights up a note higher, runs into your score and shows what was special about the day.
 - **Habits that tick themselves**: Link a habit to steps, sleep, water, study or another number, and it ticks once the number is there.
+- **Goals that adjust themselves**: Steps, exercise, study and phone time can move every two weeks, a tenth at most. Food, weight and sleep never do that.
+- **Not today**: A habit can have a day off. It doesn't count that day, and its row stays whole.
 - **Reminders**: One in the evening, only if you haven't logged, and one for each habit that you give a time. A test shows if they get through on your phone.
 
 <p align="center">
@@ -25,6 +27,8 @@
 - **Ask your days**: "How is my mood on days with 7 hours of sleep or more?" Two averages, every day as a dot, and how likely it is to be luck.
 - **Try something**: The short way to a real answer: pick one small change, chance picks the days, and after two weeks you open an envelope. One in Core, as many as you like in Ace.
 - **Experiment Lab** (in Ace): "Does no phone after 22:00 help my sleep?" Chance picks the days. You see beforehand what your plan can find, the answer waits in a sealed envelope, and at the end you watch chance try to do the same. Every answer lands in your own tier list from S to F, next to an x-ray of where the change begins, what studies say, and a score for how solid your experiment was.
+- **When did I last…?**: Every sport, habit, purchase and tag, how long ago it was, and how often it usually happens.
+- **For your doctor**: The last 14, 30 or 90 days on one page, as a PDF, with your own questions on top. You choose what goes on it.
 - **First domino** (in Ace): The habit that pulls the others along, tested against luck.
 - **Goal dates**: When you are likely to reach a goal, with a range that is meant to hold 8 times out of 10. No clear trend, no date.
 - **Phone time**: What your screen time is made of: kinds of apps, single apps, hours of the day, unlocks. The list of apps never leaves the phone, not even in a backup.
@@ -65,7 +69,7 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 
 ## Your corner
 
-- **Profile and friends**: In the corner of every page. 55 pixel characters in the style of Tsar and Jenica, frames, pixel scenes, titles, three numbers of your choice, a shelf for medals, and eleven cards to share as a picture. Friends swap a short code in any messenger: no account, no messages.
+- **Profile and friends**: In the corner of every page. 55 pixel characters in the style of Tsar and Jenica, frames, pixel scenes, titles, three numbers of your choice, the best day of every month, a show of all 24 ships, a shelf for medals, and eleven cards to share as a picture. Friends swap a short code in any messenger: no account, no messages.
 - **Tsar and Jenica**: A borzoi and a cat who live on Home. They quote studies, tell hard truths, and can be thrown.
 - **Journal**: Tags, search, mood by tag, and letters to yourself that open on a day you choose.
 - **Search**: Finds pages, numbers, notes and purchases, with or without accents.

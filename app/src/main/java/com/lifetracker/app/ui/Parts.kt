@@ -82,17 +82,17 @@ fun Panel(m: Modifier = Modifier, color: Color = pal.card, on: Color = pal.ink, 
 
 /** The round line bullet that stands for a category everywhere. */
 @Composable
-fun Bullet(c: Cat, size: Dp = 36.dp, inverse: Boolean = false) = Box(Modifier.size(size).clip(CircleShape).background(if (inverse) c.on else c.c), Alignment.Center) {
+fun Bullet(c: Cat, size: Dp = 36.dp, inverse: Boolean = false) = Box(Modifier.size(size).pixelDisc(if (inverse) c.on else c.c), Alignment.Center) {
     Icon(c.icon, null, Modifier.size(size * .58f), tint = if (inverse) c.c else c.on)
 }
 /** Small symbol in a pale circle of its own colour. */
 @Composable
-fun Sym(i: ImageVector, c: Color = LocalTint.current ?: pal.go, size: Dp = 34.dp, desc: String? = null) = Box(Modifier.size(size).clip(CircleShape).background(c.copy(alpha = if (pal.dark) .22f else .13f)), Alignment.Center) { Icon(i, desc, Modifier.size(size * .58f), tint = c) }
+fun Sym(i: ImageVector, c: Color = LocalTint.current ?: pal.go, size: Dp = 34.dp, desc: String? = null) = Box(Modifier.size(size).pixelDisc(c.copy(alpha = if (pal.dark) .22f else .13f)), Alignment.Center) { Icon(i, desc, Modifier.size(size * .58f), tint = c) }
 
 @Composable
 fun Pill(text: String, on: Boolean = false, c: Color = pal.btn, onC: Color = Color.White, icon: ImageVector? = iconFor(text), m: Modifier = Modifier, pad: Dp = 16.dp, onClick: () -> Unit) {
     val h = LocalHapticFeedback.current; val bg by animateColorAsState(if (on) c else pal.sunk, label = ""); val fg by animateColorAsState(if (on) onC else pal.ink, label = "")
-    Row(m.heightIn(min = 44.dp).tap(PILL, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { selected = on; role = Role.Button }.background(bg).padding(horizontal = pad, vertical = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(m.heightIn(min = 44.dp).tap(PILL, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { selected = on; role = Role.Button }.background(bg).padding(horizontal = pad, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (on) onC else LocalTint.current ?: pal.go); if (text.isNotEmpty()) Spacer(Modifier.width(6.dp)) }
         if (text.isNotEmpty()) Txt(text, T.h3, fg, max = 1)
     }
@@ -105,7 +105,7 @@ fun ActionTile(text: String, icon: ImageVector, c: Color, m: Modifier = Modifier
 @Composable
 fun BigButton(text: String, color: Color = pal.btn, on: Color = Color.White, m: Modifier = Modifier, icon: ImageVector? = iconFor(text), enabled: Boolean = true, onClick: () -> Unit) {
     val bg by animateColorAsState(if (enabled) color else pal.line, label = ""); val h = LocalHapticFeedback.current
-    Row(m.fillMaxWidth().height(58.dp).tap(PILL, enabled) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.background(bg).padding(horizontal = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(m.fillMaxWidth().height(58.dp).tap(PILL, enabled) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.background(bg).padding(horizontal = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
         val f = if (enabled) on else pal.dim
         if (icon != null) { Icon(icon, null, tint = f); Spacer(Modifier.width(8.dp)) }; Fit(text, T.h2, f)
     } }
@@ -115,7 +115,7 @@ fun BigButton(text: String, color: Color = pal.btn, on: Color = Color.White, m: 
     Box(Modifier.size(maxOf(size, 48.dp)).tap(CircleShape, give = .86f, onClick = onClick).semantics { spoken = desc; role = Role.Button }, Alignment.Center) { Box(Modifier.size(size).clip(CircleShape).background(bg), Alignment.Center) { Icon(icon, null, tint = fg) } }
 
 @Composable fun Head(s: String, sub: String? = null, m: Modifier = Modifier, action: String? = null, icon: ImageVector? = iconFor(s), onAction: () -> Unit = {}) =
-    Row(m.fillMaxWidth().padding(start = 6.dp, top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(m.fillMaxWidth().padding(start = 6.dp, top = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { Sym(icon); Spacer(Modifier.width(10.dp)) }
         Column(Modifier.weight(1f)) { Txt(s, T.h2, pal.ink, Modifier.semantics { heading() }); if (sub != null) Txt(sub, T.small, pal.dim) }; InfoDot(s)
         if (action != null) Row(Modifier.tap(CircleShape, give = .9f, onClick = onAction).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Txt(action, T.h3, pal.go); Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = pal.go) }
@@ -135,14 +135,14 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
 /** Number on the progress colour it earned, with the matching arrow. */
 @Composable fun LevelTag(text: String, level: Int, style: TextStyle = T.h3, mark: String = levelMark(level)) { if (level <= 0) { Txt(text, style, max = 1); return }
     val t = tone(level); val bg by animateColorAsState(t.soft, label = ""); val fg by animateColorAsState(t.text, label = "")
-    Row(Modifier.clip(CircleShape).background(bg).padding(start = 8.dp, end = 11.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { markIcon(mark)?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(15.dp), tint = fg); Spacer(Modifier.width(4.dp)) }; Txt(text, style, fg, max = 1) } }
+    Row(Modifier.clip(CircleShape).background(bg).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { markIcon(mark)?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(15.dp), tint = fg); Spacer(Modifier.width(4.dp)) }; Txt(text, style, fg, max = 1) } }
 /** Just the level as a round badge. */
 @Composable fun LevelDot(level: Int, size: Dp = 34.dp) { if (level > 0) { val t = tone(level); Box(Modifier.pop(level).size(size).clip(CircleShape).background(t.soft), Alignment.Center) { markIcon(levelMark(level))?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(size * .62f), tint = t.text) } } } }
 
 @Composable fun KV(k: String, v: String, sub: String? = null, level: Int = 0, mark: String = levelMark(level), icon: ImageVector? = iconFor(k), onClick: (() -> Unit)? = null) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.tap(R16, give = .97f, onClick = onClick) else Modifier).padding(vertical = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(21.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(12.dp)) }
-        Column(Modifier.weight(1f).padding(end = 10.dp)) { Txt(k, T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)); if (sub != null) Txt(sub, T.small, pal.dim) }
+        Column(Modifier.weight(1f).padding(end = 12.dp)) { Txt(k, T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)); if (sub != null) Txt(sub, T.small, pal.dim) }
         LevelTag(v, level, mark = mark)
     }
 
@@ -152,8 +152,8 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
         Roll(value, if (value.length > 11) T.h2 else T.h1); if (sub != null) Txt(sub, T.small, d, max = 2) } }
 
 /** Two equal columns. */
-@Composable fun <A> Duo(items: List<A>, cell: @Composable (A, Modifier) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    items.chunked(2).forEach { r -> Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) { r.forEach { cell(it, Modifier.weight(1f).fillMaxHeight()) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } }
+@Composable fun <A> Duo(items: List<A>, cell: @Composable (A, Modifier) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    items.chunked(2).forEach { r -> Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) { r.forEach { cell(it, Modifier.weight(1f).fillMaxHeight()) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } }
 }
 
 @Composable fun <A> Choice(items: List<A>, sel: A?, c: Color = pal.btn, onC: Color = Color.White, label: (A) -> String = { it.toString() }, onPick: (A) -> Unit) =
@@ -161,13 +161,13 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
 @Composable fun <A> Tabs(items: List<A>, sel: A, c: Color = pal.btn, onC: Color = Color.White, label: (A) -> String = { it.toString() }, icon: (A) -> ImageVector? = { iconFor(label(it)) }, onPick: (A) -> Unit) { val h = LocalHapticFeedback.current; val pos = remember { mutableStateMapOf<Int, Int>() }; val sc = rememberScrollState(); val k = items.indexOf(sel)
     LaunchedEffect(k, pos[k]) { pos[k]?.let { sc.animateScrollTo(max(0, it - 160)) } }
     Row(Modifier.fillMaxWidth().horizontalScroll(sc), Arrangement.spacedBy(8.dp)) { items.forEachIndexed { n, i -> val s = i == sel; val bg by animateColorAsState(if (s) c else pal.card, label = ""); val fg by animateColorAsState(if (s) onC else pal.ink, label = "")
-        Row(Modifier.onPlaced { pos[n] = it.positionInParent().x.toInt() }.heightIn(min = 46.dp).tap(CircleShape, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(i) }.background(bg).animateContentSize(spring(.8f, 500f)).padding(horizontal = 16.dp, vertical = 10.dp).semantics { selected = s; role = Role.Tab }, verticalAlignment = Alignment.CenterVertically) { val ic = icon(i); if (ic != null && s) { Icon(ic, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }; Txt(label(i), T.h3, fg, max = 1) } } } }
+        Row(Modifier.onPlaced { pos[n] = it.positionInParent().x.toInt() }.heightIn(min = 46.dp).tap(CircleShape, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(i) }.background(bg).animateContentSize(spring(.8f, 500f)).padding(horizontal = 16.dp, vertical = 12.dp).semantics { selected = s; role = Role.Tab }, verticalAlignment = Alignment.CenterVertically) { val ic = icon(i); if (ic != null && s) { Icon(ic, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }; Txt(label(i), T.h3, fg, max = 1) } } } }
 
-@Composable fun Note(s: String) = Panel(color = pal.sunk) { Row { Icon(Icons.Rounded.Info, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Txt(s, T.small, pal.dim, Modifier.padding(start = 10.dp)) } }
+@Composable fun Note(s: String) = Panel(color = pal.sunk) { Row { Icon(Icons.Rounded.Info, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Txt(s, T.small, pal.dim, Modifier.padding(start = 12.dp)) } }
 
 @Composable fun Sheet(title: String, onClose: () -> Unit, icon: ImageVector? = iconFor(title), content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)) { Drained()
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Box(Modifier.pop()) { Sym(icon, size = 42.dp) }; Spacer(Modifier.width(12.dp)) }; Txt(title, T.h1) }; content() }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Box(Modifier.pop()) { Sym(icon, size = 42.dp) }; Spacer(Modifier.width(12.dp)) }; Txt(title, T.h1) }; content() }
     }
 
 @Composable fun Ask(title: String, text: String, yes: String, danger: Boolean = false, onNo: () -> Unit, icon: ImageVector? = if (danger) Icons.Rounded.DeleteForever else null, onYes: () -> Unit) = AlertDialog(onNo, shape = R28, containerColor = pal.card, icon = icon?.let { { Box(Modifier.pop()) { Sym(it, tone(1).text, 52.dp) } } }, title = { Drained(); Txt(title, T.h2) }, text = { Txt(text) },
@@ -194,15 +194,15 @@ fun NumSheet(title: String, unit: String, start: Double?, quick: List<Double> = 
     fun key(k: String) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         s = when (k) { "del" -> if (fresh) "" else s.dropLast(1); "." -> if (fresh) "0." else if ('.' in s || s.isEmpty()) s.ifEmpty { "0." } else "$s."; else -> if (fresh || s == "0") k else if (s.length < 9 && !(s.contains('.') && s.substringAfter('.').length >= 2)) s + k else s }; fresh = false }
     Sheet(title, onClose) {
-        Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.Bottom) { Roll(shown(s).ifEmpty { "–" }, T.giant, if (bad) tone(1).text else pal.ink); if (unit.isNotEmpty()) Txt(" $unit", T.h2, pal.dim, Modifier.padding(bottom = 10.dp)) }
+        Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.Bottom) { Roll(shown(s).ifEmpty { "–" }, T.giant, if (bad) tone(1).text else pal.ink); if (unit.isNotEmpty()) Txt(" $unit", T.h2, pal.dim, Modifier.padding(bottom = 12.dp)) }
         if (bad) Txt("The highest value here is ${Fmt.n0(max)}.", T.small, tone(1).text)
         if (sum > 0) Txt("${Fmt.trim(sum)} + ${s.ifEmpty { "0" }} = ${Fmt.trim(v ?: sum)}", T.h3, pal.dim, Modifier.align(Alignment.CenterHorizontally))
         Hints(hints, { Fmt.trim(it) }) { s = str(it); sum = 0.0; fresh = true }
         if (quick.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { quick.forEach { q -> Pill("+" + Fmt.n0(q), icon = null) { s = str((v ?: 0.0) + q); sum = 0.0; fresh = false } } }
         listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "del")).forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { k -> Box(Modifier.weight(1f).height(56.dp).tap(R20, give = .9f, onLong = if (k == "del") ({ h.performHapticFeedback(HapticFeedbackType.LongPress); s = ""; sum = 0.0; fresh = false }) else null) { key(k) }.background(pal.sunk).semantics { spoken = if (k == "del") "Delete digit" else k }, Alignment.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { r.forEach { k -> Box(Modifier.weight(1f).height(56.dp).tap(R20, give = .9f, onLong = if (k == "del") ({ h.performHapticFeedback(HapticFeedbackType.LongPress); s = ""; sum = 0.0; fresh = false }) else null) { key(k) }.background(pal.sunk).semantics { spoken = if (k == "del") "Delete digit" else k }, Alignment.Center) {
                 if (k == "del") Icon(Icons.AutoMirrored.Rounded.Backspace, null, tint = pal.ink) else Txt(shown(k), T.h1) } } } }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (unit.startsWith("lei") || unit in setOf("kcal", "g", "ml")) RoundBtn(Icons.Rounded.Add, "Add another amount", pal.sunk, size = 56.dp) { if (v != null && v > 0 && !bad) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); sum = v; s = ""; fresh = false } }; if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton(ok, c, on, Modifier.weight(1f), Icons.Rounded.Check, !bad && (v != null || clear)) { onSave(v) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (unit.startsWith("lei") || unit in setOf("kcal", "g", "ml")) RoundBtn(Icons.Rounded.Add, "Add another amount", pal.sunk, size = 56.dp) { if (v != null && v > 0 && !bad) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); sum = v; s = ""; fresh = false } }; if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton(ok, c, on, Modifier.weight(1f), Icons.Rounded.Check, !bad && (v != null || clear)) { onSave(v) } }
     }
 }
 
@@ -217,7 +217,7 @@ fun DurSheet(title: String, start: Int?, maxH: Int = 12, quick: List<Int> = list
         Hints(hints, { Fmt.dur(it / 60.0) }) { m = it }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { listOf(-5, -1, 1, 5).forEach { q -> Pill((if (q > 0) "+" else "") + q, icon = null, m = Modifier.weight(1f)) { m = (m + q).coerceIn(0, 1439) } } }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { quick.forEach { q -> Pill("+" + Fmt.dur(q / 60.0), icon = null, m = Modifier.weight(1f)) { m = min(1439, m + q) } } }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton("Save", c, on, Modifier.weight(1f), Icons.Rounded.Check) { onSave(m) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton("Save", c, on, Modifier.weight(1f), Icons.Rounded.Check) { onSave(m) } }
     }
 }
 
@@ -227,7 +227,7 @@ fun ClockSheet(title: String, start: Int?, c: Color = pal.btn, on: Color = Color
     Sheet(title, onClose) {
         Hints(hints, { Fmt.clock(it / 60.0) }) { onSave(it) }
         if (LocalPlain.current) TimeInput(st, Modifier.align(Alignment.CenterHorizontally), TimePickerDefaults.colors(timeSelectorSelectedContainerColor = pal.sunk, timeSelectorSelectedContentColor = pal.ink, timeSelectorUnselectedContainerColor = pal.sunk, timeSelectorUnselectedContentColor = pal.ink)) else TimePicker(st, Modifier.align(Alignment.CenterHorizontally), TimePickerDefaults.colors(clockDialColor = pal.sunk, selectorColor = c, clockDialSelectedContentColor = on, timeSelectorSelectedContainerColor = c, timeSelectorSelectedContentColor = on, timeSelectorUnselectedContainerColor = pal.sunk, timeSelectorUnselectedContentColor = pal.ink, clockDialUnselectedContentColor = pal.ink))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton("Save", c, on, Modifier.weight(1f), Icons.Rounded.Check) { onSave(st.hour * 60 + st.minute) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (clear) BigButton("Clear", pal.sunk, pal.ink, Modifier.weight(.7f), null) { onSave(null) }; BigButton("Save", c, on, Modifier.weight(1f), Icons.Rounded.Check) { onSave(st.hour * 60 + st.minute) } }
     }
 }
 
@@ -241,7 +241,7 @@ fun DateDialog(start: Int, maxDay: Int? = null, minDay: Int? = null, onClose: ()
 
 /** A tappable value. It takes the progress colour it earned; blank shows a dash. */
 @Composable fun Tile(label: String, value: String, m: Modifier = Modifier, level: Int = 0, icon: ImageVector? = iconFor(label), onClick: () -> Unit) { val t = tone(level); val bg by animateColorAsState(if (level > 0) t.soft else pal.sunk, label = ""); val fg by animateColorAsState(if (level > 0) t.text else pal.ink, label = "")
-    Column(m.tap(R20, onClick = onClick).background(bg).padding(14.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Icon(icon, null, Modifier.size(17.dp), tint = if (level > 0) fg else LocalTint.current ?: pal.go); Spacer(Modifier.width(6.dp)) }; Txt(label, T.small, if (level > 0) fg else pal.dim, Modifier.weight(1f), if (LocalPlain.current) 2 else 1); if (level > 0) markIcon(levelMark(level))?.let { Icon(it, LEVEL_NAMES[level], Modifier.pop(level).size(17.dp), tint = fg) } }
+    Column(m.tap(R20, onClick = onClick).background(bg).padding(16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Icon(icon, null, Modifier.size(17.dp), tint = if (level > 0) fg else LocalTint.current ?: pal.go); Spacer(Modifier.width(6.dp)) }; Txt(label, T.small, if (level > 0) fg else pal.dim, Modifier.weight(1f), if (LocalPlain.current) 2 else 1); if (level > 0) markIcon(levelMark(level))?.let { Icon(it, LEVEL_NAMES[level], Modifier.pop(level).size(17.dp), tint = fg) } }
         Roll(value, T.h2, if (value == "–") pal.dim else fg, Modifier.padding(top = 2.dp)) } }
 
 /** 1 to 10 track: tap or slide. The badge on the right takes the progress colour of the rating. */
@@ -252,8 +252,8 @@ fun Rating(label: String, v: Int?, c: Color, on: Color, anchors: List<String>, m
         if (o) NumSheet(label, "of $max", v?.toDouble(), max = max.toDouble(), onClose = { o = false }) { x -> o = false; onSet(x?.roundToInt()?.coerceIn(min, max)) }; return }
     val h = LocalHapticFeedback.current; val cur by rememberUpdatedState(v); val cb by rememberUpdatedState(onSet)
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { iconFor(label)?.let { Icon(it, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(8.dp)) }; Txt(label, T.h3, m = Modifier.weight(1f)); if (goal.ok) Txt("Goal ${Fmt.trim(goal)}", T.small, pal.dim, Modifier.padding(end = 10.dp))
-            if (v == null) Txt("–", T.h1, pal.dim) else { val t = tone(level(v)); Row(Modifier.pop(v).clip(CircleShape).background(t.soft).padding(start = 8.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(face?.invoke(v) ?: markIcon(levelMark(level(v)))!!, null, Modifier.size(if (face != null) 26.dp else 18.dp), tint = t.text); Spacer(Modifier.width(6.dp)); Txt("$v", T.h2, t.text) } } }
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { iconFor(label)?.let { Icon(it, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(8.dp)) }; Txt(label, T.h3, m = Modifier.weight(1f)); if (goal.ok) Txt("Goal ${Fmt.trim(goal)}", T.small, pal.dim, Modifier.padding(end = 12.dp))
+            if (v == null) Txt("–", T.h1, pal.dim) else { val t = tone(level(v)); Row(Modifier.pop(v).clip(CircleShape).background(t.soft).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(face?.invoke(v) ?: markIcon(levelMark(level(v)))!!, null, Modifier.size(if (face != null) 26.dp else 18.dp), tint = t.text); Spacer(Modifier.width(6.dp)); Txt("$v", T.h2, t.text) } } }
         val n = max - min + 1; val f by animateFloatAsState(if (v == null) 0f else (v - min + 1f) / n, spring(.62f, 420f), label = "")
         Box(Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(pal.sunk)
             .semantics { spoken = "$label, ${v ?: "not set"}"; progressBarRangeInfo = ProgressBarRangeInfo((v ?: min).toFloat(), min.toFloat()..max.toFloat(), n - 2); setProgress { cb(it.roundToInt().coerceIn(min, max)); true } }
@@ -276,7 +276,7 @@ fun faceOf(share: Double): ImageVector = when { share < .25 -> Icons.Rounded.Sen
 
 /** Green when the link helps, red when it hurts, neutral when it is neither. */
 @Composable fun LawCard(l: Law, c: Color = LocalTint.current ?: pal.go, onClick: (() -> Unit)? = null) { val lv = if (l.good > 0) 5 else if (l.good < 0) 1 else 0; val t = tone(lv); val k = if (lv > 0) t.text else c
-    Panel(pad = 16.dp, onClick = onClick) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(if (l.good > 0) Icons.AutoMirrored.Rounded.TrendingUp else if (l.good < 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.Rounded.Link, k, 38.dp, if (l.good > 0) "Goes with better results" else if (l.good < 0) "Goes with worse results" else null); Txt(l.text, T.body, m = Modifier.padding(start = 12.dp).weight(1f)) }; Spacer(Modifier.height(10.dp))
+    Panel(pad = 16.dp, onClick = onClick) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(if (l.good > 0) Icons.AutoMirrored.Rounded.TrendingUp else if (l.good < 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.Rounded.Link, k, 38.dp, if (l.good > 0) "Goes with better results" else if (l.good < 0) "Goes with worse results" else null); Txt(l.text, T.body, m = Modifier.padding(start = 12.dp).weight(1f)) }; Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) { Bar(l.strength.coerceAtMost(1.0), if (lv > 0) t.fill else c, Modifier.weight(1f), h = 8.dp); Spacer(Modifier.width(12.dp)); LevelTag(l.value, lv, mark = "") }; if (LocalEdition.current == Edition.ACE) Certainty(l)
         Spacer(Modifier.height(4.dp)); Txt(listOf(l.status, "${l.days} days").filter { it.isNotEmpty() }.joinToString(", "), T.small, pal.dim) } }
 @Composable fun Empty(text: String) = Panel(color = pal.sunk) { Row(verticalAlignment = Alignment.CenterVertically) { PetArt("sit", 1.5.dp); Txt(text, T.body, pal.dim, Modifier.padding(start = 12.dp)) } }

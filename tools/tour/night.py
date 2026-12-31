@@ -9,10 +9,7 @@ def page(n,w=4): sh("shell","am start -n "+P+"/.AppActivity --es go 'page:"+n+"'
 def text(k,v): pref("ui."+k,None if v is None else '\\n<string name="ui.%s">%s</string>\\n'%(k,v))
 def tab(i,w=3): sh("shell","input","tap",str(155+192*i),"2140"); time.sleep(w)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061221152027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(3); text("langlog","1"); start(5); page("Settings"); down(5); hit("ample data",7,8); start(5)
+begin(); start(3); text("langlog","1"); start(5); page("Settings"); down(5); hit("ample data",7,8); start(5)
 text("edition","ACE"); start(7); start(5,"home"); raw("a_home"); print(words()[:40]); down(); raw("a_home2"); down(); raw("a_home3"); down(); raw("a_home4")
 start(5,"home"); up(4); q=[]
 for _ in range(5):

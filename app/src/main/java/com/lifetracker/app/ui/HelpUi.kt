@@ -37,7 +37,7 @@ fun pass(ctx: Ctx, c: Context, text: String) {
         item { Panel(pad = 8.dp) {
             LinkRow("Look for a new version", "You have ${ctx.store.version}. Opens your browser", Icons.Rounded.Update, Cat.HEALTH.c) { web(ctx, c, "$SITE/releases/latest") }
             LinkRow("Report a problem", "See the text first, then decide", Icons.Rounded.BugReport, Cat.SCREEN.c) { report = Trouble.report(c, "edition ${LocalEditionName(ctx)}") }
-            LinkRow("Life Tracker on Windows", "The same data on your PC", Icons.Rounded.Computer, Cat.PROD.c) { web(ctx, c, STUDIO) }
+            LinkRow("Life Tracker on your computer", "The same data on your PC", Icons.Rounded.Computer, Cat.PROD.c) { web(ctx, c, STUDIO) }
             LinkRow("Privacy", "What the app keeps, and what never leaves the phone", Icons.Rounded.PrivacyTip, Cat.HABITS.c) { web(ctx, c, "https://lifetracker.dev/privacy/") }
             LinkRow("Libraries", "Everyone whose work is in this app", Icons.Rounded.Favorite, Cat.MOOD.c) { libs = true }
         } }

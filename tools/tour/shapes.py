@@ -15,10 +15,7 @@ def page(n,w=3): sh("shell","am start -n "+P+"/.AppActivity --es go 'page:"+n+"'
 def db(q): return sh("shell","sqlite3 /data/data/"+P+"/databases/life.db \""+q+"\"").strip()
 def date(s): sh("shell","am","force-stop",P); sh("shell","date",s)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); date("010120002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(4)
+begin(); start(4)
 start(2,"page:Settings"); down(5); hit("ample data",7,8); start(5,"home")
 L=("Profile","Journal","Goals","Plan the month","Focus","Achievements","Search")
 def round_(n):

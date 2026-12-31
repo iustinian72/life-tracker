@@ -17,10 +17,7 @@ def date(s): sh("shell","am","force-stop",P); sh("shell","date",s)
 def crashes(): return [l for l in sh("logcat","-d","-b","crash").split("\n") if l.strip()]
 def anr(): return [l for l in sh("logcat","-d","-s","ActivityManager:E").split("\n") if "ANR in" in l]
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); date("030120002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(4); sh("logcat","-c"); seed=11
+begin(); start(4); sh("logcat","-c"); seed=11
 sh("shell","settings","put","system","accelerometer_rotation","0")
 def tag(k,v): pref("ui."+k,'\\n<string name="ui.%s">%s</string>\\n'%(k,v))
 for ed in ("Ace","Core","Lite","Pico"):

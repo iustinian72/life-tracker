@@ -15,10 +15,7 @@ def back(): sh("shell","input","keyevent","4"); time.sleep(1.3)
 def tab(i): sh("shell","input","tap",str([150,345,540,735,930][i]),"2030"); time.sleep(2)
 def moving(on): sh("shell","settings","put","global","animator_duration_scale","1" if on else "0"); time.sleep(.5)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","010520002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); moving(False); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4)
+begin()
 phone.LOW=1930 # the bar lies below
 snap("home empty"); pref("ui.edition",'<string name="ui.edition">ACE</string>'); start(6); snap("home ace"); tab(4); snap("you empty"); hit("Settings",2.5,6,exact=True); hit("ample data",6,10); start(5,"home"); snap("home"); down(); snap("home2")
 tab(3); snap("trends"); down(); snap("trends2"); down(); snap("trends3"); hit("History",2,2,exact=True); snap("history"); back(); start(2,"home"); tab(4); snap("you"); down(); snap("you2")

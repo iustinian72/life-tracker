@@ -61,7 +61,7 @@ class Recap(val sn: Snap, from: Int, to: Int) {
 
 /** Finished periods with enough days, newest first. In sample data the running year counts too, so there is something to look at. */
 class RecapList(val sn: Snap, val demo: Boolean) { private val e = sn.e; private val days = (0 until e.n).filter { e.logged[it] }.map { e.date(it) }; val today = e.today
-    val years: List<Int> = days.groupBy { it.date().year }.filter { (y, l) -> l.size >= MIN_YEAR && (demo || y >= 2027 && y < today.date().year) }.keys.sortedDescending()
+    val years: List<Int> = days.groupBy { it.date().year }.filter { (y, l) -> l.size >= MIN_YEAR && y >= 2027 && (demo || y < today.date().year) }.keys.sortedDescending()
     val months: List<Int> = days.groupBy { it.date().withDayOfMonth(1).ep() }.filter { (m, l) -> l.size >= MIN_MONTH && m.date().plusMonths(1).ep() <= today }.keys.sortedDescending()
     val weeks: List<Int> = days.groupBy { it - Fmt.wd(it) + 1 }.filter { (w, l) -> l.size >= MIN_WEEK && w + 7 <= today }.keys.sortedDescending()
     /** The year shown on Home from 1 to 15 January. Never before January 2028, because 2027 is the first year with data. */

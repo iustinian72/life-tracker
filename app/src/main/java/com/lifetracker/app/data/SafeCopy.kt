@@ -22,9 +22,9 @@ object SafeCopy {
         r.query(table(), arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME), "${MediaStore.MediaColumns.RELATIVE_PATH}=?", arrayOf(DIR), null)?.use { while (it.moveToNext()) m[it.getString(1) ?: continue] = ContentUris.withAppendedId(table(), it.getLong(0)) }
         return m }
 
-    /** Writes [text] as [name], over an older one of the same day, and keeps the newest seven. Throws when it can't. */
-    fun save(c: Context, name: String, text: String) { check(works); val r = c.contentResolver; val have = mine(r)
+    /** Writes [text] as [name], over an older one of the same day, keeps the newest seven, and says what is really there afterwards. Throws when it can't. */
+    fun save(c: Context, name: String, text: String): String { check(works); val r = c.contentResolver; val have = mine(r)
         val u = have[name] ?: r.insert(table(), ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "application/json"); put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/Life Tracker") }) ?: error("file not created")
-        (r.openOutputStream(u, "wt") ?: error("file not opened")).use { it.write(text.toByteArray()) }
-        have.filterKeys { NAME.matches(it) && it != name }.toSortedMap(reverseOrder()).values.drop(6).forEach { runCatching { r.delete(it, null, null) } } }
+        (r.openOutputStream(u, "wt") ?: error("file not opened")).use { it.write(text.toByteArray()) }; val back = (r.openInputStream(u) ?: error("file not opened")).use { it.readBytes().decodeToString() }
+        have.filterKeys { NAME.matches(it) && it != name }.toSortedMap(reverseOrder()).values.drop(6).forEach { runCatching { r.delete(it, null, null) } }; return back }
 }

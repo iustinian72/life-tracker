@@ -38,6 +38,8 @@ class Store(private val app: Context) {
     private val io = Dispatchers.IO.limitedParallelism(1)
     private var db = Db(app, dbName())
     private var job: Job? = null
+    /** One at a time: when somebody taps quickly, the numbers of an older tap stop halfway instead of slowing down the newest. */
+    @OptIn(ExperimentalCoroutinesApi::class) private val sums = Dispatchers.Default.limitedParallelism(1)
 
     var data by mutableStateOf(AppData()); private set
     var snap by mutableStateOf<Snap?>(null); private set
@@ -60,7 +62,7 @@ class Store(private val app: Context) {
             try {
                 val bad = ArrayList<BadRow>()
                 val a = withContext(io) { read(d, bad).also { x -> if (!demo) { val m = HashMap<String, Stamp>(); d.readableDatabase.rawQuery("SELECT k,at,dev,seq FROM sync", null).use { while (it.moveToNext()) m[it.getString(0)] = Stamp(it.getLong(1), it.getString(2), it.getLong(3)) }; side = Side2(x, m, m.values.maxOfOrNull { it.seq } ?: 0L, "ph") } } }
-                if (d === db) { broken = null; if (bad.isNotEmpty() && !demo) { putAside(bad); damaged = bad }; data = a; recompute(); keepCopy(a); renew(); if (!demo) petTried?.let { /* only now, when these are the real days again */ petTried = null; if (it !== pet) choosePet(it) } }
+                if (d === db) { broken = null; if (bad.isNotEmpty() && !demo) { putAside(bad); damaged = bad }; if (demo && a.days.isEmpty()) { /* closed while the sample was still being written: make it again instead of showing nothing */ turn(false); switchDemo(true); return@launch }; data = a; recompute(); keepCopy(a); renew(); if (!demo) petTried?.let { /* only now, when these are the real days again */ petTried = null; if (it !== pet) choosePet(it) } }
             } catch (x: Exception) { if (d === db) broken = x.message ?: x.javaClass.simpleName }
         }
     }
@@ -90,7 +92,7 @@ class Store(private val app: Context) {
 
     private fun recompute() {
         job?.cancel(); val a = data; val t = today; com.lifetracker.app.engine.Lang.mine(a); if (!demo) a.prefs["coin"].orEmpty().let { if (it != pref("coin")) setPref("coin", it) }; if (com.lifetracker.app.engine.Coins.use(pref("coin"))) Words.turn.intValue++
-        job = scope.launch { if (snap != null) delay(40); val s = withContext(Dispatchers.Default) { Snap(a, t).also { it.w.open; it.ins.topLaws; it.wins } }; snap = s; if (!demo) { facts(s); withContext(Dispatchers.Default) { runCatching { plan(s) } }; withContext(io) { runCatching { com.lifetracker.app.saveFace(app, com.lifetracker.app.faceOf(s)); com.lifetracker.app.refreshWidgets(app) } } }; saves++ }
+        job = scope.launch { if (snap != null) delay(40); val s = withContext(sums) { ensureActive(); Snap(a, t).also { ensureActive(); it.w.open; ensureActive(); it.ins.topLaws; ensureActive(); it.wins } }; snap = s; if (!demo) { facts(s); withContext(Dispatchers.Default) { runCatching { plan(s) } }; withContext(io) { runCatching { com.lifetracker.app.saveFace(app, com.lifetracker.app.faceOf(s)); com.lifetracker.app.refreshWidgets(app) } } }; saves++ }
     }
 
     /** Alerts already looked at. One that ends and comes back counts as new. */
@@ -153,7 +155,8 @@ class Store(private val app: Context) {
         write(was) { w -> new.forEach { (k, v) -> val s = v.toString(); if (s != old[k].toString()) w.put("docs", "k" to k, "json" to s) } }
     }
     fun setGoal(key: String, value: Double?, from: Int) = edit { a -> val l = (a.goals[key] ?: emptyList()).filter { it.date != from }; a.copy(goals = a.goals + (key to (l + Change(from, value)).sortedBy { it.date })) }
-    fun setHabit(slot: Int, name: String, from: Int) = edit { a -> a.copy(habitNames = a.habitNames.filterNot { it.slot == slot && it.date == from } + NameChange(from, slot, name)) }
+    /** A new habit also switches the category on: whoever left it out in the setup would otherwise never see it in the log. */
+    fun setHabit(slot: Int, name: String, from: Int) = edit { a -> a.copy(nums = if (name.isBlank()) a.nums else a.nums - "off_HABITS", habitNames = a.habitNames.filterNot { it.slot == slot && it.date == from } + NameChange(from, slot, name)) }
     fun setNum(k: String, v: Double) = edit { it.copy(nums = it.nums + (k to v)) }
     /** Interface choices belong to the phone, not to the data, so sample data and backups never change them. */
     private val ui = mutableStateMapOf<String, String>().apply { flags.all.forEach { (k, v) -> if (k.startsWith("ui.") && v is String) put(k, v) } }
@@ -219,14 +222,15 @@ class Store(private val app: Context) {
     /** Writes today's file into the chosen folder when something changed. Runs when the app goes to the background. */
     fun autoBackup(done: (Boolean) -> Unit = {}) { val dir = folder; val a = data; if (demo || dir.isEmpty() && !shelf || a.days.isEmpty() && a.txs.isEmpty()) return; if (!flags.getBoolean("changed", true) && pref("backup") == "$today") return
         flags.edit().putBoolean("changed", false).apply()
-        scope.launch { val ok = try { withContext(io) { val name = "$AUTO${LocalDate.now()}.json"; val text = closed(AppData.backup(a)); if (dir.isEmpty()) SafeCopy.save(app, name, text) else intoFolder(Uri.parse(dir), name, text) }; true } catch (_: Exception) { false }
+        scope.launch { val ok = try { withContext(io) { val name = "$AUTO${LocalDate.now()}.json"; val lock = Vault.read(pref("vault")); val plain = AppData.backup(a); val text = lock?.lock(plain) ?: plain; val back = if (dir.isEmpty()) SafeCopy.save(app, name, text) else intoFolder(Uri.parse(dir), name, text); GoodCopy.read(lock?.reopen(back) ?: back, a, System.currentTimeMillis()) }.let { setPref("proof", it.text()) }; true } catch (_: Exception) { false }
             if (ok) { setPref("backup", "$today"); setPref("folderErr", "") } else { setPref("folderErr", "1"); flags.edit().putBoolean("changed", true).putBoolean("cloudDue", true).apply() }; done(ok) } }
-    private fun intoFolder(tree: Uri, name: String, text: String) { val cr = app.contentResolver; val id = DocumentsContract.getTreeDocumentId(tree); val have = HashMap<String, String>()
+    /** The last copy that was read back and found complete. */ val proof get() = GoodCopy.of(pref("proof"))
+    private fun intoFolder(tree: Uri, name: String, text: String): String { val cr = app.contentResolver; val id = DocumentsContract.getTreeDocumentId(tree); val have = HashMap<String, String>()
         cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { while (it.moveToNext()) have[it.getString(1) ?: ""] = it.getString(0) } ?: error("folder not readable")
         val u = have[name]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) } ?: DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, id), "application/json", name) ?: error("file not created")
-        (cr.openOutputStream(u, "wt") ?: error("file not opened")).use { it.write(text.toByteArray()) }
+        (cr.openOutputStream(u, "wt") ?: error("file not opened")).use { it.write(text.toByteArray()) }; val back = (cr.openInputStream(u) ?: error("file not opened")).use { it.readBytes().decodeToString() }
         // only files this app named itself, and only beyond the newest seven
-        have.keys.filter { Regex(Regex.escape(AUTO) + "\\d{4}-\\d\\d-\\d\\d\\.json").matches(it) && it != name }.sortedDescending().drop(6).forEach { runCatching { DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, have.getValue(it))) } } }
+        have.keys.filter { Regex(Regex.escape(AUTO) + "\\d{4}-\\d\\d-\\d\\d\\.json").matches(it) && it != name }.sortedDescending().drop(6).forEach { runCatching { DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, have.getValue(it))) } }; return back }
     /** A copy to hand to another app, such as mail to yourself. */
     fun shareIntent(): Intent { val f = File(app.cacheDir, "share").apply { mkdirs() }.let { File(it, "life-tracker-${LocalDate.now()}.json") }; f.writeText(backup()); val u = FileProvider.getUriForFile(app, app.packageName + ".files", f)
         return Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, "Life Tracker backup ${LocalDate.now()}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).also { it.clipData = android.content.ClipData.newRawUri("", u) }, tr("Send your backup")) }
@@ -320,7 +324,9 @@ class Store(private val app: Context) {
     fun wrongDate() { jump = null }
     /** Subscriptions that log themselves. */
     fun renew() { if (demo || !onboarded || today < LOCK) return; val last = pref("daySeen").toIntOrNull()
-        if (last != null && today - last > 60 && data.subs.any { it.active && it.auto }) { jump = last; return }; jump = null; if (last != today) setPref("daySeen", "$today"); val (t, s) = data.renew(today); if (t.isEmpty() && s == data.subs) return; all { it.copy(subs = s, txs = it.txs + t) } }
+        if (last != null && today - last > 60 && data.subs.any { it.active && it.auto }) { jump = last; return }; jump = null; if (last != today) setPref("daySeen", "$today"); flex(); val (t, s) = data.renew(today); if (t.isEmpty() && s == data.subs) return; all { it.copy(subs = s, txs = it.txs + t) } }
+    /** Goals that adjust themselves take their step, when it is time. */
+    fun flex() { if (demo) return; val f = data.flex(today); if (f.isNotEmpty()) all { a -> a.copy(goals = a.goals + f.map { (k, v) -> k to ((a.goals[k] ?: emptyList()).filter { it.date != today } + Change(today, v)).sortedBy { it.date } }) } }
     /** Several rows at once, such as a check-in: one calculation, one write. */
     fun all(f: (AppData) -> AppData) { val was = data; val a = f(was); if (a == was) return; data = a; recompute(); write(was) { it.change(was, a) } }
 

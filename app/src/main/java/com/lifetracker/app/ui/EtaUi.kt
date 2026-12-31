@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
@@ -37,4 +36,4 @@ private fun etaLevel(x: Eta) = when (x.state) { Eta.State.REACHED -> 5; Eta.Stat
 
 /** Every goal that has something to say, nearest first. */
 @Composable fun EtaPanel(ctx: Ctx, cat: Cat? = null) { val l = remember(ctx.snap, cat) { ctx.snap.w.eta.all.filter { (cat == null || it.cat == cat) && it.state != Eta.State.FEW && it.state != Eta.State.FLAT && (it.state != Eta.State.REACHED || it.key == G.RUN || it.key == G.WEIGHT) } }; if (l.isEmpty()) return; var all by remember { mutableStateOf(false) }
-    Panel { Row(verticalAlignment = Alignment.CenterVertically) { Txt("When you'll get there", T.h2, m = Modifier.weight(1f)); InfoDot("Goal dates") }; Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(18.dp)) { l.take(if (all) 30 else 3).forEach { EtaBody(ctx, it) } }; if (l.size > 3) { Spacer(Modifier.height(12.dp)); Pill(if (all) "Show fewer" else "Show all ${l.size}", icon = if (all) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore, m = Modifier.fillMaxWidth()) { all = !all } } } }
+    Panel { Row(verticalAlignment = Alignment.CenterVertically) { Txt("When you'll get there", T.h2, m = Modifier.weight(1f)); InfoDot("Goal dates") }; Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(20.dp)) { l.take(if (all) 30 else 3).forEach { EtaBody(ctx, it) } }; if (l.size > 3) { Spacer(Modifier.height(12.dp)); Pill(if (all) "Show fewer" else "Show all ${l.size}", icon = if (all) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore, m = Modifier.fillMaxWidth()) { all = !all } } } }

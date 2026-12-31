@@ -31,6 +31,7 @@ data class DayLog(
     /** What the phone filled in by itself: "steps", "sleep", "food", "water", "phone", "sport", "weight", "heart". It counts in the numbers but not as a day you logged. */ val auto: Set<String> = emptySet(),
     /** Your own trackers: id to value. */ val own: Map<String, Double> = emptyMap(),
     /** The one thing for this day, and whether it got done. Neither makes it a logged day. */ val plan: String = "", val planDone: Boolean? = null,
+    /** Habits that have the day off, on purpose: they don't count and their row doesn't break. A tick wins over it. */ val off: Set<Int> = emptySet(),
 ) {
     /** Ticks only count when on, matching the workbook. */
     /** Every workout of the day; more than one is joined with " + ". */ val workouts: List<String> get() = workoutType.split(" + ").filter { it.isNotBlank() }
@@ -41,7 +42,7 @@ data class DayLog(
     /** Nothing logged by hand. */
     val isEmpty get() = !hasDaily && habits.all { "h$it" in auto }
     /** Nothing at all, not even from the phone. */
-    val blank get() = isEmpty && auto.isEmpty() && plan.isEmpty()
+    val blank get() = isEmpty && auto.isEmpty() && plan.isEmpty() && off.isEmpty()
     /** After an edit: a value you changed yourself is yours, and the phone no longer overwrites it. */
     fun owned(old: DayLog): DayLog { var a = auto; if (steps != old.steps) a = a - "steps"; if (bed != old.bed || wake != old.wake) a = a - "sleep"
         if (kcal != old.kcal || carbs != old.carbs || fats != old.fats || protein != old.protein) a = a - "food"; if (water != old.water) a = a - "water"; if (phone != old.phone) a = a - "phone"; if (weight != old.weight) a = a - "weight"; if (workout != old.workout || workoutType != old.workoutType || workoutMin != old.workoutMin) a = a - "sport"; if (own[HEART] != old.own[HEART]) a = a - "heart"; return if (a == auto) this else copy(auto = a) }
@@ -59,7 +60,7 @@ data class DayLog(
         if (partner != null) put("partner", partner)
         p("pc", pc); p("phone", phone); p("cnt", counter); p("note", note)
         if (habits.isNotEmpty()) put("hab", JSONArray(habits.sorted())); if (auto.isNotEmpty()) put("auto", JSONArray(auto.sorted()))
-        if (own.isNotEmpty()) put("own", JSONObject().apply { own.forEach { (k, v) -> put(k, v) } }); p("plan", plan); if (planDone != null) put("pd", planDone)
+        if (own.isNotEmpty()) put("own", JSONObject().apply { own.forEach { (k, v) -> put(k, v) } }); p("plan", plan); if (planDone != null) put("pd", planDone); if (off.isNotEmpty()) put("off", JSONArray(off.sorted()))
     }
     companion object {
         fun of(o: JSONObject) = DayLog(o.int("bed"), o.int("wake"), o.num("steps"), o.num("weight"), o.bool("wo") == true, o.str("wt"), o.int("wm"),
@@ -67,7 +68,7 @@ data class DayLog(
             o.int("ss"), o.int("os"), o.num("focus"), o.num("prod"), o.num("mood"), o.num("soc"), o.bool("partner"),
             o.int("pc"), o.int("phone"), o.int("cnt"), o.str("note"),
             o.optJSONArray("hab")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet(), o.optJSONArray("auto")?.strs()?.toSet() ?: emptySet(),
-            o.optJSONObject("own")?.let { x -> x.keys().asSequence().associateWith { x.getDouble(it) } } ?: emptyMap(), o.str("plan"), o.bool("pd"))
+            o.optJSONObject("own")?.let { x -> x.keys().asSequence().associateWith { x.getDouble(it) } } ?: emptyMap(), o.str("plan"), o.bool("pd"), o.optJSONArray("off")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet())
     }
 }
 
@@ -151,13 +152,14 @@ object G {
 }
 
 /** kind: h = hours, clock = minutes of day, n = number, pct = fraction */
+/** The budget that counts for all categories together. */ const val EVERYTHING = "*"
 data class GoalDef(val key: String, val label: String, val cat: Cat, val kind: String, val unit: String, val preset: Double?, val how: String)
 
 val GOALS = listOf(
-    GoalDef(G.SLEEP_MIN, "Sleep, from", Cat.HEALTH, "h", "h", 8.0, "100 inside the range; falls slowly to 70 at 1.5 h short, then to 0 at 4 h short."),
-    GoalDef(G.SLEEP_MAX, "Sleep, to", Cat.HEALTH, "h", "h", 10.0, "Loses 15 points for each hour over."),
-    GoalDef(G.BED, "Bedtime, latest", Cat.HEALTH, "clock", "", 23 * 60.0, "On time is 100. An hour late is 70, three hours late is 0."),
-    GoalDef(G.WAKE, "Wake time, latest", Cat.HEALTH, "clock", "", 7 * 60.0, "Scored like bedtime. Getting up before 04:00 gives 70."),
+    GoalDef(G.SLEEP_MIN, "Sleep at least", Cat.HEALTH, "h", "h", 8.0, "100 inside the range; falls slowly to 70 at 1.5 h short, then to 0 at 4 h short."),
+    GoalDef(G.SLEEP_MAX, "Sleep at most", Cat.HEALTH, "h", "h", 10.0, "Loses 15 points for each hour over."),
+    GoalDef(G.BED, "In bed by", Cat.HEALTH, "clock", "", 23 * 60.0, "On time is 100. An hour late is 70, three hours late is 0."),
+    GoalDef(G.WAKE, "Up by", Cat.HEALTH, "clock", "", 7 * 60.0, "Scored like bedtime. Getting up before 04:00 gives 70."),
     GoalDef(G.STEPS, "Steps per day", Cat.HEALTH, "n", "steps", 10000.0, "Halfway there is half the points. More than the goal adds nothing."),
     GoalDef(G.EXER, "Exercise per day", Cat.HEALTH, "h", "h", 1.0, "Workouts and runs together. Halfway there is half the points."),
     GoalDef(G.RUN, "Run distance per month", Cat.HEALTH, "n", "km", null, "Are you on pace for this month? Leave it empty to not score it."),
@@ -168,15 +170,15 @@ val GOALS = listOf(
     GoalDef(G.PROTEIN, "Protein", Cat.NUTR, "n", "g", null, "Full points within 5% of the target. Being half off gives none."),
     GoalDef(G.WATER, "Water", Cat.NUTR, "n", "ml", 2500.0, "Halfway there is half the points. More than the goal adds nothing."),
     GoalDef(G.SCHOOL, "School study per day", Cat.PROD, "h", "h", null, "Both study goals count together. Leave it empty to not score it."),
-    GoalDef(G.OUTSIDE, "Study outside school per day", Cat.PROD, "h", "h", null, "Both study goals count together. Leave it empty to not score it."),
+    GoalDef(G.OUTSIDE, "Study at home per day", Cat.PROD, "h", "h", null, "Both study goals count together. Leave it empty to not score it."),
     GoalDef(G.FOCUS, "Focus", Cat.PROD, "n", "%", 80.0, "Halfway there is half the points. More than the goal adds nothing."),
-    GoalDef(G.PROD, "Productivity rating, at least", Cat.PROD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
-    GoalDef(G.MOOD, "Mood, at least", Cat.MOOD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
-    GoalDef(G.SOCIAL, "Sociability, at least", Cat.MOOD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
-    GoalDef(G.PC, "PC time, at most", Cat.SCREEN, "h", "h", 4.0, "Added to the phone limit. Only the total counts."),
-    GoalDef(G.PHONE, "Phone time, at most", Cat.SCREEN, "h", "h", 3.0, "Added to the PC limit. Under the total is 100, twice as much is 0."),
+    GoalDef(G.PROD, "Productivity at least", Cat.PROD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
+    GoalDef(G.MOOD, "Mood at least", Cat.MOOD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
+    GoalDef(G.SOCIAL, "Sociability at least", Cat.MOOD, "n", "of 10", 7.0, "Reaching it gives 85 points, a 10 gives all 100."),
+    GoalDef(G.PC, "PC time at most", Cat.SCREEN, "h", "h", 4.0, "Added to the phone limit. Only the total counts."),
+    GoalDef(G.PHONE, "Phone time at most", Cat.SCREEN, "h", "h", 3.0, "Added to the PC limit. Under the total is 100, twice as much is 0."),
     GoalDef(G.SAVINGS, "Savings rate", Cat.FIN, "pct", "%", 0.2, "How much of this month's income you put aside."),
-    GoalDef(G.IMPULSE, "Impulse share, at most", Cat.FIN, "pct", "%", 0.1, "The part of the last 7 days' spending you didn't plan. Twice the limit gives 0."),
+    GoalDef(G.IMPULSE, "Impulse buys at most", Cat.FIN, "pct", "%", 0.1, "The part of the last 7 days' spending you didn't plan. Twice the limit gives 0."),
     GoalDef(G.NOSPEND, "No-spend days per week", Cat.FIN, "n", "days", 2.0, "Days without buying anything, out of the last 7."),
 )
 
@@ -297,6 +299,7 @@ data class AppData(
     /** The monthly balance check-in can be switched off. */ val checkinOn get() = nums["checkin_off"] != 1.0
     /** True from the 1st to the 10th, until the balances are typed or the month is skipped. */
     fun checkinDue(d: Int): Boolean { val m = d.date().withDayOfMonth(1).ep(); return d >= LOCK && on(Cat.FIN) && checkinOn && d.date().dayOfMonth <= 10 && nums["checkin_skip"] != m.toDouble() && snaps.none { it.month == m && it.total != null } }
+    /** The habits that count on a day: all of them, without those that have the day off. */ fun habitsDue(d: Int, l: DayLog = days[d] ?: DayLog()): List<Int> = habitSlots(d).filter { it in l.habits || it !in l.off }
     fun habitName(slot: Int, d: Int): String = habitNames.filter { it.slot == slot && it.date <= d }.maxByOrNull { it.date }?.name ?: ""
 
     fun docs(): Map<String, JSONObject> {

@@ -122,7 +122,7 @@ class Engine(val data: AppData, val today: Int) {
         val ch = (data.goals[k] ?: emptyList()).sortedBy { it.date }; val p = GOALS.first { it.key == k }.preset
         DoubleArray(n) { i -> val c = ch.lastOrNull { it.date <= date(i) }; (if (c != null) c.value else p).na() }
     }
-    fun totalBudget(d: Int): Double = data.categories.mapNotNull { data.limit(it, d) }.let { if (it.isEmpty()) 0.0 else it.sum() + data.unplanned(d) }
+    /** One amount for everything, when somebody has set one. Otherwise all categories together. */ fun totalBudget(d: Int): Double = data.budget(EVERYTHING, d) ?: data.categories.mapNotNull { data.limit(it, d) }.let { if (it.isEmpty()) 0.0 else it.sum() + data.unplanned(d) }
 
     val cats = data.cats
 
@@ -171,9 +171,9 @@ class Engine(val data: AppData, val today: Int) {
             val study = if (l.school != null || l.outside != null) ((l.school ?: 0) + (l.outside ?: 0)) / 60.0 else NA
             val screen = if (l.pc != null || l.phone != null) ((l.pc ?: 0) + (l.phone ?: 0)) / 60.0 else NA
             val done = (0 until HABIT_SLOTS).count { it in l.habits && habitNames[it][i].isNotBlank() }
-            val named = (0 until HABIT_SLOTS).count { habitNames[it][i].isNotBlank() }
+            val named = (0 until HABIT_SLOTS).count { habitNames[it][i].isNotBlank() && (it in l.habits || it !in l.off) }
             habitTotal[i] = named
-            for (h in 0 until HABIT_SLOTS) { habitDone[h][i] = h in l.habits; val was = if (i > 0) habitStreak[h][i - 1] else 0; habitStreak[h][i] = if (h in l.habits) was + 1 else if (paused[i]) was else 0 }
+            for (h in 0 until HABIT_SLOTS) { habitDone[h][i] = h in l.habits; val was = if (i > 0) habitStreak[h][i - 1] else 0; habitStreak[h][i] = if (h in l.habits) was + 1 else if (paused[i] || h in l.off) was else 0 }
             this[S.SLEEP][i] = sleep; this[S.BED][i] = bed; this[S.WAKE][i] = wake
             this[S.WORKOUT][i] = if (healthAny) (if (trained[i] || restOk[i]) 1.0 else 0.0) else NA
             this[S.STEPS][i] = l.steps.na(); this[S.EXER][i] = exer; this[S.RUN][i] = if ((km ?: 0.0) > 0) km!! else NA; this[S.WEIGHT][i] = l.weight.na()

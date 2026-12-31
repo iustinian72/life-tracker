@@ -5,7 +5,7 @@ import kotlin.math.*
 private fun Deeds.at(i: Int, m: Int, d: Int) = e.date(i).date().let { it.monthValue == m && it.dayOfMonth == d }
 /** Bedtime in minutes with the small hours counted after midnight. */
 private fun Deeds.bed(i: Int) = l(i).bed?.let { if (it < 720) it + 1440 else it }
-private fun Deeds.spent(i: Int) = d.txs.filter { it.date == e.date(i) && it.type == "Expense" }
+private fun Deeds.spent(i: Int) = bought(i)
 private fun Deeds.said(vararg w: String) = ix.count { i -> l(i).note.lowercase().let { n -> w.any { it in n } } }
 
 /** Achievements that would tell a friend more than Versus promises: money, hard days and what was written in notes. */
@@ -50,7 +50,7 @@ internal fun B.wild() {
     day("shrug", "The Shrug", "Mood, sociability and productivity all exactly 5", "A day. It occurred.", 3, Cat.MOOD, "balance", true) { l(it).let { x -> x.mood == 5.0 && x.social == 5.0 && x.prod == 5.0 } }
     day("straight", "A Small Straight", "Mood, sociability and productivity one after another, like 6, 7, 8", "Poker face optional.", 3, Cat.MOOD, "trend", true) { l(it).let { x -> x.mood != null && x.social == x.mood + 1 && x.prod == x.mood + 2 } }
     day("tens", "Please Bottle This", "Mood, sociability and productivity all 10", "Keep one for February.", 4, Cat.MOOD, "joy", true) { l(it).let { x -> x.mood == 10.0 && x.social == 10.0 && x.prod == 10.0 } }
-    day("back", "Look Who's Back", "Come back after two weeks away", "We kept your seat warm.", 2, null, "bounce", true) { i -> ix.indexOf(i).let { k -> k > 0 && i - ix[k - 1] >= 15 } }
+    day("back", "Look Who's Back", "Come back after two weeks away", "We kept your seat warm.", 2, null, "bounce", true) { i -> ix.binarySearch(i).let { k -> k > 0 && i - ix[k - 1] >= 15 } }
     // ---------- notes ----------
     one("coffee10", "Espresso Yourself", "Mention coffee in ten notes", "In italics, for the aroma.", 3, null, "coffee", "Secrets", true, 10) { it.said("coffee", "cafea") }
     one("bday", "Level Up", "Write about a birthday", "+1 wisdom. -1 knees.", 3, null, "gift", "Secrets", true) { it.said("birthday", "ziua mea", "ziua de naștere") }

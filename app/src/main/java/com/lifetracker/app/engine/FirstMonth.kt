@@ -23,13 +23,22 @@ private val TRAITS = listOf(
     Trait(S.EXER, .4) { "You trained for ${Fmt.dur(it)}" }, Trait(S.FOCUS, 15.0) { "You were ${Fmt.n0(it)}% focused" },
 )
 
+/** What was different on [best] compared with [rest]: the two strongest things, in words. */
+private fun unusual(sn: Snap, best: Int, rest: List<Int>): List<String> { val e = sn.e
+    return TRAITS.filter { it.s.cat == null || it.s.cat in e.cats }.mapNotNull { t -> val v = e[t.s][best]; val o = rest.map { e[t.s][it] }.filter { it.ok }; if (!v.ok || o.size < 2) return@mapNotNull null
+        val d = v - o.average(); if (if (t.least > 0) d < t.least else d > t.least) null else abs(d / t.least) to t.say(v) }.sortedByDescending { it.first }.take(2).map { it.second } }
+
+/** The day of a month with the highest Life Score. [month]: its first day. [facts]: what set it apart from the rest of that month. */
+class BestDay(val month: Int, val day: Int, val score: Double, val facts: List<String>)
+/** The best day of each month, the newest month first. A month needs five scored days, so that "best" means something. */
+fun bestDays(sn: Snap, most: Int = 12): List<BestDay> { val e = sn.e; return e.used(e[S.LIFE]).filter { e.logged[it] }.groupBy { e.date(it).date().withDayOfMonth(1).ep() }.filter { it.value.size >= 5 }.toSortedMap(compareByDescending { it }).entries.take(most).map { (m, l) -> val b = l.maxWith(compareBy({ e[S.LIFE][it] }, { it })); BestDay(m, e.date(b), e[S.LIFE][b], unusual(sn, b, l - b)) } }
+
 /** From the third logged day until the first link shows up. Null when no day stands out. */
 fun glimpse(sn: Snap): Glimpse? {
     val e = sn.e; if (e.daysLogged < 3 || sn.ins.topLaws.isNotEmpty()) return null
     val y = if (e.used(e[S.MOOD]).size >= 3) S.MOOD else S.LIFE; val days = e.used(e[y]).filter { e.logged[it] }.takeLast(45); if (days.size < 3) return null
     val best = days.maxWith(compareBy({ e[y][it] }, { it })); val rest = days.filter { it != best }; if (e[y][best] - rest.map { e[y][it] }.average() < (if (y == S.MOOD) .75 else 4.0)) return null
-    val facts = TRAITS.filter { it.s.cat == null || it.s.cat in e.cats }.mapNotNull { t -> val v = e[t.s][best]; val o = rest.map { e[t.s][it] }.filter { it.ok }; if (!v.ok || o.size < 2) return@mapNotNull null
-        val d = v - o.average(); if (if (t.least > 0) d < t.least else d > t.least) null else abs(d / t.least) to t.say(v) }.sortedByDescending { it.first }.take(2).map { it.second }
+    val facts = unusual(sn, best, rest)
     if (facts.isEmpty()) return null
     return Glimpse(e.date(best), if (y == S.MOOD) "Mood ${Fmt.trim(e[y][best])}, your best day so far" else "Life Score ${Fmt.n0(e[y][best])}, your best day so far", facts)
 }

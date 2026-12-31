@@ -80,7 +80,7 @@ fun boosts(a: AppData, today: Int): List<Boost> { val l = a.days[today] ?: retur
     g(G.WATER)?.let { t -> val m = minOf(1000.0, t - (l.water ?: 0.0)); if (m >= 50) c += Triple("Drink ${Fmt.n0(ceil(m / 50) * 50)} ml of water", "Water" to Cat.NUTR, l.copy(water = (l.water ?: 0.0) + m)) }
     g(G.PROTEIN)?.let { t -> val m = t - (l.protein ?: 0.0); if (l.protein != null && m >= 5) c += Triple("Eat ${Fmt.n0(m)} g more protein", "Protein" to Cat.NUTR, l.copy(protein = t)) }
     val sg = (g(G.SCHOOL) ?: 0.0) + (g(G.OUTSIDE) ?: 0.0); val sm = (sg * 60 - (l.school ?: 0) - (l.outside ?: 0)).roundToInt().coerceAtMost(120); if (sg > 0 && sm >= 5) c += Triple("Study for ${Fmt.dur(sm / 60.0)}", "Study" to Cat.PROD, l.copy(outside = (l.outside ?: 0) + sm))
-    val hs = (0 until HABIT_SLOTS).filter { a.habitName(it, today).isNotBlank() }; val left = hs.count { it !in l.habits }; if (left > 0) c += Triple(if (left == 1) "Tick your last habit" else "Tick $left more habits", "Habits" to Cat.HABITS, l.copy(habits = l.habits + hs))
+    val hs = (0 until HABIT_SLOTS).filter { a.habitName(it, today).isNotBlank() && (it in l.habits || it !in l.off) }; val left = hs.count { it !in l.habits }; if (left > 0) c += Triple(if (left == 1) "Tick your last habit" else "Tick $left more habits", "Habits" to Cat.HABITS, l.copy(habits = l.habits + hs))
     return c.filter { a.on(it.second.second) }.map { (t, k, x) -> Boost(t, whatIf(a, today, x) - cur, k.first, k.second, x) }.filter { it.gain >= .5 }.sortedByDescending { it.gain }.take(3) }
 
 /** Puts a name into a sentence: "Good day. Keep going." becomes "Good day, Ana. Keep going." With a seed only on two days of three, so it stays special. */

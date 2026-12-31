@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
@@ -55,7 +54,7 @@ class Opener(val file: () -> Unit, val read: (() -> String) -> Unit)
     Panel { Toggle("Password for backups", st.hasPassword, sub = if (st.hasPassword) "New backup files are encrypted. Older files stay as they were." else "Your mood, money and notes are plain text in a backup. A password locks them.", icon = Icons.Rounded.Lock) { if (st.demo) ctx.say("Turn sample data off first") else if (it) ask = true else off = true } }
     if (ask) Sheet("Choose a password", { ask = false }, Icons.Rounded.Lock) { var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
         SecretField(a, "Password, at least 8 characters") { a = it }; SecretField(b, "The same one again") { b = it }
-        Panel(color = tone(2).soft, on = tone(2).text, pad = 14.dp) { Row { Icon(Icons.Rounded.Warning, null); Txt("Write it down. If you forget it, nobody can open those backups, not even the app.", T.body, m = Modifier.padding(start = 10.dp)) } }
+        Panel(color = tone(2).soft, on = tone(2).text, pad = 14.dp) { Row { Icon(Icons.Rounded.Warning, null); Txt("Write it down. If you forget it, nobody can open those backups, not even the app.", T.body, m = Modifier.padding(start = 12.dp)) } }
         val same = a == b; if (b.isNotEmpty() && !same) Txt("They don't match yet", T.small, pal.dim)
         BigButton(if (busy) "One moment" else "Turn it on", icon = Icons.Rounded.Check, enabled = a.length >= Vault.SHORTEST && same && !busy) { busy = true; scope.launch { st.setPassword(a); st.autoBackup(); busy = false; ask = false; ctx.say("New backups are locked") } } }
     if (off) Ask("Turn the password off?", "New backup files will be plain text again. Files you already have keep their password.", "Turn off", true, { off = false }, Icons.Rounded.LockOpen) { off = false; scope.launch { st.setPassword(null); ctx.say("New backups have no password") } } }
@@ -72,7 +71,7 @@ class Opener(val file: () -> Unit, val read: (() -> String) -> Unit)
     val raw = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u -> if (u != null) scope.launch { msg = runCatching { withContext(Dispatchers.IO) { c.contentResolver.openOutputStream(u, "wt")!!.use { st.rawData(it) } } }.fold({ "Raw data saved" }, { "Not saved: ${it.message}" }) } }
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Icon(Icons.Rounded.BrokenImage, null, Modifier.size(56.dp), tint = tone(2).text); Txt("Your data could not be opened", T.huge, pal.ink); Txt("Nothing was deleted. Bring back a copy, or save the raw data first if you want someone to look at it.", T.body, pal.dim, Modifier.padding(top = 6.dp)) }
-        item { Panel { Txt("Restore a copy", T.h2); if (copies.isEmpty()) Txt("The app has no copy of its own yet.", T.small, pal.dim) else Txt("The app made these by itself. The newest is on top.", T.small, pal.dim); Spacer(Modifier.height(10.dp)); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { copies.forEach { f -> CopyRow(f) { open.read { f.readText() } } }; BigButton("Choose a backup file", if (copies.isEmpty()) pal.btn else pal.sunk, if (copies.isEmpty()) Color.White else pal.ink, icon = Icons.Rounded.Folder) { open.file() } } } }
+        item { Panel { Txt("Restore a copy", T.h2); if (copies.isEmpty()) Txt("The app has no copy of its own yet.", T.small, pal.dim) else Txt("The app made these by itself. The newest is on top.", T.small, pal.dim); Spacer(Modifier.height(12.dp)); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { copies.forEach { f -> CopyRow(f) { open.read { f.readText() } } }; BigButton("Choose a backup file", if (copies.isEmpty()) pal.btn else pal.sunk, if (copies.isEmpty()) Color.White else pal.ink, icon = Icons.Rounded.Folder) { open.file() } } } }
         item { BigButton("Save the raw data", pal.card, pal.ink, icon = Icons.Rounded.SaveAlt) { runCatching { raw.launch("life-tracker-raw-${java.time.LocalDate.now()}.zip") }.onFailure { msg = "This phone has no file picker" } } }
         if (msg.isNotEmpty()) item { Txt(msg, T.h3, pal.ink) }
         item { Txt("For support: ${st.broken}", T.small, pal.dim) } }

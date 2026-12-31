@@ -8,7 +8,7 @@ val Feat.hidden get() = secret || rarity >= Rarity.EPIC
 private fun Deeds.on(i: Int, m: Int, d: Int) = e.date(i).date().let { it.monthValue == m && it.dayOfMonth == d }
 private fun Deeds.life(i: Int) = e[S.LIFE][i].let { if (it.ok) it.roundToInt() else -1 }
 private fun Deeds.asleep(i: Int) = e[S.SLEEP][i]
-private fun Deeds.buys(i: Int) = d.txs.filter { it.date == e.date(i) && it.type == "Expense" }
+private fun Deeds.buys(i: Int) = bought(i)
 private fun Deeds.pace(i: Int) = l(i).let { x -> val km = x.distance ?: 0.0; val m = x.runMin ?: 0.0; if (km > 0 && m > 0) m / km else NA }
 /** The last Sunday of a month, when the clocks change. */
 private fun lastSunday(d: Int, month: Int) = d.date().let { it.monthValue == month && it.dayOfWeek.value == 7 && it.dayOfMonth > 24 }

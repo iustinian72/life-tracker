@@ -10,10 +10,7 @@ def sees(s): return any(s.lower() in w.lower() for w in words())
 def alive(): return bool(sh("shell","pidof",P).strip()) and "FATAL" not in sh("logcat","-d","-b","crash")
 def fresh(day):
     sh("shell","am","force-stop",P); print("reset",sh("uninstall",P).strip()[-20:],sh("shell","pm","clear",P).strip()[-20:]); sh("shell","settings","put","global","auto_time","0"); sh("shell","date",day); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit("English",2)
-    for _ in range(9):
-        if any(x.startswith("Slide to") for x in words()): break
-        hit("Next",1.1)
-    b=[b for t,b in nodes() if t.startswith("Slide to")][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(3)
+    begin(); start(3)
 sh("root"); time.sleep(2); os.makedirs("out",exist_ok=True)
 
 # 1. somebody with 31 days of their own, who never flew

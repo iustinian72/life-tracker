@@ -105,7 +105,7 @@ fun reached(x: Double, at: Double) = round(x * 100) / 100 >= at - 1e-9
 
 /** Something reached on the way, with the day it happened. */ class Patch(val id: String, val label: String, val text: String, val icon: String, val day: Int?)
 /** One week of the flight. [full]: held days. */ class Report(val n: Int, val from: Int, val to: Int, val full: Int, val days: Int, val done: List<Focal>, val ground: Double, val gain: Double, /** The number that moved most, with its values of the week before and of this one. */ val best: Triple<FrontState, Double, Double>?, val ticks: Int, val corrections: Int, val morale: Double)
-/** Parts of the rocket, one for every tenth of the way. */ val PARTS = listOf("Roll pattern", "Carbon interstage", "Grid fins", "Side boosters", "Solar arrays", "Heat shield", "Cable raceway", "Landing legs", "Five-engine base", "Vacuum engine")
+/** Parts of the rocket, one for every tenth of the way. */ val PARTS = listOf("Hull and fins", "A ring", "Round windows", "Side boosters", "Solar arrays", "Antenna", "Running lights", "Bigger fins", "Five engines", "A beacon")
 
 /** A conquest worked out against your days. Nothing in here is stored. [asOf] looks at it as it stood on an earlier day. */
 class Campaign(val sn: Snap, val c: Conquest, private val asOf: Int = Int.MAX_VALUE) { private val e = sn.e; private val a = sn.data

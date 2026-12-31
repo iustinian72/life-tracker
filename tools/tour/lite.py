@@ -14,10 +14,7 @@ atexit.register(flush)
 def page(n,w=3): sh("shell","am start -n "+P+"/.AppActivity --es go 'page:"+n+"'"); time.sleep(w)
 def tag(a,v): pref("ui."+a,'\\n<string name="ui.%s">%s</string>\\n'%(a,v))
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061219002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit("English",2)
-for _ in range(9):
-    if any(x.startswith("Slide to") for x in words()): break
-    hit("Next",1.1)
-b=[b for t,b in nodes() if t.startswith("Slide to")][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(4)
+begin(); start(4)
 for ed in ("LITE","PICO"):
     tag("edition",ed); tag("lite","1"); start(6,"home"); snap(ed+" empty")
 tag("edition","CORE"); start(6,"page:Settings"); down(5); hit("ample data",7,8)

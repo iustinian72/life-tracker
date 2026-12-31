@@ -16,10 +16,7 @@ def tab(i): sh("shell","input","tap",str([150,345,540,735,930][i]),"2030"); time
 def db(q): return sh("shell","sqlite3 /data/data/"+P+"/databases/life.db \""+q+"\"").strip()
 def edition(e): pref("ui.edition",f'\\n<string name="ui.edition">{e}</string>\\n'); start(6)
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","010520302027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
-for _ in range(9):
-    if any(x.startswith('Slide to') for x in words()): break
-    hit('Next',1.1)
-b=[b for t,b in nodes() if t.startswith('Slide to')][0]; y=(b[1]+b[3])//2; sh("shell","input","swipe","120",str(y),"1000",str(y),"700"); time.sleep(4); start(4)
+begin(); start(4)
 start(2,"page:Settings"); down(5); hit("ample data",7,8); start(5,"home"); edition("ACE"); start(4,"page:Moonshot"); hit("Tree",2.5,1,exact=True); snap("tree"); sh("shell","input","swipe","800","1300","250","1200","500"); time.sleep(1); snap("tree dragged"); sh("shell","input","swipe","540","1500","540","800","500"); time.sleep(1); snap("tree lower")
 start(4,"page:Moonshot"); hit("Flight",2,1,exact=True)
 for _ in range(9):
