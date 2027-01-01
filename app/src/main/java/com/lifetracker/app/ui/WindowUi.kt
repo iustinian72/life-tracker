@@ -31,25 +31,27 @@ private fun over(a: Int, b: Int, k: Float): Int { fun c(s: Int) = ((a shr s and 
         return (255 shl 24) or (c(16) shl 16) or (c(8) shl 8) or c(0) }
 
 /** The whole view as one number for each big pixel. [sky]: its colours from the top down. [stars]: none by day. */
-fun windowPixels(w: Int, h: Int, sky: IntArray, stars: IntArray, glow: Int, x: Vista): IntArray { val o = IntArray(w * h)
+/* [head]: the top of a page that is not Home, with the goal small at the right edge and no Earth. */ fun windowPixels(w: Int, h: Int, sky: IntArray, stars: IntArray, glow: Int, x: Vista, head: Boolean = false): IntArray { val o = IntArray(w * h)
     for (j in 0 until h) for (i in 0 until w) o[j * w + i] = sky[(j.toFloat() / h * sky.size + weave(i, j) * .7f).toInt().coerceIn(0, sky.size - 1)]
     // no stars where the numbers stand
-    if (stars.isNotEmpty()) for (i in 0 until w * h / 620) { val a = (chance(i) * w).toInt(); val b = 6 + (chance(i + 200) * (h - 22)).toInt(); if (b < 74) continue; o[b * w + a] = stars[if (i % 3 == 0) 0 else 1 % stars.size] }
+    if (stars.isNotEmpty()) for (i in 0 until w * h / 620) { val a = (chance(i) * w).toInt(); val b = 6 + (chance(i + 200) * (h - 22)).toInt(); if (if (head) a < w * .62f && b < h * .74f else b < 74) continue; o[b * w + a] = stars[if (i % 3 == 0) 0 else 1 % stars.size] }
     fun put(p: IntArray, n: Int, m: Int, cx: Int, cy: Int, k: Int = 1) { for (b in 0 until m * k) for (a in 0 until n * k) { val c = p[b / k * n + a / k]; val u = cx - n * k / 2 + a; val v = cy - m * k / 2 + b; if (u in 0 until w && v in 0 until h) { val al = c ushr 24; if (al > 250) o[v * w + u] = c else if (al > 20) o[v * w + u] = over(o[v * w + u], c, al / 255f) } } }
     fun shine(cx: Int, cy: Int, r: Int) { for (b in max(0, cy - r - 14) until min(h, cy + r + 14)) for (a in max(0, cx - r - 14) until min(w, cx + r + 14)) { val d = hypot((a - cx).toFloat(), (b - cy).toFloat()); if (d >= r && d < r + 14) { val v = (1 - (d - r) / 14) * .4f + weave(a, b) * .22f; if (v > .12f) o[b * w + a] = over(o[b * w + a], glow, v * .7f) } } }
+    if (head) { val r = (goalSize(if (x.goal == null) .45f else x.part) / 3).coerceIn(9, max(9, (h - 8) / 3)); val a = w - 34; val b = h - r - 7
+        if (x.goal == Goal.ORBIT) put(dock(true), DOCK_W, DOCK_H, w - 36, h - 30) else { shine(a, b, r); put(if (x.goal == null) world(World.MOON, 2 * r, x.lit, x.growing) else world(if (x.goal == Goal.MARS) World.MARS else World.MOON, 2 * r), 2 * r, 2 * r, a, b) }; return o }
     val cx = (w * .695f).roundToInt(); val cy = h - 80
     when (x.goal) { null -> { val r = 13; shine(w - 34, h - 128, r); put(world(World.MOON, 2 * r, x.lit, x.growing), 2 * r, 2 * r, w - 34, h - 128) }
         Goal.ORBIT -> put(dock(true), DOCK_W, DOCK_H, cx, cy, 1 + (x.part * 2.4f).toInt().coerceIn(0, 2)); else -> { val r = goalSize(x.part); shine(cx, cy, r); put(world(if (x.goal == Goal.MARS) World.MARS else World.MOON, 2 * r), 2 * r, 2 * r, cx, cy) } }
     // only the top of the Earth is in the picture
     val r = if (x.goal == null) 150 else 131; /* lying on its side, so that land and sea are on top and not the ice */ val e = world(World.EARTH, 2 * r); put(IntArray(e.size) { e[it % (2 * r) * 2 * r + it / (2 * r)] }, 2 * r, 2 * r, if (x.goal == null) 70 else 36, h - 31 + r); return o }
 
-private val VIEWS = object : LinkedHashMap<String, ImageBitmap>(8, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, ImageBitmap>) = size > 5 }
+private val VIEWS = object : LinkedHashMap<String, ImageBitmap>(8, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, ImageBitmap>) = size > 9 }
 /** The colours of the sky in this theme, and its stars. Themes that have no view of their own yet keep their colours. */
 @Composable private fun skyOf(): Triple<IntArray, IntArray, Int> { val p = pal; val night = STERN.value && LocalFx.current == Fx.STARS; return remember(p, night) { val s = if (night && p.dark) Hue.sky else listOf(0f, .33f, .66f, 1f).map { lerp(p.map, lerp(p.map, p.btn, if (p.dark) .20f else .16f), it) }; Triple(s.map { it.toArgb() }.toIntArray(), if (p.dark) Hue.stars.map { it.toArgb() }.toIntArray() else IntArray(0), (if (p.dark) Hue.moonlight else p.dim).toArgb()) } }
 @Composable fun skyTop(): Color = Color(skyOf().first[0])
 /** The view, painted in the background the first time. */
-@Composable fun WindowView(x: Vista, m: Modifier) { val (sky, stars, glow) = skyOf(); var box by remember { mutableStateOf(IntSize.Zero) }; val g = LocalDensity.current.grid().toInt(); val w = (box.width + g - 1) / g; val h = (box.height + g - 1) / g
-    val key = "$w.$h.${x.goal}.${goalSize(x.part)}.${if (x.goal == null) (x.lit * 20).roundToInt() else 0}.${x.growing}.${sky.contentHashCode()}"; val had = synchronized(VIEWS) { VIEWS[key] }; val pic by produceState(had, key) { value = had ?: if (w < 20 || h < 90) null else withContext(Dispatchers.Default) { pixelPicture(windowPixels(w, h, sky, stars, glow, x), w, h).also { synchronized(VIEWS) { VIEWS[key] = it } } } }
+@Composable fun WindowView(x: Vista, m: Modifier, head: Boolean = false) { val (sky, stars, glow) = skyOf(); var box by remember { mutableStateOf(IntSize.Zero) }; val g = LocalDensity.current.grid().toInt(); val w = (box.width + g - 1) / g; val h = (box.height + g - 1) / g
+    val key = "$head.$w.$h.${x.goal}.${goalSize(x.part)}.${if (x.goal == null) (x.lit * 20).roundToInt() else 0}.${x.growing}.${sky.contentHashCode()}"; val had = synchronized(VIEWS) { VIEWS[key] }; val pic by produceState(had, key) { value = had ?: if (w < 20 || h < (if (head) 24 else 90)) null else withContext(Dispatchers.Default) { pixelPicture(windowPixels(w, h, sky, stars, glow, x, head), w, h).also { synchronized(VIEWS) { VIEWS[key] = it } } } }
     Canvas(m.onSizeChanged { box = it }.background(Color(sky[0]))) { pic?.let { drawImage(it, dstSize = IntSize(it.width * g, it.height * g), filterQuality = FilterQuality.None) } } }
 
 /** How high the window is: as in the plan, but never more than half of a small screen. */
