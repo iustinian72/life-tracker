@@ -2,7 +2,7 @@
 python everyday.py <apk>   On the PC: ADB and ANDROID_SERIAL choose the phone, and more words choose the parts."""
 import sys,os,json,sqlite3,time
 from phone import *
-D=sys.argv[1]; O="out"; PARTS=sys.argv[2:] or ["new","demo","pages"]; os.makedirs(O,exist_ok=True); DB="/data/data/%s/databases/"%P; DAY="0612"; T=os.path.join(O,"demo.db")
+D=sys.argv[1]; O="out"; PARTS=sys.argv[2:] or ["new","demo","pages"]+(["show"] if os.environ.get("PAGES")=="rest" else []); os.makedirs(O,exist_ok=True); DB="/data/data/%s/databases/"%P; DAY="0612"; T=os.path.join(O,"demo.db")
 PAGES=[("money","line:FIN"),("habits","line:HABITS"),("area","line:HEALTH"),("trends","tap:Trends"),("you","tap:You"),("edit-habits","page:Habits"),("goals","page:Goals"),("journal","page:Journal"),("note","page:Journal+")]
 if os.environ.get("PAGES")=="rest": PAGES=[("settings","page:Settings"),("recaps","page:Recaps"),("widgets","page:Widgets"),("look","page:Look"),("reminders","page:Reminders"),("backup","page:Backup"),("records","page:Records"),("focus","page:Focus")]
 def go(w,g):
@@ -66,6 +66,16 @@ for p in PARTS:
         print("spin, pixels that changed from one picture to the next:",[sum(1 for q in ImageChops.difference(a,b).convert("L").tobytes() if q>20) for a,b in zip(im,im[1:])],flush=True)
     if p=="log":
         home("1410",1); start(3,"log"); raw("log-1"); [ (down(1),raw("log-%d"%k)) for k in range(2,8) ]; hit("In a few taps",2) if False else None
+    if p=="show":
+        # the end of a day, one picture after the other, and a message on the lock screen
+        home("2145",1); start(4,"log"); raw("log-end-0")
+        for _ in range(14):
+            if "Done" in words(): break
+            down(1)
+        raw("log-end"); hit("Done",0,exact=True)
+        for i in range(12): shot(os.path.join(O,"finale-%02d.png"%i))
+        time.sleep(3); raw("finale-end"); sh("shell","am","force-stop",P)
+        sh("shell","am","broadcast","-a","com.lifetracker.app.TRY","-n",P+"/.ReminderReceiver"); time.sleep(3); sh("shell","cmd","statusbar","expand-notifications"); time.sleep(2); shot(os.path.join(O,"message.png")); print(sh("shell","dumpsys notification --noredact | grep -A12 lifetracker | head -40")); sh("shell","cmd","statusbar","collapse")
     if p=="pages":
         home("1410",1)
         for n,g in PAGES: go(4,g); raw(n); [ (down(1),raw("%s-%d"%(n,i))) for i in range(1,5) ]
