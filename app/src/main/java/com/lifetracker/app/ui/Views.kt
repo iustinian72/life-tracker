@@ -18,9 +18,9 @@ import kotlin.math.*
  */
 
 /** What stands in for the Moon, in one size. [x] and [y]: where its picture begins, counted from the middle of the Moon. */
-class Stand(val r: Int, val x: Int, val y: Int, val w: Int, val h: Int, val dots: IntArray)
+class StandIn(val r: Int, val x: Int, val y: Int, val w: Int, val h: Int, val dots: IntArray)
 /** [from]: the first column a phone shows. [earth]: whether our Earth is in the picture too. */
-class Outlook(val w: Int, val h: Int, val dots: IntArray, val from: Int, val earth: Boolean, val stands: List<Stand>)
+class Outlook(val w: Int, val h: Int, val dots: IntArray, val from: Int, val earth: Boolean, val stands: List<StandIn>)
 
 /** The name of the theme for everything below. */ val LocalLook = staticCompositionLocalOf { "" }
 
@@ -34,13 +34,13 @@ object Outlooks { private class Line(val file: String, val earth: Boolean, val f
     fun of(c: Context, name: String): Outlook? = synchronized(had) { had[name] ?: list(c)[name]?.let { l -> runCatching { val (v, w, h) = dots(c, "${l.file}.png"); val s = if (l.sizes.isEmpty()) emptyList() else { val (a, aw, _) = dots(c, "instead-${l.file}.png"); l.sizes.map { stand(a, aw, it, l.glow) } }; Outlook(w, h, v, l.from, l.earth, s) }.getOrNull()?.also { if (had.size > 1) had.clear(); had[name] = it } } }
     fun flies(c: Context, name: String) = list(c)[name]?.sizes?.isNotEmpty() == true
     /** One size, cut out of the sheet, with its light around it in the same dots. */
-    private fun stand(a: IntArray, aw: Int, q: List<Int>, glow: Int?): Stand { val r = q[0]; val w = q[3]; val h = q[4]; val pad = if (glow == null) 0 else max(5, (r * .3f).roundToInt()); val n = w + 2 * pad; val m = h + 2 * pad; val left = q[5] - pad; val top = q[6] - pad; val o = IntArray(n * m)
+    private fun stand(a: IntArray, aw: Int, q: List<Int>, glow: Int?): StandIn { val r = q[0]; val w = q[3]; val h = q[4]; val pad = if (glow == null) 0 else max(5, (r * .3f).roundToInt()); val n = w + 2 * pad; val m = h + 2 * pad; val left = q[5] - pad; val top = q[6] - pad; val o = IntArray(n * m)
         if (glow != null) for (j in 0 until m) for (i in 0 until n) { val d = hypot((i + left).toFloat(), (j + top).toFloat()) / r; val v = (1 - (d - .9f) / .42f) * .5f + weave(i, j) * .22f; if (d < 1.34f && v > .12f) o[j * n + i] = ((min(1f, v * .7f) * 255).toInt() shl 24) or glow }
-        for (j in 0 until h) for (i in 0 until w) a[(q[2] + j) * aw + q[1] + i].let { if (it ushr 24 > 127) o[(j + pad) * n + i + pad] = it or (255 shl 24) }; return Stand(r, left, top, n, m, o) } }
+        for (j in 0 until h) for (i in 0 until w) a[(q[2] + j) * aw + q[1] + i].let { if (it ushr 24 > 127) o[(j + pad) * n + i + pad] = it or (255 shl 24) }; return StandIn(r, left, top, n, m, o) } }
 
 /** One dot of the view for a window of [h] dots. Beyond the edges the picture comes back mirrored. */
 fun Outlook.at(x: Int, y: Int, h: Int): Int { val two = 2 * w; var c = ((x + from) % two + two) % two; if (c >= w) c = two - 1 - c; return dots[(y - h + this.h).coerceIn(0, this.h - 1) * w + c] or (255 shl 24) }
-fun Outlook.near(r: Int): Stand? = stands.minByOrNull { abs(it.r - r) }
+fun Outlook.near(r: Int): StandIn? = stands.minByOrNull { abs(it.r - r) }
 
 /** "Always show the Moon": for people who want the real one in every theme. */ const val OUR_MOON = "ourmoon"
 
