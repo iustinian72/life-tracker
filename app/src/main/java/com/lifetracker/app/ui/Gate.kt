@@ -74,6 +74,7 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "3.2.1" to listOf(News(Icons.Rounded.NightsStay, Cat.MOOD, "A new logo", "The pulse on the Moon is the app's icon now. The old one is still there, under App icon, and if you chose another one, it stays.")),
     "3.2" to listOf(
         News(Icons.Rounded.RocketLaunch, Cat.PROD, "A window to the Moon", "Your ship flies across Home now, and the Moon grows the closer you get. Below it: your day in one number, your week as seven lines, and what is still to go."),
         News(Icons.Rounded.Palette, Cat.SCREEN, "30 themes with their own view", "In many of them you don't fly to the Moon, but to a peach, a rose or a disco ball. If you miss it, switch on Always show the Moon. Under Look and icon."),
