@@ -172,6 +172,7 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
 
 @Composable fun Sheet(title: String, onClose: () -> Unit, icon: ImageVector? = iconFor(title), content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = if (SMOOTH.value) RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp) else STEPPED_CARD) { Drained()
+        /* the show of an evening plays on the page below, so the sheet makes way for it */ LaunchedEffect(Dusk.now) { if (Dusk.now != null) onClose() }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Box(Modifier.pop()) { Sym(icon, size = 42.dp) }; Spacer(Modifier.width(12.dp)) }; Txt(title, T.h1) }; content() }
     }
 
