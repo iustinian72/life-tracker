@@ -56,7 +56,7 @@ val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat
     mix("Summer", Fx.SUN, 42f, .75f, 0xFFC95A0B, 0xFF0085A8, 0xFF2E8B45, 0xFF1D74D8, 0xFFE0384F, 0xFFC95A0B, 0xFFD43D86, 0xFF00857A), mix("Fall", Fx.LEAVES, 26f, .5f, 0xFFA8481A, 0xFF7C4A8A, 0xFF5E7A1F, 0xFF3F6B8C, 0xFFA32E2E, 0xFFB5651D, 0xFF9C3F5E, 0xFF3F6F5C),
     mix("New Year", Fx.FIREWORKS, 246f, .5f, 0xFF4B3FB5, 0xFF4B3FB5, 0xFF1F7F74, 0xFF2467C4, 0xFFC22F6B, 0xFFA66A00, 0xFF9A3FB8, 0xFF3D5A80), mix("Valentine", Fx.HEARTS, 346f, .6f, 0xFFC92A54, 0xFFA83279, 0xFF3F7F54, 0xFF5C6BC0, 0xFFC92A54, 0xFFB5562B, 0xFFE0457B, 0xFF7A3E57),
     mix("Martisor", Fx.TASSELS, 2f, .35f, 0xFFC1272D, 0xFFC1272D, 0xFF4A7D3A, 0xFF3C6E9F, 0xFFD6466A, 0xFF9C6B1E, 0xFF8E3B4A, 0xFF2F7A72), mix("Midsummer", Fx.FIREFLIES, 158f, .5f, 0xFF1B7A5A, 0xFF1B7A5A, 0xFF4F7F1C, 0xFF2D6FA3, 0xFFC04A63, 0xFFA3700A, 0xFF7E57B0, 0xFF17697A),
-    mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) }
+    mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) + VIEW_LOOKS }
 /** A black, sharp look for people who want no play at all. */ const val LOCK_LOOK = "Lock in"
 /** Black, thin lines, one orange, and the stars of tonight. What everybody gets who never chose a theme. */ const val NIGHT_LOOK = "Night"
 /** Lite: the season, but quiet. One colour for everything, nothing falls from the sky. */
@@ -69,7 +69,7 @@ const val PLAIN_LOOK = "Classic"
 fun schemeOf(s: String, today: Int) = (if (s == "Seasons") seasonOf(today) else if (s.isEmpty()) NIGHT_LOOK else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
 
 /** Light, dark or like the phone. Who never chose gets what the theme is made for, and that is the same in the app, on its widgets and after a reset, at any time of day. */
-fun modeOf(theme: String, scheme: String, lite: Boolean, today: Int) = theme.ifEmpty { if (lite || schemeOf(scheme, today).stern) "dark" else "system" }
+fun modeOf(theme: String, scheme: String, lite: Boolean, today: Int) = (if (lite) null else onlyMode(schemeOf(scheme, today).name)) ?: theme.ifEmpty { if (lite || schemeOf(scheme, today).stern) "dark" else "system" }
 
 /** Category colours in use. Every screen reads them through Cat.c. */
 internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
@@ -101,4 +101,5 @@ private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(
 /** What goes with a theme: the usual colours for the parts of life, and what falls behind Home. */
 @Composable fun SchemeExtras(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { NIGHT_LOOK }; val now = schemeOf(cur, today).name
     if (now != "Classic") Toggle("Keep the usual category colours", st.pref("catcol") == "own", sub = "The theme then only changes the background and buttons", icon = Icons.Rounded.Palette) { st.setPref("catcol", if (it) "own" else "") }
+    if (Outlooks.flies(androidx.compose.ui.platform.LocalContext.current, now)) Toggle("Always show the Moon", st.pref(OUR_MOON) == "1", sub = "This theme flies to something else", icon = Icons.Rounded.DarkMode) { st.setPref(OUR_MOON, if (it) "1" else "") }
     if (schemeOf(cur, today).fx != Fx.NONE) Toggle("A scene behind Home", st.pref("fx") != "0", sub = "Snow, leaves, water or whatever goes with the theme", icon = Icons.Rounded.AutoAwesome) { st.setPref("fx", if (it) "" else "0") } }
