@@ -69,8 +69,8 @@ class Tie(
 }
 
 /** "about once in 400 times". Never more exact than the test is. */
-internal fun luckText(p: Double): String { if (!p.ok) return ""; val k = if (p <= 0) 1e9 else 1 / p; if (k > 10000) return two("Luck alone would do this less than once in 10,000 times.", "Doar din întâmplare s-ar vedea asta mai rar de o dată din 10,000.")
-    val r = if (k >= 1000) round(k / 1000) * 1000 else if (k >= 100) round(k / 100) * 100 else if (k >= 20) round(k / 10) * 10 else round(k); return two("Luck alone would do this about once in ${Fmt.n0(r)} times.", "Doar din întâmplare s-ar vedea asta cam o dată din ${Fmt.n0(r)}.") }
+internal fun luckText(p: Double): String { if (!p.ok) return ""; val k = if (p <= 0) 1e9 else 1 / p; if (k > 10000) return two("Luck alone would do this less than once in 10,000 times.", "Doar din întâmplare s-ar vedea asta mai rar decât o dată la 10,000 de încercări.")
+    val r = if (k >= 1000) round(k / 1000) * 1000 else if (k >= 100) round(k / 100) * 100 else if (k >= 20) round(k / 10) * 10 else round(k); return two("Luck alone would do this about once in ${Fmt.n0(r)} times.", "Doar din întâmplare s-ar vedea asta cam o dată la ${Fmt.n0(r)} ${if (r >= 20) "de " else ""}încercări.") }
 
 /** One number before something began and since. [clear]: more than luck, after counting everything that was compared. */
 class Since(val of: Thing, val before: Double, val since: Double, val nBefore: Int, val nSince: Int, val p: Double, val clear: Boolean) {
@@ -227,7 +227,7 @@ class Drives(val sn: Snap) {
 
     /** What to say when there are no lines of your own yet. Empty when there are. */
     val missing: String get() { if (lines.isNotEmpty()) return ""; val most = daily.map { it.days }.sortedDescending().getOrElse(1) { 0 }; val k = need - most
-        return if (k > 0) (if (k == 1) two("One more day with two values, and the map starts to look for lines.", "Încă o zi cu două valori și harta începe să caute legături.") else two("$k more days with two values each, and the map starts to look for lines.", "Încă $k zile cu câte două valori și harta începe să caute legături.")) else two("Nothing in your days stands out from luck so far. That's normal, it takes time.", "Deocamdată nimic din zilele tale nu iese din întâmplare. E normal, durează.") }
+        return if (k > 0) (if (k == 1) two("One more day with two values, and the map starts to look for lines.", "Încă o zi cu două valori și harta începe să caute legături.") else two("$k more days with two values each, and the map starts to look for lines.", "Încă $k zile cu câte două valori și harta începe să caute legături.")) else two("Nothing in your days stands out from luck so far. That's normal, it takes time.", "Deocamdată, nimic din zilele tale nu pare mai mult decât o întâmplare. E normal, durează.") }
 
     private companion object {
         /** Has a general rule, so it is on the map before the first gift. */ const val GIFTS = "Gifts"

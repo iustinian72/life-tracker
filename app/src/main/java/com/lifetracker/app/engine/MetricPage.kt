@@ -59,14 +59,14 @@ fun Snap.metricPage(key: String, map: Drives = drives()): MetricPage? {
     val year = (max(0, n - 365) until n).let { r -> val l = r.map { v[it] }.valid().sorted(); val cuts = if (l.size < 5) emptyList() else listOf(.2, .4, .6, .8).map { pctl(l, it) }
         r.map { i -> Square(e.date(i), v[i], if (!v[i].ok) 0 else if (t.yes) (if (v[i] >= .999) 5 else 1 + (v[i] * 3).toInt()) else if (cuts.isEmpty() || l.first() == l.last()) 3 else 1 + cuts.count { c -> v[i] > c }) } }
     // ---- what is missing
-    val missing = buildList { fun left(k: Int, en: String, ro: String) { if (k > 0) add(if (k == 1) two("One more day for $en.", "Încă o zi pentru $ro.") else two("$k more days for $en.", "Încă $k zile pentru $ro.")) }
-        left(if (now?.usual?.ok == true) 0 else max(1, PAGE_USUAL - count(30, 0)), "your usual", "obișnuitul tău"); if (!t.yes) left(PAGE_OFTEN - days, "how often", "cât de des"); left(PAGE_WEEK - days, "the weekdays", "zilele săptămânii"); if (parts.isEmpty()) left(map.need - days, "what goes with it", "ce merge împreună cu asta") }
+    val missing = buildList { fun left(k: Int, en: String, ro: String) { if (k > 0) add(if (k == 1) two("One more day for $en.", "Încă o zi ca să vezi $ro.") else two("$k more days for $en.", "Încă $k zile ca să vezi $ro.")) }
+        left(if (now?.usual?.ok == true) 0 else max(1, PAGE_USUAL - count(30, 0)), "your usual", "ce e obișnuit la tine"); if (!t.yes) left(PAGE_OFTEN - days, "how often", "cât de des apare fiecare valoare"); left(PAGE_WEEK - days, "the weekdays", "zilele săptămânii"); if (parts.isEmpty()) left(map.need - days, "what goes with it", "ce merge împreună cu asta") }
     val drivers = map.drivers(key); val driven = map.driven(key); val page = MetricPage(t, days, last, now, often, week, year, drivers, driven, map.together(key), rules, since, parts, missing, null)
     return MetricPage(t, days, last, now, often, week, year, drivers, driven, page.together, rules, since, parts, missing, todo(page))
 }
 
 private fun waiting(sn: Snap, t: Thing): String { val x = t.key.substringAfter(':'); val sealed = t.sort == Sort.TEST && sn.data.trials.firstOrNull { it.id == x }?.let { it.done(sn.today) && !sn.data.opened(it) } == true
-    return if (sealed) two("The answer is ready, but still sealed.", "Răspunsul e gata, dar încă sigilat.") else if (t.sort == Sort.TEST) two("The experiment is still going, or had too few days.", "Experimentul e încă în curs sau a avut prea puține zile.") else two("It takes 8 days with values before it and 8 since.", "E nevoie de 8 zile cu valori dinainte și de 8 de atunci.") }
+    return if (sealed) two("The answer is ready, but still sealed.", "Răspunsul e gata, dar încă sigilat.") else if (t.sort == Sort.TEST) two("The experiment is still going, or had too few days.", "Experimentul e încă în curs sau a avut prea puține zile.") else two("It takes 8 days with values before it and 8 since.", "E nevoie de 8 zile cu valori înainte și de 8 după.") }
 
 /** Whether a day reached its goal: the same test as on every other page. Null without one. */
 private fun Snap.metRow(t: Thing): ((Int) -> Boolean?)? { fun of(a: DoubleArray, bar: Double = 100.0): ((Int) -> Boolean?)? = if (a.none { it.ok }) null else { i -> if (!a[i].ok || !e.use[i]) null else a[i] >= bar - 1e-9 }

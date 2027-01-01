@@ -24,7 +24,7 @@ val map = snap.drives()              // once per snapshot, off the main thread
 | The rules | `map.rules` | `state.agree`, `state.text`, `state.rule.text`, `.people`, `.but`, `.source`, `.link` |
 | Why it is empty | `map.missing` | "12 more days with two values each, and the map starts to look for lines." |
 
-One line on a page (the class is called `Tie`, because `Line` was taken):
+One line on a page:
 
 ```kotlin
 val l = map.driven("SLEEP").first()
@@ -89,7 +89,7 @@ Each was opened and read on 1 January 2027, at least its abstract, on Europe PMC
 | `sleep-mood` ↑ | People who lost sleep felt less joy and other good feelings afterwards. | many studies | 154 experiments, 5,717 healthy people from 7 to 79 | It is about losing sleep. It doesn't say that extra sleep makes a good day better. | Palmer et al., 2024, *Psychological Bulletin*, [10.1037/bul0000410](https://doi.org/10.1037/bul0000410) |
 | `sleep-focus` ↑ | Two weeks with 6 hours in bed or less made attention worse day by day. People hardly noticed it themselves. | controlled experiment | 48 healthy adults from 21 to 38, in a sleep lab | In a large trial at home in India, 27 minutes more sleep changed nothing in thinking or work (Bessone et al., 2021). | Van Dongen et al., 2003, *Sleep*, [10.1093/sleep/26.2.117](https://doi.org/10.1093/sleep/26.2.117) |
 | `sleep-kcal` ↓ | After short nights people ate about 385 kcal more. | many studies | 11 experiments, 172 people | Short experiments. More or less food is neither good nor bad here. | Al Khatib et al., 2017, *European Journal of Clinical Nutrition*, [10.1038/ejcn.2016.201](https://doi.org/10.1038/ejcn.2016.201) |
-| `bed-sleep` ↓ | Teenagers with a fixed bedtime on school nights went to bed earlier and slept more. | only observed | 385 pupils from 13 to 18 in Australia | Parents had set the bedtime, and nobody was picked by chance. On weekends the difference was gone. | Short et al., 2011, *Sleep*, [10.5665/SLEEP.1052](https://doi.org/10.5665/SLEEP.1052) |
+| `bed-sleep` ↓ | Teenagers whose parents set their bedtime on school nights went to bed earlier and slept more. | only observed | 385 pupils from 13 to 18 in Australia | Watched, not tested: nobody was picked by chance. On weekends the difference was gone. | Short et al., 2011, *Sleep*, [10.5665/SLEEP.1052](https://doi.org/10.5665/SLEEP.1052) |
 | `coffee-sleep` ↓ | Caffeine cut the night by about 45 minutes. To keep the night as long as before, a coffee had to be almost 9 hours before bed. | many studies | 24 studies put together | It depends on how much and how late. Your tracker counts cups, not hours. | Gardiner et al., 2023, *Sleep Medicine Reviews*, [10.1016/j.smrv.2023.101764](https://doi.org/10.1016/j.smrv.2023.101764) |
 | `stress-sleep` ↓ | After an evening with more stress than usual people slept less. After a short night they had more stress the next day. | only observed | 326 young adults, over 2,500 nights | Watched, not tested. It works in both directions. | Yap et al., 2020, *Sleep*, [10.1093/sleep/zsz250](https://doi.org/10.1093/sleep/zsz250) |
 | `exer-sleep` ↑ | People who exercised slept a little longer and a little better. | many studies | 66 studies put together | The effect on the length of sleep was small. It differed by age, sex and time of day. | Kredlow et al., 2015, *Journal of Behavioral Medicine*, [10.1007/s10865-015-9617-6](https://doi.org/10.1007/s10865-015-9617-6) |
