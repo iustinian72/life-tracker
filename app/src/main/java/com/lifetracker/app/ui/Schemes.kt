@@ -68,6 +68,9 @@ val PAPER by lazy { val ink = Color(0xFF2A2D31); Scheme("Paper", true, Fx.NONE, 
 const val PLAIN_LOOK = "Classic"
 fun schemeOf(s: String, today: Int) = (if (s == "Seasons") seasonOf(today) else if (s.isEmpty()) NIGHT_LOOK else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
 
+/** Light, dark or like the phone. Who never chose gets what the theme is made for, and that is the same in the app, on its widgets and after a reset, at any time of day. */
+fun modeOf(theme: String, scheme: String, lite: Boolean, today: Int) = theme.ifEmpty { if (lite || schemeOf(scheme, today).stern) "dark" else "system" }
+
 /** Category colours in use. Every screen reads them through Cat.c. */
 internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
 val LocalFx = staticCompositionLocalOf { Fx.NONE }
