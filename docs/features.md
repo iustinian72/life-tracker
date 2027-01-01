@@ -84,7 +84,8 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 
 ## Look and feel
 
-- **Colours of the season**: Through the Year follows the season and the holidays by itself. Or pick one of six themes, in light and dark: Night, City Lines, Newsprint, Deep Water, Olive Grove or Fig.
+- **Colours of the season**: Through the Year follows the season and the holidays by itself. Or pick one yourself: Night, City Lines, Newsprint, Deep Water, Olive Grove, Fig, or one of the themes with a view of their own.
+- **A view for every mood**: Thirty themes look out on a place of their own. In 21 of them you fly to a peach, a rose, a disco ball or a snow globe instead of the Moon. *Always show the Moon* brings it back.
 - **Colours you can tell apart**: Orange to blue instead of red to green, for colour blindness, in both apps.
 - **Words instead of scores**: Home and the categories say how it went, without a number.
 - **Lock in**: A screen with nothing but the clock and your one thing.
@@ -93,7 +94,7 @@ The app doesn't connect to your bank account and can't move money. Bank notifica
 - **App lock** with fingerprint or PIN.
 
 <p align="center">
-<img src="shots/colours.webp" width="30%" alt="Six themes, at night">
+<img src="shots/colours.webp" width="30%" alt="Home in the theme Peach, with an orchard and a peach in place of the Moon">
 &nbsp;&nbsp;
 <img src="shots/themes.webp" width="30%" alt="Choosing a theme, with a landscape of the whole year on top">
 &nbsp;&nbsp;
