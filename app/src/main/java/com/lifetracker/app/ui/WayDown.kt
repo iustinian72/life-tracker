@@ -53,7 +53,8 @@ fun DrawScope.rings(o: Offset, r: Float, c: Color, n: Int = 3) { val g = grid();
     BoxWithConstraints(Modifier.wide().fillMaxWidth().height(row * d.rows.size + 30.dp + moon).then(if (pal.dark) Modifier else Modifier.background(BOARD_BG))) { val w = maxWidth; val cell = w / per; val spot = d.rows.flatMapIndexed { i, l -> l.map { it.id to DpOffset(w * it.at, row * i + 40.dp) } }.toMap(); val by = d.steps.associateBy { it.id }
         fun side(s: Step) = if (s.of.stand == Stand.ACTIVE) 62.dp else 46.dp
         Foot(g, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(moon))
-        Canvas(Modifier.matchParentSize()) { fun lit(s: Step) = s.of.stand == Stand.DONE || s.of.stand == Stand.ACTIVE; val line = BOARD_EDGE
+        Canvas(Modifier.matchParentSize()) { fun lit(s: Step) = s.of.stand == Stand.DONE || s.of.stand == Stand.ACTIVE
+            val line = BOARD_EDGE
             for ((a, b) in d.ties.sortedBy { (a, b) -> if (lit(by.getValue(a)) && lit(by.getValue(b))) 1 else 0 }) { val p = by.getValue(a); val q = by.getValue(b); val on = lit(p) && lit(q); val x = spot.getValue(a); val y = spot.getValue(b); val end = y.y - side(q) / 2; pipe(Offset(x.x.toPx(), (x.y + side(p) / 2).toPx()), Offset(y.x.toPx(), end.toPx()), (end - 9.dp).toPx(), if (on) g.map.rail(q.of.idea.line).color else line, !on) }
             here?.let { s -> val o = spot.getValue(s.id); rings(Offset(o.x.toPx(), o.y.toPx()), 41.dp.toPx(), g.map.rail(s.of.idea.line).color) }
             // the last step leads to the landing

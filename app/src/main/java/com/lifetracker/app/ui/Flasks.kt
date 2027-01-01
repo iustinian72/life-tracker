@@ -31,7 +31,8 @@ val Organ.icon: ImageVector get() = when (this) { Organ.BRAIN -> Icons.Rounded.P
 
 private const val FW = 64; private const val FH = 78
 /** A round flask on a grid of 64 by 78. [fill] from 0 to 1. */
-private fun DrawScope.glass(fill: Float, c: Color, rim: Color, inside: Color, ready: Boolean) { val g = max(1f, floor(min(size.width / FW, size.height / FH))); val o = Offset(floor((size.width - FW * g) / 2), floor((size.height - FH * g) / 2)); fun cell(x: Int, y: Int, w: Int, h: Int, k: Color) = drawRect(k, o + Offset(x * g, y * g), Size(w * g, h * g)); val r = 29; val cy = 47; val cx = 32
+private fun DrawScope.glass(fill: Float, c: Color, rim: Color, inside: Color, ready: Boolean) { val g = max(1f, floor(min(size.width / FW, size.height / FH))); val o = Offset(floor((size.width - FW * g) / 2), floor((size.height - FH * g) / 2)); fun cell(x: Int, y: Int, w: Int, h: Int, k: Color) = drawRect(k, o + Offset(x * g, y * g), Size(w * g, h * g))
+    val r = 29; val cy = 47; val cx = 32
     if (ready) drawCircle(Brush.radialGradient(listOf(c.copy(alpha = .45f), Color.Transparent), o + Offset(cx * g, cy * g), 44 * g), 44 * g, o + Offset(cx * g, cy * g))
     fun half(y: Int, q: Int): Int { val d = y + .5f - cy; return if (abs(d) >= q) 0 else sqrt(q * q - d * d).roundToInt() }
     for (y in cy - r until cy + r) { val h = half(y, r); cell(cx - h, y, 2 * h, 1, rim) }; cell(23, 3, 18, 20, rim); cell(25, 3, 14, 20, inside)
