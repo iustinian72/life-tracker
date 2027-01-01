@@ -23,8 +23,9 @@ def go(lang):
     hit(R("Logbook"),3,1,exact=True); up(3); raw("flight"); hit(R("Sky"),3,1,exact=True); up(2); raw("stars"); q=find(R("Iron Core"))
     if q: at(q[0],2.5); hit(R("Open the last debrief"),4,2); raw("debrief")
     page("Experiment Lab",6); raw("lab"); down(2); raw("tier"); hit(R("Report"),3,2); raw("report"); page("Look"); up(3); raw("colours")
-    start(4,"home"); up(4); q=find(R("Press and hold"),R("Or press and hold for the whole goal"))
-    if not q: sh("shell","input","swipe","540","1500","540","1000","600"); time.sleep(2); q=find(R("Press and hold"),R("Or press and hold for the whole goal"))
+    start(4,"home"); up(4); q=find(R("Tonight")); at([q[0][0]+60,q[0][1]+70,q[0][0]+300,q[0][3]+70],3) if q else print("no Tonight")
+    q=[b for t,b in nodes() if R("Press and hold") in t or R("Or press and hold for the whole goal") in t][:1]
     if q: x,y=(q[0][0]+q[0][2])//2,(q[0][1]+q[0][3])//2; sh("shell","input","swipe",str(x),str(y),str(x),str(y),"4200"); time.sleep(4); raw("evening")
+    else: print("no evening",[t for t,b in nodes()][:20])
     for e in ("LITE","PICO"): text("edition",e); start(6); start(3,"home"); raw(e.lower())
     print("crash",[l for l in sh("logcat","-d","-b","crash").split("\n") if "lifetracker" in l or "FATAL" in l][:6])
