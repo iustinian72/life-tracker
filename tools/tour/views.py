@@ -10,5 +10,6 @@ start(8,"page:Look"); down(3); raw("pick1"); down(1); raw("pick2"); down(1); raw
 for s in ("Night","Vaporwave","Blueprint","Deep sea","Terminal","Sorbet","Matcha","Afterglow","Ember","Neon","Aurora","Rosewood","Peach","Sky","Graphite","Papercut","Oscilloscope","Ledger","Observatory","Nordic","Espresso","High contrast","Eclipse","Thunder","First snow","Cherry night","Neon city","Handheld","Lagoon","Lock in","Newsprint"):
     text("scheme",s); start(8,"home"); raw("v_"+s.replace(" ",""))
     if s in ("Peach","Neon city"): down(1); raw("v2_"+s.replace(" ","")); start(7,"page:Look"); down(9); raw("end_"+s.replace(" ",""))
+text("theme","dark"); text("scheme","Lagoon"); start(8,"home"); raw("v_Lagoon_dark"); text("scheme","Newsprint"); start(8,"home"); raw("v_Newsprint_dark"); text("theme","light")
 text("scheme","Peach"); text("ourmoon","1"); start(7,"home"); raw("v_Peach_moon")
 print("crash",[l for l in sh("logcat","-d","-b","crash").split("\n") if "lifetracker" in l][:4])
