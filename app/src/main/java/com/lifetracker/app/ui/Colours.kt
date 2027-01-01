@@ -31,7 +31,7 @@ internal object Old {
     val c0B7F47 = Color(0xFF0B7F47); val c0B7F8A = Color(0xFF0B7F8A)
     val c0B8A4D get() = now(0xFF0B8A4D, Hue.good)
     val c0C0818 = Color(0xFF0C0818); val c0C2B33 = Color(0xFF0C2B33); val c0E1017 = Color(0xFF0E1017)
-    val c0E7C86 = Color(0xFF0E7C86); val c0E9F6E = Color(0xFF0E9F6E); val c0F0A1C = Color(0xFF0F0A1C); val c0F766E = Color(0xFF0F766E); val c101014 = Color(0xFF101014); val c10141B = Color(0xFF10141B)
+    val c0B0E18 = Color(0xFF0B0E18); val c0E7C86 = Color(0xFF0E7C86); val c0E9F6E = Color(0xFF0E9F6E); val c0F0A1C = Color(0xFF0F0A1C); val c0F766E = Color(0xFF0F766E); val c101014 = Color(0xFF101014); val c10141B = Color(0xFF10141B)
     val c10151F = Color(0xFF10151F); val c120B2E = Color(0xFF120B2E); val c12151A = Color(0xFF12151A)
     val c12883D get() = now(0xFF12883D, Hue.good)
     val c131C33 = Color(0xFF131C33); val c14102A = Color(0xFF14102A)

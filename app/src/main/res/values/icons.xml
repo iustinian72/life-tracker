@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="i_moon">#0B0E18</color>
     <color name="i_pulse_rainbow">#101014</color>
     <color name="i_pulse_mono">#FFFFFF</color>
     <color name="i_pulse_accent">#16240B</color>

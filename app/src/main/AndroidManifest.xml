@@ -31,8 +31,8 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_rules"
-        android:icon="@mipmap/i_pulse_rainbow"
-        android:roundIcon="@mipmap/i_pulse_rainbow"
+        android:icon="@mipmap/i_moon"
+        android:roundIcon="@mipmap/i_moon"
         android:label="Life Tracker"
         android:supportsRtl="true"
         android:theme="@style/Theme.LifeTracker">
@@ -47,11 +47,15 @@
         </activity>
         <!-- One launcher entry per app icon. Exactly one is switched on. Written by tools/icons.mjs. -->
         <!-- icons:start -->
-        <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/i_pulse_rainbow" android:roundIcon="@mipmap/i_pulse_rainbow" android:label="Life Tracker">
+        <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/i_moon" android:roundIcon="@mipmap/i_moon" android:label="Life Tracker">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
-        <activity-alias android:name=".icon.PulseSpectrum" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/i_pulse_rainbow" android:roundIcon="@mipmap/i_pulse_rainbow" android:label="Life Tracker">
+        <activity-alias android:name=".icon.PulseSpectrum" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/i_moon" android:roundIcon="@mipmap/i_moon" android:label="Life Tracker">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.PulseFirst" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/i_pulse_rainbow" android:roundIcon="@mipmap/i_pulse_rainbow" android:label="Life Tracker">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>

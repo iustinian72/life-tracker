@@ -49,7 +49,7 @@ import kotlinx.coroutines.*
         else Ask("Add this screen time?", "${k.size} ${if (k.size == 1) "day" else "days"} from ${Fmt.date(k.first())} to ${Fmt.date(k.last())}, ${Fmt.dur(use.values.average() / 60)} a day on average. Values you typed stay.", "Add", false, { pend = null }) { pend = null; val n = st.fillPhone(use); ctx.say("$n ${if (n == 1) "day" else "days"} updated") } } }
 
 @Composable fun IconArt(i: Ico, size: androidx.compose.ui.unit.Dp, m: Modifier = Modifier) = Box(m.size(size).clip(BLOB).background(i.bg), Alignment.Center) { Image(painterResource(i.art), null, Modifier.requiredSize(size * 1.5f)) }
-/** Seven designs, four colourings each. */
+/** The app's own icon, then seven designs in four colourings. */
 @Composable fun IconScreen() { val ctx = LocalCtx.current; val c = LocalContext.current; var seen by remember { mutableIntStateOf(0) }; LifecycleResumeEffect(Unit) { seen++; onPauseOrDispose {} }; val real = remember(seen, ctx.store.pref("icon")) { AppIcon.now(c) }; val now = ctx.store.pref("icon").ifEmpty { real }
     PageList("App icon") { item { Txt("Tap one to use it. It changes when you leave the app and can take a few seconds. On some phones you have to place it on the home screen again.", T.small, pal.dim, Modifier.padding(horizontal = 6.dp)) }
         ICONS.groupBy { it.design }.forEach { (d, l) -> item(key = d) { Panel(pad = 14.dp, rise = false) { Txt(d, T.h3, pal.dim, Modifier.padding(start = 4.dp, bottom = 12.dp)); Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { l.forEach { i -> val on = i.alias == now
