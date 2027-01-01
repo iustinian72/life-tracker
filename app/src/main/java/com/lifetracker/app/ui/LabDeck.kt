@@ -27,7 +27,7 @@ internal val DARKINK = Old.c14161B; private val R12 = TINY
 
 /** What your lab has done so far. */
 @Composable fun LabHead(ctx: Ctx, board: List<LabRow>, rank: LabRank) { val days = remember(ctx.snap) { ctx.data.trials.sumOf { ctx.e.labPoints(it).size } }; val dim = pal.dim
-    Block { Txt("Don't trust the hype. Test it on yourself.", T.h2); Row(Modifier.fillMaxWidth().padding(top = 12.dp)) { listOf("${ctx.data.trials.size}" to "experiments", Fmt.n0(days.toDouble()) to "days of evidence", "${board.count { it.mark == Mark.S || it.mark == Mark.A }}" to "that help").forEach { (v, n) -> Column(Modifier.weight(1f)) { Txt(v, T.h1); if (' ' in n) Txt(n, T.small, dim) else Fit(n, T.small, dim) } } }
+    Block { Txt("Don't trust the hype. Test it on yourself.", T.h2); Row(Modifier.fillMaxWidth().padding(top = 12.dp)) { listOf("${ctx.data.trials.size}" to "experiments", Fmt.n0(days.toDouble()) to "days of evidence", "${board.count { it.mark == Mark.S || it.mark == Mark.A }}" to "that help").forEach { (v, n) -> Column(Modifier.weight(1f).padding(end = 8.dp)) { Txt(v, T.h1); if (' ' in n) Txt(n, T.small, dim) else Fit(n, T.small, dim) } } }
         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Science, null, tint = pal.go); Column(Modifier.weight(1f).padding(start = 12.dp)) { Txt(rank.title, T.h3); BlockBar(rank.share.toDouble(), pal.go, Modifier.padding(vertical = 6.dp), h = 10.dp); Txt(if (rank.to == null) "${Fmt.n0(rank.points.toDouble())} points" else "${rank.points} of ${rank.to} points", T.tiny, dim) } } } }
 
 /** How it could work: a chain of small pictures, and what others found. */

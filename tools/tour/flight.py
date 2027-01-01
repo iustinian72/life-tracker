@@ -16,7 +16,18 @@ atexit.register(lambda: print("crash",[l for l in sh("logcat","-d","-b","crash")
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061220002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
 begin(); start(4); page("Moonshot"); pic("moonshot-plan"); down(1); pic("moonshot-plan-2")
 text("motion","calm")
-page("Settings"); down(4); hit("ample data",9,16); start(5); text("edition","ACE"); start(6)
+def sample():
+    """Turns the sample data on and looks whether it really is. Small steps down, so that the button is never jumped over."""
+    for _ in range(3):
+        page("Settings",5)
+        for _ in range(26):
+            if any("viewing sample data" in t for t,_ in nodes()): return True
+            b=[b for t,b in nodes() if "ample data" in t and 60<b[1] and b[3]<LOW]
+            if b: at(b[0],9); continue
+            sh("shell","input","swipe","540","1600","540","700","400"); time.sleep(.7)
+        back()
+    print("NO SAMPLE DATA, the pictures show an empty app"); return False
+sample(); start(5); text("edition","ACE"); start(6)
 def up(n=1):
     for _ in range(n): sh("shell","input","swipe","540","900","540","1900","250"); time.sleep(.6)
 def moon():
