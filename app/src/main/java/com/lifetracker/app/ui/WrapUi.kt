@@ -26,7 +26,7 @@ import com.lifetracker.app.engine.*
 import kotlinx.coroutines.*
 import kotlin.math.*
 
-private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 private fun mName(d: Int) = MONTHS[d.date().monthValue - 1]
 private fun dark(c: Color, k: Float = .5f) = Color(c.red * k, c.green * k, c.blue * k)
 private fun Cat.pair(k: Float = .5f) = c to dark(c, k)

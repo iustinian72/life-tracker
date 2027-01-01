@@ -3,6 +3,8 @@ package com.lifetracker.app.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,14 +29,19 @@ import kotlin.math.*
 /** Seven category tabs: tap a bullet or swipe. */
 @Composable
 fun LineScreen(start: Cat) {
-    if (LocalPlain.current) { LiteLine(start) { LinePage(start) }; return }
+    if (LocalPlain.current) { LiteLine(start) { LinePage(start, rememberLazyListState(), 0.dp) }; return }
     val ctx = LocalCtx.current; val cats = ctx.cats; val at = max(0, cats.indexOf(start)); val pager = rememberPagerState(at) { cats.size }; val cur = cats[pager.currentPage.coerceIn(cats.indices)]; val scope = rememberCoroutineScope()
     LaunchedEffect(start) { if (pager.currentPage != at) pager.scrollToPage(at) }
     LaunchedEffect(pager.settledPage) { val c = cats[pager.settledPage.coerceIn(cats.indices)]; if (ctx.store.pref("line") != c.name) ctx.store.setPref("line", c.name); if (ctx.nav.top != Page.Line(c) && ctx.nav.top is Page.Line) ctx.nav.replace(Page.Line(c)) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(pal.card).statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp).height(62.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { cats.forEachIndexed { n, c -> val on = c == cur; val z by androidx.compose.animation.core.animateDpAsState(if (on) 46.dp else 34.dp, androidx.compose.animation.core.spring(.45f, 420f), label = ""); val v = ctx.e[S.of(c)][ctx.e.li]
-            Column(Modifier.weight(1f).semantics { selected = on; role = Role.Tab; spoken = "${c.label}, score ${Fmt.n0(v)}" }.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { scope.launchPage(pager, n) }, Arrangement.Center, Alignment.CenterHorizontally) { Bullet(c, z); Box(Modifier.padding(top = 4.dp).size(if (on) 18.dp else 7.dp, 5.dp).clip(BLOB).background(Level.score(v, ctx.e.target(c)).let { if (it == 0) pal.line else LEVELS[it] })) } } }
-        HorizontalPager(pager, Modifier.weight(1f), beyondViewportPageCount = 0) { k -> val c = cats[k.coerceIn(cats.indices)]; Box(Modifier.graphicsLayer { val o = (pager.currentPage - k + pager.currentPageOffsetFraction).coerceIn(-1f, 1f); val z = 1 - .1f * abs(o); scaleX = z; scaleY = z; alpha = 1 - .4f * abs(o) }) { CompositionLocalProvider(LocalTint provides c.mark) { LinePage(c) } } }
+    val lists = cats.map { key(it) { rememberLazyListState() } }; val g = flightNow(ctx); var high by remember { mutableIntStateOf(0) }; val room = with(androidx.compose.ui.platform.LocalDensity.current) { high.toDp() }
+    // the sky and the areas go up with the page that is on, and come along while a finger moves between two of them
+    fun up(i: Int) = lists[i.coerceIn(lists.indices)].let { if (it.firstVisibleItemIndex > 0) high else min(high, it.firstVisibleItemScrollOffset) }
+    fun lift(): Int { val f = pager.currentPageOffsetFraction; val n = pager.currentPage; return (up(n) * (1 - abs(f)) + up(n + sign(f).toInt()) * abs(f)).roundToInt() }
+    val small by remember(lists) { derivedStateOf { high > 0 && lift() > high * .62f } }; val list = lists[pager.currentPage.coerceIn(cats.indices)]; val m = ctx.snap.money; val v = ctx.e[S.of(cur)][ctx.e.li]
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { k -> val c = cats[k.coerceIn(cats.indices)]; Box(Modifier.graphicsLayer { val o = (pager.currentPage - k + pager.currentPageOffsetFraction).coerceIn(-1f, 1f); val z = 1 - .1f * abs(o); scaleX = z; scaleY = z; alpha = 1 - .4f * abs(o) }) { CompositionLocalProvider(LocalTint provides c.mark) { LinePage(c, lists[k.coerceIn(cats.indices)], room) } } }
+        Column(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, -lift()) }.onSizeChanged { high = it.height }.scrollable(list, androidx.compose.foundation.gestures.Orientation.Vertical, reverseDirection = true)) { SkyHead(cur.short, if (cur == Cat.FIN) "${MONTHS[ctx.today.date().monthValue - 1]}, day ${m.dom} of ${m.dim}" else if (v.ok) (if (ctx.e.li == ctx.e.ti) "${Fmt.n0(v)} points today" else "${Fmt.n0(v)} points yesterday") else "Not scored yet", g); AreaTabs(ctx, cats, cur) { scope.launchPage(pager, it) } }
+        androidx.compose.animation.AnimatedVisibility(small, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) { if (cur == Cat.FIN && m.known) SmallHead(Fmt.n0(m.safeToSpend) + " lei", "left today", g, cur.line) else SmallHead(if (v.ok && cur != Cat.FIN) Fmt.n0(v) else cur.short, if (v.ok && cur != Cat.FIN) cur.short else "", g, cur.line) }
     }
 }
 private fun kotlinx.coroutines.CoroutineScope.launchPage(p: PagerState, i: Int) { launch { p.animateScrollToPage(i) } }
@@ -54,17 +61,18 @@ return when (s) {
 private fun tgt(v: Double, u: String) = if (v.ok) "${Fmt.n0(v)} $u" else "not set"
 
 @Composable
-private fun LinePage(c: Cat) {
+private fun LinePage(c: Cat, list: LazyListState, room: androidx.compose.ui.unit.Dp) {
     val ctx = LocalCtx.current; var tab by rememberSaveable(c) { mutableStateOf(if (c == Cat.HABITS) "Today" else if (c == Cat.FIN && !ctx.store.lite) "Overview" else if (ctx.store.edition == Edition.ACE) "Numbers" else "In short") }; var tx by remember { mutableStateOf<Tx?>(null) }; var m by remember { mutableStateOf<S?>(null) }; var find by rememberSaveable { mutableStateOf("") }; var type by rememberSaveable { mutableStateOf("All") }; if (c == Cat.FIN) LaunchedEffect(finTab) { if (finTab.isNotEmpty()) { tab = finTab; finTab = "" } }
-    val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> if (ctx.store.edition == Edition.ACE) listOf("Numbers", "Charts", "Days") else listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val plain = LocalPlain.current; val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> if (ctx.store.edition == Edition.ACE) listOf("Numbers", "Charts", "Days") else listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(start = 10.dp, end = 10.dp, top = if (room > 0.dp) 0.dp else 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!plain) item(key = "room") { Spacer(Modifier.height(room)) }
         if (ctx.hint("line")) item { Hint(ctx, "line") }
-        if (!ctx.store.lite && !young(ctx)) item { ScoreHead(ctx, c) }
+        if (!ctx.store.lite && !young(ctx) && c != Cat.FIN) item { ScoreHead(ctx, c) }
         if (tabs.size > 1) item { Tabs(tabs, tab, c.c, c.on) { tab = it } }
         when {
             tab == "In short" && ctx.store.lite && c == Cat.FIN -> liteMoney(ctx)
             tab == "In short" -> catShort(ctx, c) { m = it }
-            c == Cat.FIN -> moneyTabs(ctx, tab, find, { find = it }, type, { type = it }) { tx = it }
+            c == Cat.FIN -> moneyTabs(ctx, tab, { tab = it }, find, { find = it }, type, { type = it }) { tx = it }
             tab == "Charts" -> catCharts(ctx, c)
             tab == "Days" -> days(ctx, c)
             c == Cat.HABITS -> habitTabs(ctx, tab)
@@ -80,11 +88,11 @@ private fun LinePage(c: Cat) {
 @Composable fun MetricScores(ctx: Ctx, c: Cat) = Panel { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.Grade); Txt("Metric scores", T.h2, m = Modifier.padding(start = 12.dp)) }; Txt("How each metric feeds this category, last day and 30 days", T.small, pal.dim); M.entries.filter { it.cat == c && ctx.data.shows(it) }.forEach { x -> val v = ctx.e[x][ctx.e.li]; val lv = Level.higher(v, 100.0); Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(4.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { iconFor(x.label)?.let { Icon(it, null, Modifier.size(20.dp), tint = c.mark); Spacer(Modifier.width(8.dp)) }; Column(Modifier.weight(1f)) { Txt(x.label, T.h3); Txt("30 days ${Fmt.n0(ctx.e.mean(ctx.e[x], 30))}, weight ${Fmt.trim(ctx.data.num(x.weight))}", T.small, pal.dim) }; LevelTag(Fmt.n0(v), lv) }; Bar(v / 100, if (lv > 0) tone(lv).fill else pal.line, h = 8.dp) } } }
 
 @Composable fun ScoreHead(ctx: Ctx, c: Cat) { val e = ctx.e; val s = S.of(c); val t = ctx.snap.ins.trends.first { it.s == s }; val v = e[s][e.li]; val lv = Level.score(v, e.target(c)); val bold = T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    Panel(color = c.c, on = c.on) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(c.icon, null, Modifier.pop().size(28.dp)); Txt(c.short, T.h1.copy(fontSize = T.h2.fontSize * 1.2f), m = Modifier.padding(start = 12.dp).weight(1f, false), max = 1); InfoDot(c.short, true); CatShare(ctx, c) }; Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) { if (lv > 0) { Icon(markIcon(levelMark(lv))!!, null, Modifier.size(18.dp)); Txt(LEVEL_NAMES[lv], bold, m = Modifier.padding(start = 4.dp)) } else Txt("Not scored yet", bold) }
-            if (t.weekPulse.ok) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (abs(t.weekPulse) <= .05) Icons.Rounded.DragHandle else if (t.weekPulse > 0) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown, null, Modifier.size(18.dp)); Txt(pulse(t.weekPulse, "last week"), bold, m = Modifier.padding(start = 4.dp), max = 1) } }
-            Ring(v / 100, onto(c.c), 104.dp, onto(c.c).copy(alpha = .22f), 9.dp) { Column(horizontalAlignment = Alignment.CenterHorizontally) { if (ctx.store.pref("words") == "1") Icon(c.icon, null, Modifier.size(38.dp)) else Count(v, T.huge); Txt(if (e.li == e.ti) "today" else "yesterday", T.tiny) } } }
-        if (ctx.store.pref("words") != "1") Spacer(Modifier.height(12.dp)); if (ctx.store.pref("words") != "1") Row(Modifier.fillMaxWidth().clip(R20).background(Color.White.copy(alpha = .16f)).padding(vertical = 8.dp)) { listOf("7 days" to e.mean(s, 7), "30 days" to e.mean(s, 30), "Year" to (ctx.snap.ins.years.lastOrNull()?.avgs?.get(s.ordinal) ?: NA), "Target" to e.target(c)).forEach { (l, x) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Count(x, T.h2); Txt(l, T.tiny, max = 1) } } } } }
+    val word = if (lv > 0) tone(lv).text else pal.dim; val nums = ctx.store.pref("words") != "1"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (nums) Count(v, T.giant) else Icon(c.icon, null, Modifier.size(52.dp), tint = c.line)
+            Column(Modifier.weight(1f).padding(start = 16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (lv > 0) { Icon(markIcon(levelMark(lv))!!, null, Modifier.size(18.dp), tint = word); Txt(LEVEL_NAMES[lv], T.h3, word, Modifier.padding(start = 4.dp), 1) } else Txt("Not scored yet", T.h3, word, max = 1) }; if (t.weekPulse.ok) Txt(pulse(t.weekPulse, "last week"), T.small, pal.dim, max = 2) }; InfoDot(c.short); CatShare(ctx, c) }
+        BlockBar(v / 100, c.line, Modifier.padding(top = 10.dp), mark = e.target(c) / 100)
+        if (nums) Row(Modifier.fillMaxWidth().padding(top = 10.dp)) { listOf("7 days" to e.mean(s, 7), "30 days" to e.mean(s, 30), "Year" to (ctx.snap.ins.years.lastOrNull()?.avgs?.get(s.ordinal) ?: NA), "Target" to e.target(c)).forEach { (l, x) -> Column(Modifier.weight(1f)) { Count(x, T.h2); Txt(l, T.small, pal.dim, max = 1) } } } } }
 fun pulse(p: Double, than: String) = if (abs(p) <= .05) "About the same as $than" else "${if (p > 0) "Up" else "Down"} ${Fmt.pct(abs(p))} on $than"
 
 @Composable fun MetricCard(ctx: Ctx, s: S, c: Cat, onClick: () -> Unit) { val e = ctx.e; val t = ctx.snap.ins.trends[s.ordinal]; val v = e[s][e.li]; val g = goalText(ctx, s); val lv = e.level(s, v, e.li)

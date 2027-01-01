@@ -22,7 +22,6 @@ import com.lifetracker.app.engine.*
 import kotlin.math.*
 
 private val FC = Cat.FIN
-private class Quad(val label: String, val value: String, val share: Double, val level: Int)
 val KIND get() = mapOf("Need" to Old.c276DF9, "Planned want" to Old.c12883D, "Impulse" to Old.cCC1F42)
 /** Fixed colour per expense category; from the eighth on, categories fold into Other. */
 private val CATC get() = if (MONO) List(7) { Cat.FIN.c.copy(alpha = 1f - it * .11f) } else CATC7; private val CATC7 = listOf(0xFF12883D, 0xFFCC1F42, 0xFF276DF9, 0xFFD46E00, 0xFF8B4DF0, 0xFF007781, 0xFFE6399F).map { Color(it) }; private val OTHER = Old.c9AA8A6
@@ -76,26 +75,9 @@ private fun q0(find: String, type: String) = find.isBlank() && type == "All"
 /** Text box with a magnifier and a clear button. */
 @Composable fun Search(v: String, hint: String, on: (String) -> Unit) = Row(Modifier.fillMaxWidth().clip(BLOB).background(pal.card).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Search, null, tint = LocalTint.current ?: pal.go); Box(Modifier.weight(1f).padding(vertical = 16.dp, horizontal = 12.dp)) { if (v.isEmpty()) Txt(hint, T.body, pal.dim, max = 1); androidx.compose.foundation.text.BasicTextField(v, on, Modifier.fillMaxWidth().semantics { contentDescription = tr(hint) }, textStyle = T.body.copy(color = pal.ink), singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(pal.go)) }; if (v.isNotEmpty()) RoundBtn(Icons.Rounded.Close, "Clear search", Color.Transparent, pal.dim, 40.dp) { on("") } }
 
-fun LazyListScope.moneyTabs(ctx: Ctx, tab: String, find: String = "", setFind: (String) -> Unit = {}, type: String = "All", setType: (String) -> Unit = {}, edit: (Tx) -> Unit) { when (tab) { "Overview" -> overview(ctx, edit); "Money Log" -> moneyLog(ctx, find, setFind, type, setType, edit); "Budgets" -> budgets(ctx); "Subscriptions" -> subsTab(ctx); "Pots" -> pots(ctx); "Net worth" -> worth(ctx); "Laws" -> moneyLaws(ctx); "Charts" -> moneyCharts(ctx) } }
+fun LazyListScope.moneyTabs(ctx: Ctx, tab: String, go: (String) -> Unit = {}, find: String = "", setFind: (String) -> Unit = {}, type: String = "All", setType: (String) -> Unit = {}, edit: (Tx) -> Unit) { when (tab) { "Overview" -> moneyTop(ctx, go, edit); "Money Log" -> moneyLog(ctx, find, setFind, type, setType, edit); "Budgets" -> budgets(ctx); "Subscriptions" -> subsTab(ctx); "Pots" -> pots(ctx); "Net worth" -> worth(ctx); "Laws" -> moneyLaws(ctx); "Charts" -> moneyCharts(ctx) } }
 
-/** A number with its level and how far along it is. */
-@Composable private fun QuadTile(q: Quad, m: Modifier) { val t = tone(q.level); Panel(m, if (q.level > 0) t.soft else pal.card, if (q.level > 0) t.text else pal.ink, 16.dp) { Row(verticalAlignment = Alignment.CenterVertically) { iconFor(q.label)?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }; Txt(q.label, T.small, m = Modifier.weight(1f), max = 1); markIcon(levelMark(q.level))?.let { Icon(it, LEVEL_NAMES[q.level], Modifier.size(16.dp)) } }; Roll(q.value, T.h2); Spacer(Modifier.height(6.dp)); Bar(q.share, if (q.level > 0) t.fill else FC.c, h = 8.dp, bg = if (q.level > 0) t.text.copy(alpha = .16f) else pal.line) } }
-
-/** What is left to spend, four numbers and the calendar. The rest is under Budgets. */
-private fun LazyListScope.overview(ctx: Ctx, edit: (Tx) -> Unit) {
-    val m = ctx.snap.money; val n = m.now; val tb = m.totalBudget
-    item { var why by remember { mutableStateOf(false) }; if (why) SafeSheet(ctx) { why = false }; Panel(color = FC.c, on = FC.on, onClick = { why = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.VerifiedUser, null); Txt("Safe to spend today", T.h3, m = Modifier.padding(start = 8.dp).weight(1f)); Txt("Why?", T.small) }; if (m.known) Count(m.safeToSpend, T.giant, fmt = { Fmt.n0(it) + " lei" }) else Txt("–", T.giant); Txt(if (!m.known) "Set a budget or your balance, and this becomes a real number." else "${m.daysLeft + 1} days left this month. Usual day: ${Fmt.n0(m.usualDaily)} lei." + if (m.billsLeft > 0) " ${Fmt.n0(m.billsLeft)} lei are kept for bills." else "", T.small) } }
-    if (!ctx.store.demo && ctx.data.checkinDue(ctx.today)) item { CheckinCard(ctx) } else if (!m.walletSet) item { Panel(pad = 14.dp, onClick = { ctx.nav.go(Page.Sub("Money check-in")) }) { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.AccountBalanceWallet, FC.mark); Txt("Type your balances once so this number is right.", T.h3, m = Modifier.weight(1f).padding(horizontal = 12.dp)); Icon(Icons.Rounded.ChevronRight, null, tint = pal.dim) } } }
-    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BigButton("Add a purchase", FC.c, FC.on, Modifier.weight(1f), Icons.Rounded.Add) { ctx.quick("Expense") }; BigButton("Can I afford it?", pal.card, pal.ink, Modifier.weight(1f), Icons.Rounded.QuestionAnswer) { ctx.quick("Afford") } } }
-    item { CaughtCard(ctx) }
-    item { ComingCard(ctx) }
-    item { Duo(listOf(Quad("Spent this month", Fmt.n0(n.spent) + " lei", if (tb.ok) n.spent / tb else NA, if (tb.ok) Level.lower(n.spent, tb * m.dom / m.dim) else 0), Quad("Budget left", if (tb.ok) Fmt.n0(tb - n.spent) + " lei" else "No budget", if (tb.ok) 1 - n.spent / tb else NA, if (tb.ok) (if (n.spent > tb) 1 else if (m.monthEnd > tb) 2 else 5) else 0),
-        Quad("A day until the month ends", if (tb.ok) Fmt.n0(max(0.0, (tb - n.spent) / (m.daysLeft + 1))) + " lei" else "No budget", NA, 0), Quad("Net worth", Fmt.n0(m.net) + " lei", m.inPots / m.net, if (m.net > 0) 5 else 1))) { q, mod -> QuadTile(q, mod) } }
-    item { SpendCalendar(ctx) }
-    item { BriefCard(ctx.snap.say.of(Cat.FIN).filter { "mpulse" !in it.text && "avings rate" !in it.text }, title = "In short") }
-}
-
-@Composable private fun SpendCalendar(ctx: Ctx) { val e = ctx.e; val m = ctx.snap.money; var back by remember { mutableIntStateOf(0) }; val d0 = ctx.today.date().withDayOfMonth(1).minusMonths(back.toLong()); val b = e.totalBudget(d0.ep()) / d0.lengthOfMonth()
+@Composable fun SpendCalendar(ctx: Ctx) { val e = ctx.e; val m = ctx.snap.money; var back by remember { mutableIntStateOf(0) }; val d0 = ctx.today.date().withDayOfMonth(1).minusMonths(back.toLong()); val b = e.totalBudget(d0.ep()) / d0.lengthOfMonth()
     Panel(pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { RoundBtn(Icons.Rounded.ChevronLeft, "Month before", pal.sunk, size = 44.dp) { back++ }; Txt("Spending, ${Fmt.month(d0.ep())}", T.h3, m = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center); RoundBtn(Icons.Rounded.ChevronRight, "Month after", pal.sunk, size = 44.dp) { back = max(0, back - 1) } }
         Row(Modifier.padding(vertical = 6.dp)) { Fmt.WD.forEach { Txt(it, T.tiny, pal.dim, Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center) } }
         val off = d0.dayOfWeek.value - 1; val n = d0.lengthOfMonth(); for (w in 0 until (off + n + 6) / 7) Row(Modifier.padding(bottom = 4.dp)) { for (k in 0..6) { val x = w * 7 + k - off + 1; if (x !in 1..n) { Spacer(Modifier.weight(1f)); continue }; val d = d0.ep() + x - 1; val i = e.idx(d); val v = if (i in 0 until e.n) e[S.SPENT][i] else NA
