@@ -4,10 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import com.lifetracker.app.R
 
-/** One launcher icon. Written by tools/icons.mjs, so change it there. */
+/** One launcher icon. The first is the app's own, drawn by tools/moonicon.py; the others came from tools/icons.mjs. */
 class Ico(val alias: String, val design: String, val look: String, @DrawableRes val art: Int, val bg: Color)
 val ICONS = listOf(
-    Ico(".MainActivity", "Pulse", "Spectrum", R.drawable.i_pulse_rainbow, Old.c101014),
+    Ico(".MainActivity", "Life Tracker", "On the Moon", R.drawable.i_moon, Old.c0B0E18),
+    Ico(".icon.PulseFirst", "Pulse", "Spectrum", R.drawable.i_pulse_rainbow, Old.c101014),
     Ico(".icon.PulseMonochrome", "Pulse", "Monochrome", R.drawable.i_pulse_mono, Old.cFFFFFF),
     Ico(".icon.PulseAccent", "Pulse", "Accent", R.drawable.i_pulse_accent, Old.c16240B),
     Ico(".icon.PulseDuotone", "Pulse", "Duotone", R.drawable.i_pulse_duo, Old.c3A0F2B),
