@@ -32,10 +32,10 @@ object Cues { const val CH = "flight"; const val LIVE = "live"; private const va
     private fun open(c: Context, to: String, n: Int) = PendingIntent.getActivity(c, n, Intent(c, AppActivity::class.java).putExtra("go", if (to == "moon") "page:Moonshot" else to).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun act(c: Context, k: String, n: Int) = PendingIntent.getBroadcast(c, n, Intent(c, WidgetTap::class.java).setAction("cue:$k"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun channel(c: Context, id: String, name: String, level: Int) = c.getSystemService(NotificationManager::class.java).also { m -> m.createNotificationChannel(NotificationChannel(id, tr(name), level).apply { if (id == LIVE) setShowBadge(false) }) }
-    private fun hidden(c: Context, ch: String) = Notification.Builder(c, ch).setSmallIcon(R.drawable.n_ship).setColor(HOT).setContentTitle("Life Tracker").setContentText(tr("A reminder for you")).build()
+    private fun hidden(c: Context, ch: String) = Notification.Builder(c, ch).setSmallIcon(R.drawable.n_ship).setColor(HOT).setContentTitle("Life Tracker").setContentText(DogNote.secret(c)).build()
 
     fun post(c: Context, q: Cue, id: Int = ID) { val m = channel(c, CH, "Your flight", NotificationManager.IMPORTANCE_DEFAULT); val b = Notification.Builder(c, CH).setSmallIcon(R.drawable.n_ship).setColor(HOT).setContentTitle(tr(q.title)).setContentText(tr(q.text)).setAutoCancel(true).setContentIntent(open(c, q.open, 520)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden(c, CH)).setCategory(Notification.CATEGORY_REMINDER)
-        if (q.sub.isNotEmpty()) b.setSubText(tr(q.sub)); dress(c, b, q.title, q.text, q.part, q.sub, q.marks)
+        if (q.sub.isNotEmpty()) b.setSubText(tr(q.sub)); b.dog(c, if (q.part >= 0) "flight" else q.kind, q.min); dress(c, b, q.title, q.text, q.part, q.sub, q.marks)
         q.acts.forEachIndexed { i, a -> val t = when (a) { "held" -> "Held it"; "small" -> "Enough today"; else -> "In an hour" }; b.addAction(Notification.Action.Builder(null as Icon?, tr(t), if (a == "later") PendingIntent.getBroadcast(c, 530, Intent(c, CueReceiver::class.java).setAction("$ACTION.LATER").putExtra("q", q.json().toString()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else act(c, a, 531 + i)).build()) }
         m.notify(id, b.build()) }
     /** The bar: Android 16 has one of its own with the ship travelling on it, older versions get ours as a picture. */

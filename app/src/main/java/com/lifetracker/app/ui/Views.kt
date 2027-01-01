@@ -48,6 +48,7 @@ fun ThemeView.calm(x: Int, y: Int, h: Int): Int { val c = at(x, y, h); if (c !in
 fun ThemeView.near(r: Int): StandIn? = stands.minByOrNull { abs(it.r - r) }
 
 /** "Always show the Moon": for people who want the real one in every theme. */ const val OUR_MOON = "ourmoon"
+/** The same, for the whole app. The setup comes before there is anything to ask. */ val MOON_ONLY = mutableStateOf(false)
 
 /** A piece of the view for the list of themes, with what it flies to. */
 @Composable fun ViewTile(name: String, m: Modifier) { val c = LocalContext.current; var box by remember { mutableStateOf(IntSize.Zero) }; val g = LocalDensity.current.grid().toInt().coerceAtLeast(1); val w = (box.width + g - 1) / g; val h = (box.height + g - 1) / g

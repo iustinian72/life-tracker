@@ -58,7 +58,7 @@ private val FC_TEXT: Color @Composable get() = Cat.FIN.mark
 
 /** What was spent up to each day, and the plan as a dotted line. [end]: also where the month is heading. */
 @Composable fun MonthLine(p: MonthPace, end: Boolean = false) { val plan = if (p.budget.ok) listOf(0.0, p.budget) else p.before.toList(); val v = listOf(0.0) + p.now.toList() + List(p.dim - p.dom) { NA }
-    StepLine(v, FC_LINE, Modifier.fillMaxWidth().height(if (end) 150.dp else 110.dp).padding(top = 8.dp), tr("Spent ${lei(p.spent)}") + if (p.budget.ok) ", " + tr("budget ${lei(p.budget)}") else "", true, plan, false, if (end && p.dom < p.dim && p.end.ok) p.lo to p.hi else null); Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
+    StepLine(v, FC_LINE, Modifier.fillMaxWidth().height(if (end) 150.dp else 110.dp).padding(top = 8.dp), tr("Spent ${lei(p.spent)}") + if (p.budget.ok) ", " + tr("budget ${lei(p.budget)}") else "", true, plan, false, end = if (end && p.dom < p.dim && p.end.ok) p.lo to p.hi else null); Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
     Row(Modifier.padding(top = 4.dp)) { Txt("1", T.small, pal.dim, Modifier.weight(1f), raw = true); Txt("${lei(p.spent)} spent", T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), FC_TEXT); Txt("${p.dim}", T.small, pal.dim, Modifier.weight(1f), align = TextAlign.End, raw = true) } }
 private fun monthShares(ctx: Ctx, m: Money) = shares(m.exp.filter { it.date >= m.mStart }.groupBy { it.category.ifBlank { "Other" } }.mapValues { (_, v) -> v.sumOf { it.amount } }, ctx.data.categories)
 /** The month as a pie with its names. A tap on a slice or a name pulls it out. */

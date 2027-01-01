@@ -84,7 +84,7 @@ private fun stops(g: Campaign): List<Float> = listOf(.4f, .65f) + g.tree.filter 
 // ---------- tonight ----------
 /** What the flight asks of this evening, and how much of the day is still open. */
 @Composable private fun TonightRow(ctx: Ctx, x: Glance, g: Campaign?) { var open by rememberSaveable { mutableStateOf(false) }; val l = ctx.store.day(ctx.today); val held = g?.now?.held == true; val q = g?.goal
-    val near = g?.takeIf { !it.due }?.let { c -> val a = c.moves.lastOrNull()?.takeIf { it.day == ctx.today }?.ground ?: return@let 0.0; val b = c.moves.getOrNull(c.moves.size - 2)?.ground ?: 0.0; (a - b) * c.c.goal.km } ?: 0.0
+    val near = g?.takeIf { !it.due }?.let { closer(it, ctx.today) } ?: 0.0
     val (a, b, win) = when { g == null -> if (l.plan.isNotBlank()) Triple("One thing for today", l.plan, l.planDone == true) else Triple("Today", if (x.part == DayPart.DONE) "Everything is in" else if (x.put == 0) "Nothing is in yet" else "${x.put} of ${x.all} are in", false)
         g.due -> Triple("The time is up", "See how far you came", false); g.signal != null -> Triple("Something to decide", g.signal!!.signal.title, false); g.arrived -> Triple(g.c.name, "You can land", false)
         x.part == DayPart.DONE && near >= 1 -> Triple(g.c.name, "+${way(near)} closer today", true); q == null -> Triple(g.c.name, "What comes next is up to you", false)
