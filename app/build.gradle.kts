@@ -61,5 +61,5 @@ dependencies {
     testImplementation("org.json:json:20240303")
 }
 
-// the compiler of JDK 21.0.8 crashes on one achievement (C2, SportyKt); the tests run that file uncompiled
-tasks.withType<Test>().configureEach { maxParallelForks = 3; jvmArgs("-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,com.lifetracker.app.engine.SportyKt::*"); (project.findProperty("ltExport") as String?)?.let { systemProperty("ltExport", it) } }
+// the compiler of JDK 21.0.8 crashes now and then on two files (C2: an achievement in SportyKt, a list in PagesKt); the tests run them uncompiled
+tasks.withType<Test>().configureEach { maxParallelForks = 3; jvmArgs("-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,com.lifetracker.app.engine.SportyKt::*", "-XX:CompileCommand=exclude,com.lifetracker.app.engine.PagesKt::*"); (project.findProperty("ltExport") as String?)?.let { systemProperty("ltExport", it) } }
