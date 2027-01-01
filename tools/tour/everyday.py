@@ -69,10 +69,12 @@ for p in PARTS:
     if p=="show":
         # the end of a day, one picture after the other, and a message on the lock screen
         home("2145",1); start(4,"log"); raw("log-end-0")
-        for _ in range(45):
-            if "Done" in words(): break
-            down(1)
-        raw("log-end"); hit("Done",0,exact=True)
+        was=[]; # down to the very end: a word like "Done" also stands at a ticked row
+        for _ in range(60):
+            now=words()
+            if now==was: break
+            was=now; down(1)
+        raw("log-end"); l=[b for t,b in nodes() if t=="Done"]; l and at(max(l,key=lambda b:b[1]),0)
         for i in range(12): shot(os.path.join(O,"finale-%02d.png"%i))
         time.sleep(3); raw("finale-end"); sh("shell","am","force-stop",P)
         sh("shell","am","broadcast","-a","com.lifetracker.app.TRY","-n",P+"/.ReminderReceiver"); time.sleep(3); sh("shell","cmd","statusbar","expand-notifications"); time.sleep(2); shot(os.path.join(O,"message.png")); print(sh("shell","dumpsys notification --noredact | grep -A12 lifetracker | head -40")); sh("shell","cmd","statusbar","collapse")
