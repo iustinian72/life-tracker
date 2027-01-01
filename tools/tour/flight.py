@@ -16,7 +16,7 @@ atexit.register(lambda: print("crash",[l for l in sh("logcat","-d","-b","crash")
 sh("root"); time.sleep(2); sh("uninstall",P); sh("shell","settings","put","global","auto_time","0"); sh("shell","date","061220002027.00"); print(sh("install",D,t=150)[-9:]); sh("shell","pm","grant",P,"android.permission.POST_NOTIFICATIONS"); sh("shell","settings","put","global","animator_duration_scale","0"); start(9); hit('English',2)
 begin(); start(4); page("Moonshot"); pic("moonshot-plan"); down(1); pic("moonshot-plan-2")
 text("motion","calm")
-page("Settings"); down(5); hit("ample data",8,8); start(5); text("edition","ACE"); start(6)
+page("Settings"); down(4); hit("ample data",9,16); start(5); text("edition","ACE"); start(6)
 def up(n=1):
     for _ in range(n): sh("shell","input","swipe","540","900","540","1900","250"); time.sleep(.6)
 def moon():
