@@ -23,7 +23,7 @@ import kotlin.math.*
 
 enum class Fx { NONE, STARS, SNOW, LIGHTS, SUN, PETALS, EGGS, LEAVES, FIREWORKS, HEARTS, TASSELS, BATS, RAIN, FIREFLIES, INK, WAVES, GROVE, FIGS }
 /** A whole look: paper, buttons and seven category colours, each in a light and a dark version. */
-class Scheme(val name: String, val special: Boolean, val fx: Fx, val cats: List<Color>, val light: Pal, val dark: Pal, /** Serious: dark by itself, sharp, and without play. */ val stern: Boolean = false, /** The seven at night, where they differ. */ val night: List<Color> = cats)
+class Scheme(val name: String, val special: Boolean, val fx: Fx, val cats: List<Color>, val light: Pal, val dark: Pal, /** Serious: dark by itself, sharp, and without play. */ val stern: Boolean = false, /** The seven at night, where they differ. */ val night: List<Color> = cats, /** The seven for lines and words at night, where a theme has its own for that. */ val lines: List<Color>? = null)
 
 fun contrast(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y = b.luminance() + .05f; return max(x, y) / min(x, y) }
 /** Darkens a colour until white text on it is easy to read. */
@@ -39,7 +39,7 @@ private fun mix(name: String, fx: Fx, h: Float, s: Float, btn: Long, vararg c: L
 
 /** Order of colours: health, nutrition, productivity, mood, screen, habits, finances. */
 val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat.entries.map { Color(it.color) }, LightPal, DarkPal),
-    Scheme(NIGHT_LOOK, false, Fx.STARS, listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }, Pal(false, Color(0xFFF3F5FA), Color(0xFFFFFFFF), Color(0xFFE6EAF3), Color(0xFF0A0F1C), Color(0xFF4F5A70), Color(0xFFD3DAE8), Color(0xFFB23A12), Color(0xFFC2410C)), Pal(true, Color(0xFF05070C), Color(0xFF0D121C), Color(0xFF182237), Color(0xFFF3F5FA), Color(0xFFA9B2C2), Color(0xFF232B3A), Color(0xFFFF7D52), Color(0xFFDE4C1D)), true),
+    Scheme(NIGHT_LOOK, false, Fx.STARS, listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }, Pal(false, Color(0xFFF3F5FA), Color(0xFFFFFFFF), Color(0xFFE6EAF3), Color(0xFF0A0F1C), Color(0xFF4F5A70), Color(0xFFD3DAE8), Color(0xFFB23A12), Color(0xFFC2410C)), Pal(true, Hue.page, Hue.card, Hue.sunk, Hue.ink, Hue.dim, Hue.line, Hue.btn, Hue.btn, Hue.onBtn), true, Hue.areas, Hue.areas),
     Scheme(LOCK_LOOK, false, Fx.NONE, listOf(0xFF4F5A93, 0xFF2F6E57, 0xFF2D5FB0, 0xFF86465D, 0xFF7A5C2F, 0xFF6C5187, 0xFF2D6878).map { Color(it) }, Pal(false, Color(0xFFF1F2F4), Color(0xFFFFFFFF), Color(0xFFE8EAED), Color(0xFF0B0D10), Color(0xFF555C65), Color(0xFFD3D7DC), Color(0xFF1F4FE0), Color(0xFF2458FF)), Pal(true, Color(0xFF060708), Color(0xFF0E1013), Color(0xFF191C21), Color(0xFFF4F6F8), Color(0xFF979EA7), Color(0xFF272C33), Color(0xFF8AA4FF), Color(0xFF2458FF)), true), one("Red", 356f), one("Orange", 22f, .82f), one("Yellow", 43f, .9f), one("Green", 148f, .62f), one("Blue", 218f, .8f), one("Purple", 268f, .66f), one("Pink", 328f, .7f),
     mix2("Ocean", 196f, .62f, 0xFF0A6E8F, 0xFF3D5BB8, 0xFF0B7F6B, 0xFF0A6E8F, 0xFFC04A6E, 0xFFA8690B, 0xFF7A56B8, 0xFF1F6F8B), mix2("Forest", 128f, .38f, 0xFF2E6B3E, 0xFF5A5FA8, 0xFF2E6B3E, 0xFF2F6F9A, 0xFFB0485C, 0xFF94650F, 0xFF8A4F8E, 0xFF1F7264), mix2("Sunset", 14f, .68f, 0xFFC4432B, 0xFF7E4BB0, 0xFF3F7D3C, 0xFF2D6CB5, 0xFFC4432B, 0xFFB5610A, 0xFFC23A7A, 0xFF246F78), mix2("Lavender", 258f, .42f, 0xFF6C55B5, 0xFF6C55B5, 0xFF3F7F5C, 0xFF3C74BE, 0xFFB94D86, 0xFF9C6A12, 0xFF9A4FB0, 0xFF2D7682),
     mix2("Coffee", 28f, .34f, 0xFF7B4B2A, 0xFF6A5A9A, 0xFF52762B, 0xFF3D6B8F, 0xFFA6454A, 0xFF9A5B14, 0xFF8C4A72, 0xFF3B6F66), mix2("Mint", 166f, .5f, 0xFF0B7A63, 0xFF4E63B5, 0xFF0B7A63, 0xFF1F73A8, 0xFFC2486B, 0xFFA0690A, 0xFF8552A8, 0xFF1A6C80), mix2("Midnight", 232f, .58f, 0xFF3B4BC0, 0xFF6A4FC4, 0xFF1D7C6A, 0xFF2A69C9, 0xFFB93D78, 0xFFA2660E, 0xFF9340B0, 0xFF2A6582), mix2("Slate", 215f, .08f, 0xFF4A5665, 0xFF6B5B9A, 0xFF3F7A52, 0xFF3F6D9E, 0xFFA84A5E, 0xFF8F6720, 0xFF87558F, 0xFF3C7078),
@@ -73,6 +73,7 @@ fun modeOf(theme: String, scheme: String, lite: Boolean, today: Int) = theme.ifE
 
 /** Category colours in use. Every screen reads them through Cat.c. */
 internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
+/** The seven for lines and words, when the theme has its own. */ internal val LINES = mutableStateOf<List<Color>?>(null)
 val LocalFx = staticCompositionLocalOf { Fx.NONE }
 
 // ---------- the seasons, drawn behind Home ----------

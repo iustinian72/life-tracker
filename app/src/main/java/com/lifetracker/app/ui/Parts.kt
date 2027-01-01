@@ -21,12 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,13 +47,15 @@ import kotlin.math.*
 
 /** True while the theme is a serious one: sharper corners, no play. */
 val STERN = mutableStateOf(false)
-private val SOFT = listOf(28, 20, 16).map { RoundedCornerShape(it.dp) }; private val HARD = listOf(12, 9, 7).map { RoundedCornerShape(it.dp) }; private val EDGE = RoundedCornerShape(10.dp)
-val R28: RoundedCornerShape get() = if (STERN.value) HARD[0] else SOFT[0]; val R20: RoundedCornerShape get() = if (STERN.value) HARD[1] else SOFT[1]; val R16: RoundedCornerShape get() = if (STERN.value) HARD[2] else SOFT[2]
+/** True in Lite and Pico, which keep soft corners. Everywhere else corners go down in steps, whatever the theme. */ val SMOOTH = mutableStateOf(false)
+private val SOFT = listOf(28, 20, 16).map { RoundedCornerShape(it.dp) }
+val R28: Shape get() = if (SMOOTH.value) SOFT[0] else STEPPED_CARD; val R20: Shape get() = if (SMOOTH.value) SOFT[1] else STEPPED_CARD; val R16: Shape get() = if (SMOOTH.value) SOFT[2] else STEPPED_SMALL
 /** The back of a large card with white words on it: a sweep of colour, or in a serious theme black with one line of that colour. */
-fun Modifier.hero(from: Color, to: Color = from): Modifier = if (!STERN.value) background(Brush.linearGradient(listOf(from, to))) else background(Color(0xFF12151A)).drawBehind { drawRect(Color(0xFF2A3038), style = Stroke(1.dp.toPx())); drawRect(lerp(from, Color.White, .25f), size = Size(4.dp.toPx(), size.height)) }
+fun Modifier.hero(from: Color, to: Color = from): Modifier = if (!STERN.value) background(Brush.linearGradient(listOf(from, to))) else background(if (from in Hue.areas) Hue.card else Old.c12151A).drawBehind { drawRect(if (from in Hue.areas) Hue.line else Old.c2A3038, style = Stroke(1.dp.toPx())); drawRect(if (from in Hue.areas) from else lerp(from, Color.White, .25f), size = Size(4.dp.toPx(), size.height)) }
 /** A sign in the colour of its card: white on colour, or that colour itself on black. */
-fun mark(c: Color) = if (STERN.value) lerp(c, Color.White, .45f) else Color.White
-/** Buttons: a pill, or a plain block. */ val PILL: RoundedCornerShape get() = if (STERN.value) EDGE else CircleShape
+fun mark(c: Color) = if (c in Hue.areas) c else if (STERN.value) lerp(c, Color.White, .45f) else Color.White
+/** What used to be round: badges, icons on a ground, small marks. */ val BLOB: Shape get() = if (SMOOTH.value) CircleShape else STEPPED_BLOB
+/** Buttons: a block, or a pill in the calm versions. */ val PILL: Shape get() = if (SMOOTH.value) CircleShape else STEPPED_CARD
 
 val Cat.icon: ImageVector get() = when (this) {
     Cat.HEALTH -> Icons.Rounded.FitnessCenter; Cat.NUTR -> Icons.Rounded.Restaurant; Cat.PROD -> Icons.AutoMirrored.Rounded.MenuBook; Cat.MOOD -> Icons.Rounded.Mood
@@ -74,9 +78,9 @@ private fun shrink(t: TextStyle, to: Float) = androidx.compose.foundation.text.T
 
 @Composable
 fun Panel(m: Modifier = Modifier, color: Color = pal.card, on: Color = pal.ink, pad: Dp = 18.dp, rise: Boolean = true, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides on) {
+    val dark = STERN.value && on == Color.White && color.alpha == 1f && color != pal.btn; CompositionLocalProvider(LocalContentColor provides if (dark) on else onto(color, on)) {
         val b = (if (rise) m.rise() else m).fillMaxWidth()
-        Column((if (onClick != null) b.tap(R28, give = .97f, onClick = onClick) else b.clip(R28)).then(if (STERN.value && on == Color.White && color.alpha == 1f && color != pal.btn) Modifier.hero(color) else Modifier.background(color)).padding(pad), content = content)
+        Column((if (onClick != null) b.tap(R28, give = .97f, onClick = onClick) else b.clip(R28)).then(if (dark) Modifier.hero(color) else Modifier.background(color)).then(if (color == pal.card && pal.dark && !SMOOTH.value) Modifier.border(1.dp, pal.line, R28) else Modifier).padding(pad), content = content)
     }
 }
 
@@ -90,7 +94,7 @@ fun Bullet(c: Cat, size: Dp = 36.dp, inverse: Boolean = false) = Box(Modifier.si
 fun Sym(i: ImageVector, c: Color = LocalTint.current ?: pal.go, size: Dp = 34.dp, desc: String? = null) = Box(Modifier.size(size).pixelDisc(c.copy(alpha = if (pal.dark) .22f else .13f)), Alignment.Center) { Icon(i, desc, Modifier.size(size * .58f), tint = c) }
 
 @Composable
-fun Pill(text: String, on: Boolean = false, c: Color = pal.btn, onC: Color = Color.White, icon: ImageVector? = iconFor(text), m: Modifier = Modifier, pad: Dp = 16.dp, onClick: () -> Unit) {
+fun Pill(text: String, on: Boolean = false, c: Color = pal.btn, onC: Color = Color.White, icon: ImageVector? = iconFor(text), m: Modifier = Modifier, pad: Dp = 16.dp, onClick: () -> Unit) { @Suppress("NAME_SHADOWING") val onC = onto(c, onC)
     val h = LocalHapticFeedback.current; val bg by animateColorAsState(if (on) c else pal.sunk, label = ""); val fg by animateColorAsState(if (on) onC else pal.ink, label = "")
     Row(m.heightIn(min = 44.dp).tap(PILL, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { selected = on; role = Role.Button }.background(bg).padding(horizontal = pad, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (on) onC else LocalTint.current ?: pal.go); if (text.isNotEmpty()) Spacer(Modifier.width(6.dp)) }
@@ -100,31 +104,32 @@ fun Pill(text: String, on: Boolean = false, c: Color = pal.btn, onC: Color = Col
 /** Icon over a word, for rows of quick actions. */
 @Composable
 fun ActionTile(text: String, icon: ImageVector, c: Color, m: Modifier = Modifier, bg: Color = pal.card, onClick: () -> Unit) { val h = LocalHapticFeedback.current
-    Column(m.tap(R20, give = .9f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { role = Role.Button }.background(bg).padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(40.dp).clip(CircleShape).background(c), Alignment.Center) { Icon(icon, null, Modifier.size(23.dp), tint = Color.White) }; Txt(text, T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), pal.ink, Modifier.padding(top = 6.dp), 1) } }
+    Column(m.tap(R20, give = .9f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.semantics { role = Role.Button }.background(bg).padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(40.dp).clip(BLOB).background(c), Alignment.Center) { Icon(icon, null, Modifier.size(23.dp), tint = onto(c)) }; Txt(text, T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), pal.ink, Modifier.padding(top = 6.dp), 1) } }
 
 @Composable
 fun BigButton(text: String, color: Color = pal.btn, on: Color = Color.White, m: Modifier = Modifier, icon: ImageVector? = iconFor(text), enabled: Boolean = true, onClick: () -> Unit) {
     val bg by animateColorAsState(if (enabled) color else pal.line, label = ""); val h = LocalHapticFeedback.current
     Row(m.fillMaxWidth().height(58.dp).tap(PILL, enabled) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.background(bg).padding(horizontal = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
-        val f = if (enabled) on else pal.dim
+        val f = if (enabled) onto(color, on) else pal.dim
         if (icon != null) { Icon(icon, null, tint = f); Spacer(Modifier.width(8.dp)) }; Fit(text, T.h2, f)
     } }
 
 @Composable fun RoundBtn(icon: ImageVector, desc: String, bg: Color = pal.card, fg: Color = pal.ink, size: Dp = 48.dp, onClick: () -> Unit) =
     // looks as small as it is asked to, but a finger always gets 48
-    Box(Modifier.size(maxOf(size, 48.dp)).tap(CircleShape, give = .86f, onClick = onClick).semantics { spoken = desc; role = Role.Button }, Alignment.Center) { Box(Modifier.size(size).clip(CircleShape).background(bg), Alignment.Center) { Icon(icon, null, tint = fg) } }
+    Box(Modifier.size(maxOf(size, 48.dp)).tap(BLOB, give = .86f, onClick = onClick).semantics { spoken = desc; role = Role.Button }, Alignment.Center) { Box(Modifier.size(size).clip(if (SMOOTH.value) CircleShape else STEPPED_CARD).background(bg), Alignment.Center) { Icon(icon, null, tint = onto(bg, fg)) } }
 
 @Composable fun Head(s: String, sub: String? = null, m: Modifier = Modifier, action: String? = null, icon: ImageVector? = iconFor(s), onAction: () -> Unit = {}) =
     Row(m.fillMaxWidth().padding(start = 6.dp, top = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { Sym(icon); Spacer(Modifier.width(10.dp)) }
         Column(Modifier.weight(1f)) { Txt(s, T.h2, pal.ink, Modifier.semantics { heading() }); if (sub != null) Txt(sub, T.small, pal.dim) }; InfoDot(s)
-        if (action != null) Row(Modifier.tap(CircleShape, give = .9f, onClick = onAction).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Txt(action, T.h3, pal.go); Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = pal.go) }
+        if (action != null) Row(Modifier.tap(BLOB, give = .9f, onClick = onAction).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Txt(action, T.h3, pal.go); Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = pal.go) }
     }
 
 @Composable fun Bar(p: Double, c: Color, m: Modifier = Modifier, bg: Color = pal.line, h: Dp = 10.dp, mark: Double? = null) {
+    if (!LocalPlain.current) { BlockBar(p, c, m, bg, h, mark); return }
     val g by grow(); val a by animateFloatAsState(if (p.isNaN()) 0f else p.coerceIn(0.0, 1.0).toFloat(), spring(.7f, 160f), label = "")
     BoxWithConstraints(m.fillMaxWidth().height(h)) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(bg)); Box(Modifier.fillMaxHeight().fillMaxWidth((a * g).coerceIn(0f, 1f)).clip(CircleShape).background(c))
+        Box(Modifier.fillMaxSize().clip(BLOB).background(bg)); Box(Modifier.fillMaxHeight().fillMaxWidth((a * g).coerceIn(0f, 1f)).clip(BLOB).background(c))
         if (mark != null) Box(Modifier.offset(x = maxWidth * mark.coerceIn(0.0, 1.0).toFloat() - 1.5.dp).width(3.dp).fillMaxHeight().background(pal.ink))
     }
 }
@@ -135,9 +140,9 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
 /** Number on the progress colour it earned, with the matching arrow. */
 @Composable fun LevelTag(text: String, level: Int, style: TextStyle = T.h3, mark: String = levelMark(level)) { if (level <= 0) { Txt(text, style, max = 1); return }
     val t = tone(level); val bg by animateColorAsState(t.soft, label = ""); val fg by animateColorAsState(t.text, label = "")
-    Row(Modifier.clip(CircleShape).background(bg).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { markIcon(mark)?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(15.dp), tint = fg); Spacer(Modifier.width(4.dp)) }; Txt(text, style, fg, max = 1) } }
+    Row(Modifier.clip(BLOB).background(bg).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { markIcon(mark)?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(15.dp), tint = fg); Spacer(Modifier.width(4.dp)) }; Txt(text, style, fg, max = 1) } }
 /** Just the level as a round badge. */
-@Composable fun LevelDot(level: Int, size: Dp = 34.dp) { if (level > 0) { val t = tone(level); Box(Modifier.pop(level).size(size).clip(CircleShape).background(t.soft), Alignment.Center) { markIcon(levelMark(level))?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(size * .62f), tint = t.text) } } } }
+@Composable fun LevelDot(level: Int, size: Dp = 34.dp) { if (level > 0) { val t = tone(level); Box(Modifier.pop(level).size(size).clip(BLOB).background(t.soft), Alignment.Center) { markIcon(levelMark(level))?.let { Icon(it, LEVEL_NAMES[level], Modifier.size(size * .62f), tint = t.text) } } } }
 
 @Composable fun KV(k: String, v: String, sub: String? = null, level: Int = 0, mark: String = levelMark(level), icon: ImageVector? = iconFor(k), onClick: (() -> Unit)? = null) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.tap(R16, give = .97f, onClick = onClick) else Modifier).padding(vertical = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -160,13 +165,13 @@ fun levelMark(l: Int) = if (l == 0) "" else "L$l"
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items.forEach { i -> Pill(label(i), i == sel, c, onC) { onPick(i) } } }
 @Composable fun <A> Tabs(items: List<A>, sel: A, c: Color = pal.btn, onC: Color = Color.White, label: (A) -> String = { it.toString() }, icon: (A) -> ImageVector? = { iconFor(label(it)) }, onPick: (A) -> Unit) { val h = LocalHapticFeedback.current; val pos = remember { mutableStateMapOf<Int, Int>() }; val sc = rememberScrollState(); val k = items.indexOf(sel)
     LaunchedEffect(k, pos[k]) { pos[k]?.let { sc.animateScrollTo(max(0, it - 160)) } }
-    Row(Modifier.fillMaxWidth().horizontalScroll(sc), Arrangement.spacedBy(8.dp)) { items.forEachIndexed { n, i -> val s = i == sel; val bg by animateColorAsState(if (s) c else pal.card, label = ""); val fg by animateColorAsState(if (s) onC else pal.ink, label = "")
-        Row(Modifier.onPlaced { pos[n] = it.positionInParent().x.toInt() }.heightIn(min = 46.dp).tap(CircleShape, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(i) }.background(bg).animateContentSize(spring(.8f, 500f)).padding(horizontal = 16.dp, vertical = 12.dp).semantics { selected = s; role = Role.Tab }, verticalAlignment = Alignment.CenterVertically) { val ic = icon(i); if (ic != null && s) { Icon(ic, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }; Txt(label(i), T.h3, fg, max = 1) } } } }
+    Row(Modifier.fillMaxWidth().horizontalScroll(sc), Arrangement.spacedBy(8.dp)) { items.forEachIndexed { n, i -> val s = i == sel; val bg by animateColorAsState(if (s) c else pal.card, label = ""); val fg by animateColorAsState(if (s) onto(c, onC) else pal.ink, label = "")
+        Row(Modifier.onPlaced { pos[n] = it.positionInParent().x.toInt() }.heightIn(min = 46.dp).tap(PILL, give = .92f) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(i) }.background(bg).animateContentSize(spring(.8f, 500f)).padding(horizontal = 16.dp, vertical = 12.dp).semantics { selected = s; role = Role.Tab }, verticalAlignment = Alignment.CenterVertically) { val ic = icon(i); if (ic != null && s) { Icon(ic, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }; Txt(label(i), T.h3, fg, max = 1) } } } }
 
 @Composable fun Note(s: String) = Panel(color = pal.sunk) { Row { Icon(Icons.Rounded.Info, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Txt(s, T.small, pal.dim, Modifier.padding(start = 12.dp)) } }
 
 @Composable fun Sheet(title: String, onClose: () -> Unit, icon: ImageVector? = iconFor(title), content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)) { Drained()
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = pal.card, contentColor = pal.ink, shape = if (SMOOTH.value) RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp) else STEPPED_CARD) { Drained()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (icon != null) { Box(Modifier.pop()) { Sym(icon, size = 42.dp) }; Spacer(Modifier.width(12.dp)) }; Txt(title, T.h1) }; content() }
     }
 
@@ -253,14 +258,15 @@ fun Rating(label: String, v: Int?, c: Color, on: Color, anchors: List<String>, m
     val h = LocalHapticFeedback.current; val cur by rememberUpdatedState(v); val cb by rememberUpdatedState(onSet)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { iconFor(label)?.let { Icon(it, null, Modifier.size(20.dp), tint = LocalTint.current ?: pal.go); Spacer(Modifier.width(8.dp)) }; Txt(label, T.h3, m = Modifier.weight(1f)); if (goal.ok) Txt("Goal ${Fmt.trim(goal)}", T.small, pal.dim, Modifier.padding(end = 12.dp))
-            if (v == null) Txt("–", T.h1, pal.dim) else { val t = tone(level(v)); Row(Modifier.pop(v).clip(CircleShape).background(t.soft).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(face?.invoke(v) ?: markIcon(levelMark(level(v)))!!, null, Modifier.size(if (face != null) 26.dp else 18.dp), tint = t.text); Spacer(Modifier.width(6.dp)); Txt("$v", T.h2, t.text) } } }
+            if (v == null) Txt("–", T.h1, pal.dim) else { val t = tone(level(v)); Row(Modifier.pop(v).clip(BLOB).background(t.soft).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(face?.invoke(v) ?: markIcon(levelMark(level(v)))!!, null, Modifier.size(if (face != null) 26.dp else 18.dp), tint = t.text); Spacer(Modifier.width(6.dp)); Txt("$v", T.h2, t.text) } } }
         val n = max - min + 1; val f by animateFloatAsState(if (v == null) 0f else (v - min + 1f) / n, spring(.62f, 420f), label = "")
-        Box(Modifier.fillMaxWidth().height(50.dp).clip(CircleShape).background(pal.sunk)
+        val line = pal.sunk; Box(Modifier.fillMaxWidth().height(48.dp).clip(if (SMOOTH.value) CircleShape else STEPPED_SMALL).background(if (SMOOTH.value) pal.sunk else Color.Transparent)
             .semantics { spoken = "$label, ${v ?: "not set"}"; progressBarRangeInfo = ProgressBarRangeInfo((v ?: min).toFloat(), min.toFloat()..max.toFloat(), n - 2); setProgress { cb(it.roundToInt().coerceIn(min, max)); true } }
             .pointerInput(Unit) { detectTapGestures { o -> val x = (o.x / size.width * n).toInt().coerceIn(0, n - 1) + min; h.performHapticFeedback(HapticFeedbackType.TextHandleMove); cb(if (cur == x) null else x) } }
             .pointerInput(Unit) { detectHorizontalDragGestures { ch, _ -> val x = (ch.position.x / size.width * n).toInt().coerceIn(0, n - 1) + min; if (x != cur) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); cb(x) } } }) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceIn(0f, 1f)).clip(CircleShape).background(c))
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) { for (i in min..max) { val hit = v != null && i <= v; val tc by animateColorAsState(if (hit) on else pal.dim, label = ""); Box(Modifier.weight(1f), Alignment.Center) { Txt("$i", if (i == v) T.h2 else T.h3, tc) } } }
+            if (SMOOTH.value) Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceIn(0f, 1f)).clip(CircleShape).background(c))
+            else Canvas(Modifier.matchParentSize()) { val g = grid(); val w = size.width / n; for (i in 0 until n) { val x = floor(w * i); drawRect(if ((i + .5f) / n < f) c else line, Offset(x, 0f), Size(floor(w * (i + 1)) - x - (if (i < n - 1) g else 0f), size.height)) } }
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) { for (i in min..max) { val hit = v != null && i <= v; val tc by animateColorAsState(if (hit) onto(c, on) else pal.dim, label = ""); Box(Modifier.weight(1f), Alignment.Center) { Txt("$i", if (i == v) T.h2 else T.h3, tc) } } }
         }
         if (anchors.isNotEmpty()) Txt(if (v == null) anchors.last() else anchors[((v - min).toDouble() / (n - 1) * (anchors.size - 2)).roundToInt().coerceIn(0, anchors.size - 2)], T.small, pal.dim, Modifier.padding(top = 4.dp, start = 4.dp))
     }
@@ -269,9 +275,10 @@ fun Rating(label: String, v: Int?, c: Color, on: Color, anchors: List<String>, m
 fun faceOf(share: Double): ImageVector = when { share < .25 -> Icons.Rounded.SentimentVeryDissatisfied; share < .45 -> Icons.Rounded.SentimentDissatisfied; share < .62 -> Icons.Rounded.SentimentNeutral; share < .85 -> Icons.Rounded.SentimentSatisfied; else -> Icons.Rounded.SentimentVerySatisfied }
 
 @Composable fun Toggle(label: String, on: Boolean, c: Color = pal.btn, sub: String? = null, icon: ImageVector? = iconFor(label), onSet: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().tap(R20, give = .98f) { onSet(!on); Sound.of(if (on) Snd.OFF else Snd.ON) }.semantics(true) { role = Role.Switch; toggleableState = androidx.compose.ui.state.ToggleableState(on) }.padding(vertical = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    if (icon != null) { val b by animateColorAsState(if (on) c else pal.sunk, label = ""); Box(Modifier.size(36.dp).clip(CircleShape).background(b), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = if (on) Color.White else pal.dim) }; Spacer(Modifier.width(12.dp)) }
+    if (icon != null) { val b by animateColorAsState(if (on) c else pal.sunk, label = ""); Box(Modifier.size(36.dp).clip(BLOB).background(b), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = if (on) onto(c) else pal.dim) }; Spacer(Modifier.width(12.dp)) }
     Column(Modifier.weight(1f).padding(end = 12.dp)) { Txt(label, T.h3); if (sub != null) Txt(sub, T.small, pal.dim) }
-    Switch(on, null, thumbContent = { Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Close, null, Modifier.size(14.dp), tint = if (on) c else pal.card) }, colors = SwitchDefaults.colors(checkedTrackColor = c, checkedThumbColor = Color.White, uncheckedTrackColor = pal.sunk, uncheckedBorderColor = pal.dim, uncheckedThumbColor = pal.dim))
+    if (SMOOTH.value) Switch(on, null, thumbContent = { Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Close, null, Modifier.size(14.dp), tint = if (on) c else pal.card) }, colors = SwitchDefaults.colors(checkedTrackColor = c, checkedThumbColor = Color.White, uncheckedTrackColor = pal.sunk, uncheckedBorderColor = pal.dim, uncheckedThumbColor = pal.dim))
+    else { val x by animateDpAsState(if (on) 24.dp else 0.dp, spring(.7f, 600f), label = ""); val bg by animateColorAsState(if (on) c else pal.line, label = ""); Box(Modifier.size(52.dp, 28.dp).clip(STEPPED_SMALL).background(bg).padding(CELL * 2)) { Box(Modifier.offset(x = x).size(52.dp - 24.dp - CELL * 4, 28.dp - CELL * 4).clip(STEPPED_SMALL).background(if (on) onto(c) else pal.dim), Alignment.Center) { Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Close, null, Modifier.size(16.dp), tint = if (on) c else pal.card) } } }
 }
 
 /** Green when the link helps, red when it hurts, neutral when it is neither. */

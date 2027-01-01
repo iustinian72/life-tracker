@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,8 +32,8 @@ private fun etaLevel(x: Eta) = when (x.state) { Eta.State.REACHED -> 5; Eta.Stat
 
 @Composable private fun EtaBar(today: Int, x: Eta, c: Color) { val rail = pal.line; val ink = pal.ink; val a = x.early!! - today; val b = x.likely!! - today; val z = x.late?.let { it - today }; val far = max(z ?: (b * 2), (x.by ?: today) - today).coerceAtLeast(b + 1).toFloat(); val g by grow(x.likely)
     Canvas(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(16.dp).semantics { spoken = x.title }) { val y = center.y; val w = size.width - 16.dp.toPx(); val o = 8.dp.toPx(); fun at(d: Float) = o + w * (d / far).coerceIn(0f, 1f) * g
-        drawLine(rail, Offset(o, y), Offset(o + w, y), 5.dp.toPx(), StrokeCap.Round); drawLine(c.copy(alpha = .35f), Offset(at(a.toFloat()), y), Offset(at(z?.toFloat() ?: far), y), 13.dp.toPx(), StrokeCap.Round)
-        x.by?.let { val k = at((it - today).toFloat()); drawLine(ink, Offset(k, 0f), Offset(k, size.height), 2.5.dp.toPx(), StrokeCap.Round) }; drawCircle(Color.White, 8.dp.toPx(), Offset(at(b.toFloat()), y)); drawCircle(c, 6.dp.toPx(), Offset(at(b.toFloat()), y)) } }
+        val u = grid(); val n = ((w + u) / (6 * u)).toInt(); val lo = at(a.toFloat()); val hi = at(z?.toFloat() ?: far); for (i in 0 until n) { val k = o + i * 6 * u; val m = k + 2.5f * u; drawRect(if (m in lo..hi) c.copy(alpha = .45f) else rail, Offset(k, y - 4 * u), Size(5 * u, 8 * u)) }
+        x.by?.let { val k = at((it - today).toFloat()); drawRect(ink, Offset(k - u, 0f), Size(2 * u, size.height)) }; val k = at(b.toFloat()); drawRect(ink, Offset(k - 4 * u, y - 5 * u), Size(8 * u, 10 * u)); drawRect(c, Offset(k - 2 * u, y - 3 * u), Size(4 * u, 6 * u)) } }
 
 /** Every goal that has something to say, nearest first. */
 @Composable fun EtaPanel(ctx: Ctx, cat: Cat? = null) { val l = remember(ctx.snap, cat) { ctx.snap.w.eta.all.filter { (cat == null || it.cat == cat) && it.state != Eta.State.FEW && it.state != Eta.State.FLAT && (it.state != Eta.State.REACHED || it.key == G.RUN || it.key == G.WEIGHT) } }; if (l.isEmpty()) return; var all by remember { mutableStateOf(false) }

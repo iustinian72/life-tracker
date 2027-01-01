@@ -22,7 +22,7 @@ private val F = Cat.FIN
 private val KNOWN = mapOf("" to listOf("Spotify", "Netflix", "YouTube Premium", "HBO Max", "Disney+", "Apple Music", "iCloud", "Google One", "PlayStation Plus", "Xbox Game Pass", "ChatGPT", "Claude", "Duolingo", "Gym"), "Bill" to listOf("Rent", "Phone plan", "Internet", "Electricity", "Gas", "Water bill", "Transport pass", "Insurance", "Loan"), "Income" to listOf("Allowance", "Salary", "Scholarship", "Side job"))
 private val TYPES = listOf("" to "Subscription", "Bill" to "Bill", "Income" to "Income")
 private val EVERY = listOf("Weekly", "Monthly", "Every 3 months", "Yearly")
-private fun subColor(s: Sub) = if (MONO) Cat.FIN.c else if (s.income) LEVELS[5] else if (s.type == "Bill") Color(0xFF276DF9) else Color(0xFF8B4DF0)
+private fun subColor(s: Sub) = if (MONO) Cat.FIN.c else if (s.income) LEVELS[5] else if (s.type == "Bill") Old.c276DF9 else Old.c8B4DF0
 private fun subIcon(s: Sub) = if (s.income) Icons.Rounded.Payments else iconFor(s.name).takeIf { it != Icons.Rounded.AccountBalanceWallet } ?: if (s.type == "Bill") Icons.AutoMirrored.Rounded.ReceiptLong else Icons.Rounded.Autorenew
 private fun perWord(e: String) = when (e) { "Weekly" -> "a week"; "Every 3 months" -> "every 3 months"; "Yearly" -> "a year"; else -> "a month" }
 
@@ -31,7 +31,7 @@ fun daysTo(n: Int) = when { n <= 0 -> "today"; n == 1 -> "tomorrow"; else -> "in
 
 @Composable private fun SubLine(ctx: Ctx, r: SubRow, open: (Sub) -> Unit) { val s = r.sub; val p = ctx.snap.plan; val n = r.next?.let { it - ctx.today }; val up = p.rise(s); val off = !s.active
     Row(Modifier.fillMaxWidth().tap(R20, give = .97f) { open(s) }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (off) GREY else subColor(s)), Alignment.Center) { Icon(subIcon(s), null, Modifier.size(24.dp), tint = Color.White) }
+        Box(Modifier.size(44.dp).clip(BLOB).background(if (off) GREY else subColor(s)), Alignment.Center) { Icon(subIcon(s), null, Modifier.size(24.dp), tint = Color.White) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt(s.name, T.h3, if (off) pal.dim else pal.ink, max = 1, raw = true)
             Txt(if (off) (s.ended?.let { "Cancelled on ${Fmt.date(it)}" } ?: "Paused") else if (n == null) "Add the first payment date" else if (s.trial == r.next) "Free until ${Fmt.dm(r.next!!)}" else "${Fmt.dm(r.next!!)}, ${daysTo(n)}", T.small, if (!off && n != null && n <= 3 && !s.income) tone(2).text else pal.dim)
             if (!off && (p.idle(s) || (up ?: 0.0) >= .01)) Txt(if (p.idle(s)) "Not used for ${ctx.today - s.used.max()} days" else "Up ${Fmt.pct(up!!)} since you started", T.small, tone(2).text) }

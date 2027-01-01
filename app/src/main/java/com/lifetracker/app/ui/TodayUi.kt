@@ -34,47 +34,6 @@ import kotlin.math.*
 
 // ---------- today ----------
 
-/** Opens the log. The line fills stop by stop as the day gets logged. */
-@Composable fun TodayCard(ctx: Ctx) {
-    val l = ctx.store.day(ctx.today); val names = ctx.data.habitSlots(ctx.today).size
-    val parts = ctx.cats.map { it to filled(l, it, names, ctx.data) }.filter { it.second.second > 0 }
-    val done = parts.sumOf { it.second.first }; val all = parts.sumOf { it.second.second }
-    val empty = !ctx.e.logged[ctx.e.ti] && l.isEmpty
-    Panel(color = if (empty) pal.btn else pal.card, on = if (empty) Color.White else pal.ink, pad = 16.dp, onClick = { ctx.nav.go(Page.Log(ctx.today)) }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (empty) Icons.Rounded.EditNote else if (done == all) Icons.Rounded.CheckCircle else Icons.Rounded.Today, null, Modifier.pop(done == all).size(30.dp), tint = if (empty) Color.White else pal.go)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Txt(if (empty) "Log today" else if (done == all) "Today is complete" else "Today so far", T.h2)
-                Txt(if (empty) "A few taps, or one sentence" else if (done == all) "Nothing left to fill in" else "$done of $all fields filled", T.small, if (empty) Color.White else pal.dim)
-            }
-            Icon(Icons.Rounded.ChevronRight, null, tint = if (empty) Color.White else pal.dim)
-        }
-        if (parts.size > 1) { Spacer(Modifier.height(12.dp)); TodayLine(parts, empty) { ctx.quick("cat:" + it.name) } }
-    }
-}
-
-/** One stop for each category. A tap logs only that one. */
-@Composable private fun TodayLine(parts: List<Pair<Cat, Pair<Int, Int>>>, light: Boolean, open: (Cat) -> Unit) {
-    val rail = if (light) Color.White.copy(alpha = .4f) else pal.line; val hole = if (light) pal.btn else pal.card
-    Box(Modifier.fillMaxWidth().height(44.dp), Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) { val r = 22.dp.toPx(); drawLine(rail, Offset(r, center.y), Offset(size.width - r, center.y), 5.dp.toPx(), StrokeCap.Round) }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            parts.forEach { (c, n) ->
-                val full = n.first == n.second; val part by animateFloatAsState(n.first.toFloat() / n.second, spring(.7f, 200f), label = "")
-                Box(Modifier.size(44.dp).tap(CircleShape, give = .84f) { open(c) }.semantics { spoken = "${c.label}, ${n.first} of ${n.second} filled"; role = Role.Button }, Alignment.Center) {
-                    Box(Modifier.size(36.dp).clip(CircleShape).background(hole))
-                    if (full) Box(Modifier.pop(true).size(34.dp).clip(CircleShape).background(if (light) Color.White else c.c), Alignment.Center) { Icon(Icons.Rounded.Check, null, Modifier.size(21.dp), tint = if (light) c.c else Color.White) }
-                    else {
-                        val ring = if (light) Color.White else c.mark
-                        Canvas(Modifier.size(32.dp)) { val w = 3.5.dp.toPx(); drawCircle(rail, style = androidx.compose.ui.graphics.drawscope.Stroke(w)); drawArc(ring, -90f, 360 * part, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = StrokeCap.Round)) }
-                        Icon(c.icon, null, Modifier.size(17.dp), tint = ring)
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ---------- every category at once ----------
 
 /** All categories without scrolling. Large text and very narrow windows get one below the other. */
@@ -134,7 +93,7 @@ fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Pa
         Icon(Icons.Rounded.Flag, null, tint = pal.go); Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt("One thing for today", T.h3); Txt("What would make this a good day?", T.small, pal.dim) }; Icon(Icons.Rounded.Add, null, tint = pal.go)
     } else Row(Modifier.rise().burst(pops, YES).fillMaxWidth().clip(R20).background(if (done) tone(5).soft else pal.card).padding(start = 4.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         val ink = if (done) tone(5).text else pal.ink
-        Box(Modifier.size(52.dp).tap(CircleShape, give = .84f) { set(if (done) null else true) }.semantics { role = Role.Checkbox; selected = done; spoken = "Done" }, Alignment.Center) { Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, Modifier.pop(done).size(28.dp), tint = if (done) ink else pal.go) }
+        Box(Modifier.size(52.dp).tap(BLOB, give = .84f) { set(if (done) null else true) }.semantics { role = Role.Checkbox; selected = done; spoken = "Done" }, Alignment.Center) { Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, Modifier.pop(done).size(28.dp), tint = if (done) ink else pal.go) }
         Column(Modifier.weight(1f).clickable { open() }.padding(vertical = 12.dp)) {
             Txt(if (done) "Done" else if (l.planDone == false) "Not this time. Tomorrow is another day" else "One thing for today", T.small, if (done) ink else pal.dim); Txt(l.plan, T.h3, ink, max = 2, raw = true)
         }
@@ -184,7 +143,7 @@ fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Pa
         Column(Modifier.fillMaxWidth().clip(R20).background(pal.sunk).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { Txt(Fmt.wdm(d), T.h3, m = Modifier.weight(1f)); TextButton({ close(); ctx.nav.go(Page.Log(d)) }) { Txt("More", T.h3, pal.go) } }
             if (Cat.MOOD in ctx.cats) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { listOf(2, 4, 6, 8, 10).forEach { v -> val on = l.mood?.toInt() == v; val bg by animateColorAsState(if (on) c.c else pal.card, label = "")
-                Box(Modifier.size(50.dp).tap(CircleShape, give = .84f) { ctx.store.setDay(d, l.copy(mood = if (on) null else v.toDouble())) }.background(bg).semantics { selected = on; role = Role.RadioButton; spoken = "Mood $v" }, Alignment.Center) { Icon(faceOf(v / 10.0), null, Modifier.size(32.dp), tint = if (on) Color.White else pal.dim) } } }
+                Box(Modifier.size(50.dp).tap(BLOB, give = .84f) { ctx.store.setDay(d, l.copy(mood = if (on) null else v.toDouble())) }.background(bg).semantics { selected = on; role = Role.RadioButton; spoken = "Mood $v" }, Alignment.Center) { Icon(faceOf(v / 10.0), null, Modifier.size(32.dp), tint = if (on) Color.White else pal.dim) } } }
         } }
     BigButton("Done", icon = Icons.Rounded.Check) { close() }
 }
@@ -196,7 +155,7 @@ fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Pa
     Panel(color = t.soft, on = t.text, pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(iconFor(b.type) ?: Icons.Rounded.PauseCircle, null, Modifier.size(34.dp))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Txt("Streaks are paused", T.h2); Txt(if (b.end == null) "Until you're back. Logging still counts." else "Until ${Fmt.wdm(b.end)}. Logging still counts.", T.small) }
-        Box(Modifier.tap(CircleShape, give = .9f) { ctx.undoable("Welcome back") { ctx.store.edit { it.back(ctx.today) } } }.background(t.text).semantics { role = Role.Button }.padding(horizontal = 16.dp, vertical = 12.dp)) { Txt("I'm back", T.h3, if (pal.dark) pal.card else Color.White) }
+        Box(Modifier.tap(BLOB, give = .9f) { ctx.undoable("Welcome back") { ctx.store.edit { it.back(ctx.today) } } }.background(t.text).semantics { role = Role.Button }.padding(horizontal = 16.dp, vertical = 12.dp)) { Txt("I'm back", T.h3, if (pal.dark) pal.card else Color.White) }
     } } }
 
 @Composable fun BreakSheet(ctx: Ctx, close: () -> Unit) {
@@ -221,7 +180,7 @@ fun openCat(ctx: Ctx, c: Cat) { ctx.store.setPref("line", c.name); ctx.nav.go(Pa
     val t = tone(6)
     Panel(color = t.soft, on = t.text, pad = 16.dp) {
         Row { Icon(h.icon, null, Modifier.pop().size(32.dp)); Column(Modifier.padding(start = 12.dp)) { Txt(h.title, T.h2); Txt(h.text, T.body) } }
-        Box(Modifier.align(Alignment.End).padding(top = 8.dp).tap(CircleShape, give = .9f) { st.setPref("tip.$key", "1") }.background(t.text).semantics { role = Role.Button }.padding(horizontal = 20.dp, vertical = 12.dp)) { Txt("Got it", T.h3, if (pal.dark) pal.card else Color.White) }
+        Box(Modifier.align(Alignment.End).padding(top = 8.dp).tap(BLOB, give = .9f) { st.setPref("tip.$key", "1") }.background(t.text).semantics { role = Role.Button }.padding(horizontal = 20.dp, vertical = 12.dp)) { Txt("Got it", T.h3, if (pal.dark) pal.card else Color.White) }
     }
 }
 /** Whether a page still has something to explain. */
