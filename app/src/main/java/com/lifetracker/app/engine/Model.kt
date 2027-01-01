@@ -182,14 +182,14 @@ val GOALS = listOf(
     GoalDef(G.NOSPEND, "No-spend days per week", Cat.FIN, "n", "days", 2.0, "Days without buying anything, out of the last 7."),
 )
 
-enum class Cat(val label: String, val short: String, val color: Long, val tint: Long, val bullet: String) {
-    HEALTH("Health & Fitness", "Health", 0xFF8B4DF0, 0xFFEFE6F5, "H"),
-    NUTR("Nutrition", "Nutrition", 0xFF12883D, 0xFFE4EDDF, "N"),
-    PROD("Productivity", "Productivity", 0xFF276DF9, 0xFFDFE7F7, "P"),
-    MOOD("Mood & Social", "Mood", 0xFFCC1F42, 0xFFFFE6E1, "M"),
-    SCREEN("Screen Time", "Screen", 0xFFD46E00, 0xFFFCEDDE, "S"),
-    HABITS("Habits", "Habits", 0xFFE6399F, 0xFFFAE4F0, "B"),
-    FIN("Finances", "Finances", 0xFF007781, 0xFFF8F4DB, "F"),
+enum class Cat(val label: String, val short: String, val color: Long, val tint: Long, val bullet: String, /** Its colour in the new look, for lines, rings and words on a dark card. See LOOK.md. [color] stays what it was. */ val lit: Long) {
+    HEALTH("Health & Fitness", "Health", 0xFF8B4DF0, 0xFFEFE6F5, "H", 0xFF8D53FB),
+    NUTR("Nutrition", "Nutrition", 0xFF12883D, 0xFFE4EDDF, "N", 0xFF6BC273),
+    PROD("Productivity", "Productivity", 0xFF276DF9, 0xFFDFE7F7, "P", 0xFF35A7FE),
+    MOOD("Mood & Social", "Mood", 0xFFCC1F42, 0xFFFFE6E1, "M", 0xFFF43F4E),
+    SCREEN("Screen Time", "Screen", 0xFFD46E00, 0xFFFCEDDE, "S", 0xFFD0D7E8),
+    HABITS("Habits", "Habits", 0xFFE6399F, 0xFFFAE4F0, "B", 0xFFF859C2),
+    FIN("Finances", "Finances", 0xFF007781, 0xFFF8F4DB, "F", 0xFFFFD22D),
 }
 
 /** The order everyone starts with. */
