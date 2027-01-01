@@ -4,6 +4,7 @@ import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
 import com.lifetracker.app.engine.*
 import java.time.*
 
@@ -51,7 +52,7 @@ object Reminder {
     fun habitDue(c: Context, slot: Int) { com.lifetracker.app.data.Words.ready(c); val n = habits(c).firstOrNull { it.slot == slot } ?: return; habitAlarm(c, n); val p = prefs(c); val today = LocalDate.now().ep(); if (!allowed(c) || today < LOCK || p.getBoolean("n.rest", false)) return
         val name = p.getString("n.habits", "")!!.split("\n").firstOrNull { it.startsWith("$slot\t") }?.substringAfter('\t')?.takeIf { it.isNotBlank() } ?: return; val done = p.getString("n.ticked", "")!!; if (done.substringBefore(':') == "$today" && "$slot" in done.substringAfter(':').split(',')) return
         val nm = c.getSystemService(NotificationManager::class.java); nm.createNotificationChannel(NotificationChannel("habits", tr("Your habits"), NotificationManager.IMPORTANCE_DEFAULT))
-        nm.notify(100 + slot, Notification.Builder(c, "habits").setSmallIcon(R.drawable.ic_fg).setColor(0xFF0B8A4D.toInt()).setContentTitle(name).setContentText(tr("You asked to be reminded.")).quietly(c, "habits").setAutoCancel(true)
+        nm.notify(100 + slot, Notification.Builder(c, "habits").setSmallIcon(R.drawable.ic_fg).setColor(com.lifetracker.app.ui.Hue.btn.toArgb()).setContentTitle(name).setContentText(tr("You asked to be reminded.")).quietly(c, "habits").dog(c, "habit").setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 100 + slot, Intent(c, AppActivity::class.java).putExtra("go", "log").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, tr("Done"), PendingIntent.getBroadcast(c, 300 + slot, Intent(c, WidgetTap::class.java).setAction("ticked:$slot"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()).build()) }
     const val TRY = "com.lifetracker.app.TRY"; const val HABIT = "com.lifetracker.app.HABIT"
@@ -74,7 +75,7 @@ object Reminder {
         post(c, n)
         val e = prefs(c).edit().putInt("n.last", today); if (n.kind == "alert") e.putString("n.alerted", (prefs(c).getString("n.alerted", "") + "," + prefs(c).getString("n.alert", "")!!.substringBefore("\n")).trim(',')); if (n.kind == "year") e.putString("n.wrapped", (prefs(c).getString("n.wrapped", "") + "," + n.open.substringAfter(":")).trim(',')); e.apply() }
     private fun post(c: Context, n: Note1, id: Int = 1) { val nm = c.getSystemService(NotificationManager::class.java); nm.createNotificationChannel(NotificationChannel("daily", "One a day", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.notify(id, Notification.Builder(c, "daily").setSmallIcon(R.drawable.ic_fg).setColor(0xFF0B8A4D.toInt()).setContentTitle(tr(n.title)).setContentText(tr(n.text)).setStyle(Notification.BigTextStyle().bigText(tr(n.text))).quietly(c, "daily").setAutoCancel(true)
+        nm.notify(id, Notification.Builder(c, "daily").setSmallIcon(R.drawable.ic_fg).setColor(com.lifetracker.app.ui.Hue.btn.toArgb()).setContentTitle(tr(n.title)).setContentText(tr(n.text)).setStyle(Notification.BigTextStyle().bigText(tr(n.text))).quietly(c, "daily").dog(c, n.kind).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, if (id == 1) 2 else 6, Intent(c, AppActivity::class.java).putExtra("go", n.open).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).also { b -> if (n.kind == "log") b.addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, tr("In an hour"), waitTap(c, n)).build()); if (n.kind == "log" && Cat.MOOD.name in prefs(c).getString("n.cats", Cat.MOOD.name)!!) listOf("Good day" to 8, "Low day" to 4).forEach { (t, v) -> b.addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, tr(t), PendingIntent.getBroadcast(c, 400 + v, Intent(c, WidgetTap::class.java).setAction("felt:$v"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()) } }.build()) }
 }
 class ReminderReceiver : BroadcastReceiver() {
@@ -82,4 +83,4 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 /** A lock screen that hides private things shows only that there is something, not which habit or what about. */
-private fun Notification.Builder.quietly(c: Context, channel: String) = setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_fg).setColor(0xFF0B8A4D.toInt()).setContentTitle("Life Tracker").setContentText(tr("A reminder for you")).build())
+private fun Notification.Builder.quietly(c: Context, channel: String) = setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_fg).setColor(com.lifetracker.app.ui.Hue.btn.toArgb()).setContentTitle("Life Tracker").setContentText(DogNote.secret(c)).build())
