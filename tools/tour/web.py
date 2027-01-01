@@ -17,7 +17,7 @@ def go(lang):
     start(3,"home"); up(4); raw("home"); down(); raw("home2"); start(3,"log"); up(3); raw("log"); start(2,"home"); tab(3); raw("trends"); tab(4); raw("you")
     for n,f in (("Focus","focus"),("Try something","try"),("Bring your past","past"),("Reminders","reminders"),("Journal","journal"),("Profile","profile"),("Records","records"),("Letters","letters"),("Streaks","streaks"),("Phone time","phone-time"),("Achievements","achievements"),("Widgets","widgets"),("Company","tsar")): page(n); up(4); raw(f)
     page("Profile"); up(4); down(3); raw("month"); page("Your cards",5); sh("shell","input","swipe","900","1000","200","1000","250"); time.sleep(2.5); raw("card")
-    start(3,"line:FIN"); up(4); hit(R("Can I afford it?"),3,2); raw("afford"); page("Customize",4); hit(R("Background"),2,1,exact=True); raw("scenes")
+    start(3,"line:FIN"); up(4); hit(R("Can I afford it?"),3,2); raw("afford"); sh("shell","input","keyevent","4"); time.sleep(1); page("Customize",4); hit(R("Background"),2,1,exact=True); raw("scenes")
     start(3,"line:FIN"); up(4); raw("money"); hit(R("Budgets"),3,2,exact=True); down(); raw("budgets")
     text("edition","ACE"); start(6); start(3,"log"); up(3); raw("log-ace"); page("Moonshot",6); up(4); raw("tree"); q=find(", "+R("Open"),", "+R("Done"))
     if q: at(q[0],2.5); raw("tree-focus"); sh("shell","input","keyevent","4"); time.sleep(1)
