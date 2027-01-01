@@ -101,5 +101,5 @@ private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(
 /** What goes with a theme: the usual colours for the parts of life, and what falls behind Home. */
 @Composable fun SchemeExtras(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { NIGHT_LOOK }; val now = schemeOf(cur, today).name
     if (now != "Classic") Toggle("Keep the usual category colours", st.pref("catcol") == "own", sub = "The theme then only changes the background and buttons", icon = Icons.Rounded.Palette) { st.setPref("catcol", if (it) "own" else "") }
-    if (Outlooks.flies(androidx.compose.ui.platform.LocalContext.current, now)) Toggle("Always show the Moon", st.pref(OUR_MOON) == "1", sub = "This theme flies to something else", icon = Icons.Rounded.DarkMode) { st.setPref(OUR_MOON, if (it) "1" else "") }
+    if (ThemeViews.flies(androidx.compose.ui.platform.LocalContext.current, now)) Toggle("Always show the Moon", st.pref(OUR_MOON) == "1", sub = "This theme flies to something else", icon = Icons.Rounded.DarkMode) { st.setPref(OUR_MOON, if (it) "1" else "") }
     if (schemeOf(cur, today).fx != Fx.NONE) Toggle("A scene behind Home", st.pref("fx") != "0", sub = "Snow, leaves, water or whatever goes with the theme", icon = Icons.Rounded.AutoAwesome) { st.setPref("fx", if (it) "" else "0") } }
