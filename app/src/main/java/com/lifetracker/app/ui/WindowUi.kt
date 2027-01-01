@@ -32,7 +32,7 @@ internal fun over(a: Int, b: Int, k: Float): Int { fun c(s: Int) = ((a shr s and
 
 /** The whole view as one number for each big pixel. [sky]: its colours from the top down. [stars]: none by day. */
 fun windowPixels(w: Int, h: Int, sky: IntArray, stars: IntArray, glow: Int, x: Vista, /** The view of the theme. */ pane: ThemeView? = null, /** Fly to what the theme shows instead of the Moon. */ own: Boolean = true): IntArray { val o = IntArray(w * h)
-    for (j in 0 until h) for (i in 0 until w) o[j * w + i] = if (pane != null) pane.at(i, j, h) else sky[(j.toFloat() / h * sky.size + weave(i, j) * .7f).toInt().coerceIn(0, sky.size - 1)]
+    for (j in 0 until h) for (i in 0 until w) o[j * w + i] = if (pane != null) { /* no stars where the numbers stand */ if (j < 74) pane.calm(i, j, h) else pane.at(i, j, h) } else sky[(j.toFloat() / h * sky.size + weave(i, j) * .7f).toInt().coerceIn(0, sky.size - 1)]
     // no stars where the numbers stand
     if (stars.isNotEmpty() && pane == null) for (i in 0 until w * h / 620) { val a = (chance(i) * w).toInt(); val b = 6 + (chance(i + 200) * (h - 22)).toInt(); if (b < 74) continue; o[b * w + a] = stars[if (i % 3 == 0) 0 else 1 % stars.size] }
     fun put(p: IntArray, n: Int, m: Int, cx: Int, cy: Int, k: Int = 1) { for (b in 0 until m * k) for (a in 0 until n * k) { val c = p[b / k * n + a / k]; val u = cx - n * k / 2 + a; val v = cy - m * k / 2 + b; if (u in 0 until w && v in 0 until h) { val al = c ushr 24; if (al > 250) o[v * w + u] = c else if (al > 20) o[v * w + u] = over(o[v * w + u], c, al / 255f) } } }

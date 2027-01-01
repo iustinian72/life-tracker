@@ -42,6 +42,9 @@ object ThemeViews { private class Line(val file: String, val earth: Boolean, val
 
 /** One dot of the view for a window of [h] dots. Beyond the edges the picture comes back mirrored. */
 fun ThemeView.at(x: Int, y: Int, h: Int): Int { val two = 2 * w; var c = ((x + from) % two + two) % two; if (c >= w) c = two - 1 - c; return dots[(y - h + this.h).coerceIn(0, this.h - 1) * w + c] or (255 shl 24) }
+/** The colours of single stars in the pictures. */ private val STARS = setOf(Hue.stars[0].toArgb(), Hue.stars[1].toArgb(), Hue.glint.toArgb())
+/** The same dot without a star on it, for places where words stand. Snow and clouds stay, because they're wider than a star. */
+fun ThemeView.calm(x: Int, y: Int, h: Int): Int { val c = at(x, y, h); if (c !in STARS) return c; for (d in intArrayOf(3, -3, 5)) { val n = at(x + d, y, h); if (n !in STARS) return n }; return c }
 fun ThemeView.near(r: Int): StandIn? = stands.minByOrNull { abs(it.r - r) }
 
 /** "Always show the Moon": for people who want the real one in every theme. */ const val OUR_MOON = "ourmoon"
