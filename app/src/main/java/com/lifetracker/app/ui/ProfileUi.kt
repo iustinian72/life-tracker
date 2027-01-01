@@ -53,7 +53,7 @@ private fun myCard(ctx: Ctx) = sideOf(ctx.snap, ctx.store.account(), VERSUS)
 
 private enum class Open { NONE, PINS, ADD, SHARE }
 @Composable fun ProfileScreen(at: String = "") { val ctx = LocalCtx.current; val st = ctx.store; val a = ctx.data; val sn = ctx.snap; val e = sn.e; val look = remember(sn) { lookOf(sn) }; val p = remember(sn) { points(sn) }; val l = remember(sn) { forms(sn) }; var open by remember { mutableStateOf(if (at == "add") Open.ADD else Open.NONE) }; var medal by remember { mutableStateOf<Feat?>(null) }; val c = Color(look.color); val me = remember(sn) { myCard(ctx) }; var board by remember { mutableStateOf(BOARDS[0]) }
-    PageList("Profile") {
+    SkyList("Profile") {
         item { ProfileHero(ctx, null, { ctx.nav.go(Page.Sub("Customize")) }) { ctx.nav.go(Page.Sub("Your cards")) } }
         item { CareerLine(ctx) }; item { PatchWall(ctx) }; item { BestDayPanel(ctx) }; item { YearSquares(ctx) }
         if (a.featsOn) item { Panel(pad = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt("Your shelf", T.h2); Txt(if (a.prefs["pf.pins"].isNullOrEmpty()) "The rarest ones stand here until you choose" else "The medals you chose", T.small, pal.dim) }; Pill("Choose", icon = Icons.Rounded.PushPin) { open = Open.PINS } }; Spacer(Modifier.height(12.dp))

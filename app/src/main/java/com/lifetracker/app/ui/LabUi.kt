@@ -67,7 +67,7 @@ private fun waiting(ctx: Ctx) = ctx.data.trials.lastOrNull { it.done(ctx.today) 
 
 @OptIn(ExperimentalLayoutApi::class) @Composable fun LabScreen(metric: String = "") { val ctx = LocalCtx.current; val a = ctx.data; val today = ctx.today; val run = a.trialOn(today) ?: a.trials.lastOrNull { it.ended == null && it.start > today }; val old = a.trials.filter { it !== run }.sortedByDescending { it.start }; val sealed = old.filter { it.done(today) && !a.opened(it) && ctx.e.labPoints(it).size >= 10 }; val rank = a.labRank(today)
     var new by remember { mutableStateOf(metric.isNotEmpty() && run == null) }; var stop by remember { mutableStateOf(false) }; var drop by remember { mutableStateOf<Trial?>(null) }; var idea by remember { mutableStateOf<Hunch?>(null) }; var show by rememberSaveable { mutableStateOf("") }; var tab by rememberSaveable { mutableIntStateOf(0) }; var sel by rememberSaveable { mutableStateOf("") }; var look by remember { mutableStateOf<TrialIdea?>(null) }; var ready by remember { mutableStateOf<TrialIdea?>(null) }; val board = remember(ctx.snap) { labBoard(ctx.snap) }
-    PageList("Experiment Lab") {
+    SkyList("Experiment Lab", labSays(run, sealed.size, board.size)) {
         item { LabShelf(ctx, run, sealed, board, { show = it.id }, { sel = it.id; tab = 2 }, { tab = 0 }) { idea = null; new = true } }; item { Tabs(LAB_TABS.indices.toList(), tab, LAB, label = { LAB_TABS[it] }, icon = { null }) { tab = it } }
         if (tab == 1) item { TierList(ctx, board, { look = it }) { sel = it.id; tab = 2 } }
         if (tab == 3) { IDEA_GROUPS.forEach { (g, l) -> item(key = g) { IdeaGroup(ctx, g, l, board) { look = it } } } }

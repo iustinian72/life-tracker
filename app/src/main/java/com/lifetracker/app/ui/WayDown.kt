@@ -40,7 +40,7 @@ fun Campaign.down(per: Int = 3): Down { val way = route.map { it.id }.toSet()
     return Down(out, ups.flatMap { (b, l) -> l.map { it to b } }, tree.count { it.idea.id !in kept && it.stand != Stand.SHUT }) }
 
 /** Goes past the margin of the page to both edges of the screen. */
-private fun Modifier.wide(by: Dp = 14.dp) = layout { m, c -> val x = by.roundToPx(); val p = m.measure(c.copy(minWidth = c.maxWidth + 2 * x, maxWidth = c.maxWidth + 2 * x)); layout(c.maxWidth, p.height) { p.place(-x, 0) } }
+fun Modifier.wide(by: Dp = 14.dp) = layout { m, c -> val x = by.roundToPx(); val p = m.measure(c.copy(minWidth = c.maxWidth + 2 * x, maxWidth = c.maxWidth + 2 * x)); layout(c.maxWidth, p.height) { p.place(-x, 0) } }
 /** A line on the grid: down, across, down. [gaps]: for what isn't reached yet. */
 private fun DrawScope.pipe(a: Offset, b: Offset, bend: Float, c: Color, gaps: Boolean) { val g = grid(); val w = if (gaps) g else 2.5f * g; fun snap(v: Float) = floor(v / g) * g
     fun run(p: Offset, q: Offset) { val down = p.x == q.x; val from = snap(if (down) min(p.y, q.y) else min(p.x, q.x)); val to = snap(if (down) max(p.y, q.y) else max(p.x, q.x)) + if (down) 0f else w; var t = from; while (t < to) { val n = if (gaps) min(2 * g, to - t) else to - t; if (down) drawRect(c, Offset(snap(p.x) - w / 2, t), Size(w, n)) else drawRect(c, Offset(t - w / 2, snap(p.y) - w / 2), Size(n, w)); t += if (gaps) 4 * g else n } }
