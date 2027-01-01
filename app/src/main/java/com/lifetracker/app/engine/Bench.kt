@@ -182,8 +182,11 @@ class Leads(val a: S, val b: S, val ab: Double, val pab: Double, val ba: Double,
     }
 }
 /** Null with fewer than 40 pairs of days. After Hamaker, Kuiper and Grasman (2015), for one person. */
-fun Engine.leads(a: S, b: S, half: Int = 21): Leads? {
-    val x = quick(adj(a), half); val y = quick(adj(b), half); val t = (0 until n - 1).filter { x[it].ok && y[it].ok && x[it + 1].ok && y[it + 1].ok }; if (t.size < 40) return null
+fun Engine.leads(a: S, b: S, half: Int = 21): Leads? = flowOf(quick(adj(a), half), quick(adj(b), half))?.let { Leads(a, b, it.ab, it.pab, it.ba, it.pba, it.n) }
+/** The same for any two series, so that the map can ask it about habits and trackers too. */
+internal class Flow(val ab: Double, val pab: Double, val ba: Double, val pba: Double, val n: Int)
+internal fun flowOf(x: DoubleArray, y: DoubleArray): Flow? {
+    val t = (0 until x.size - 1).filter { x[it].ok && y[it].ok && x[it + 1].ok && y[it + 1].ok }; if (t.size < 40) return null
     fun adds(from: DoubleArray, to: DoubleArray): Pair<Double, Double>? {
         fun std(v: List<Double>): List<Double>? { val m = avg(v); val s = sd(v); return if (!s.ok || s < 1e-9) null else v.map { (it - m) / s } }
         val y1 = std(t.map { to[it + 1] }) ?: return null; val f = std(t.map { from[it] }) ?: return null; val o = std(t.map { to[it] }) ?: return null; val k = t.size.toDouble()
@@ -192,7 +195,7 @@ fun Engine.leads(a: S, b: S, half: Int = 21): Leads? {
         val b1 = (c(y1, f) - r * c(y1, o)) / (1 - r * r); val b2 = (c(y1, o) - r * c(y1, f)) / (1 - r * r); val left = (1 - b1 * c(y1, f) - b2 * c(y1, o)).coerceAtLeast(1e-6)
         val se = sqrt(left / ((k - 3) * (1 - r * r))); return b1 to 2 * (1 - phi(abs(b1) / se))
     }
-    val (ab, p1) = adds(x, y) ?: return null; val (ba, p2) = adds(y, x) ?: return null; return Leads(a, b, ab, p1, ba, p2, t.size)
+    val (ab, p1) = adds(x, y) ?: return null; val (ba, p2) = adds(y, x) ?: return null; return Flow(ab, p1, ba, p2, t.size)
 }
 
 /** A stretch that was unusually good or bad is usually followed by a more normal one, whatever is done. [came]: the change that would have come by itself. */
