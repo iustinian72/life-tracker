@@ -93,7 +93,7 @@ val VIEW_LOOKS: List<Scheme> by lazy { listOf(
     seen("Cherry night", false, 0xFF160C1A, 0xFF24142A, 0xFFFFF0F6, 0xFFFF8FBE),
     seen("Neon city", false, 0xFF090814, 0xFF141228, 0xFFF4F0FF, 0xFFFF3EA5),
     seen("Handheld", true, 0xFFC4D84A, 0xFFEAF6A0, 0xFF0F2A12, 0xFF1F4A24)) }
-/** Dark or light, for a theme that has only one of them. */ fun onlyMode(name: String): String? = VIEW_LOOKS.firstOrNull { it.name == name }?.let { if (it.dark.dark) "dark" else "light" }
+/** Dark or light, for a theme that has only one of them. */ fun onlyMode(name: String): String? = VIEW_LOOKS.firstOrNull { it.name == name.removeSuffix(BY_DAY) }?.let { if (it.dark.dark) "dark" else "light" }
 
 /** A black, sharp look for people who want no play at all. */ const val LOCK_LOOK = "Lock in"
 /** Black, thin lines, one orange, and the stars of tonight. What everybody gets who never chose a theme. */ const val NIGHT_LOOK = "Night"
