@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.*
 import com.lifetracker.app.engine.*
 import kotlin.math.*
@@ -26,8 +27,8 @@ private class Turning(val view: ShipView = ShipView(), val seen: LinkedHashMap<I
 
 /** The stage without words. [at]: which ship. A finger turns it. */
 @Composable fun ShipParade(at: Int, m: Modifier, calm: Boolean) { val sheet = remember { PixelSheet(150) }; val turn = remember { Turning() }; var t by remember { mutableFloatStateOf(if (calm) 9f else 0f) }; var born by remember { mutableFloatStateOf(0f) }; var spin by remember { mutableFloatStateOf(0f) }; var ang by remember { mutableFloatStateOf(1.6f) }
-    LaunchedEffect(at) { born = if (calm) -9f else t }; LaunchedEffect(calm) { if (!calm) { var last = 0L; while (true) withFrameNanos { n -> if (last != 0L) { val d = ((n - last) / 1e9f).coerceAtMost(.05f); t += d; ang += d * 2.4f + spin; spin *= .94f }; last = n } } }
-    androidx.compose.foundation.Canvas(m.pointerInput(Unit) { detectHorizontalDragGestures { c, d -> c.consume(); ang += d / 42f / density; spin = d / 90f / density } }) { val e = t - born; sheet.paint(this) { val W = size.width; val H = size.height; val c = SHIP_LIGHT[at]; val p = (e / .75f).coerceIn(0f, 1f); val o = 1 - (1 - p).pow(3); val mid = Offset(W / 2, H * .47f); val end = at == 23; drawRect(Color(0xFF05070C))
+    LaunchedEffect(at) { born = if (calm) -9f else t }; LaunchedEffect(calm) { if (!calm) { var last = 0L; while (true) withFrameNanos { n -> if (last != 0L) { val d = ((n - last) / 1e9f).coerceAtMost(.05f); t += d; ang += d * (2.4f + spin); spin = Spin.after(spin, d) }; last = n } } }
+    androidx.compose.foundation.Canvas(m.pointerInput(Unit) { val hand = VelocityTracker(); detectHorizontalDragGestures({ hand.resetTracking(); spin = 0f }, { spin = Spin.speed(hand.calculateVelocity().x, density) * 1.45f }) { c, d -> hand.addPosition(c.uptimeMillis, c.position); c.consume(); ang += d / 42f / density } }) { val e = t - born; sheet.paint(this) { val W = size.width; val H = size.height; val c = SHIP_LIGHT[at]; val p = (e / .75f).coerceIn(0f, 1f); val o = 1 - (1 - p).pow(3); val mid = Offset(W / 2, H * .47f); val end = at == 23; drawRect(Color(0xFF05070C))
         // stars: they rush by when a ship arrives, and at the end they fall into the hole
         for (i in 0 until 130) { val z = .25f + rn(i, 7.1) * 1.6f; val col = if (i % 6 == 0) lerp(c, Color.White, .45f) else Color.White.copy(alpha = .2f + .55f * rn(i, 3.7)); if (end) { val q = (rn(i, 9.9) + t * .11f * z) % 1f; val r = (1 - q).pow(1.6f) * W * .75f; val a = rn(i, 5.3) * 6.283f + 5f * q * q + t * .2f; drawRect(col, Offset(mid.x + cos(a) * r, mid.y + sin(a) * r * .8f), Size(1f, 1f)) } else { val y = (rn(i, 9.9) * H + t * (9f + at * .8f) * z + (1 - (1 - (e / 1.4f).coerceIn(0f, 1f)).pow(3)) * 160f * z) % H; drawRect(col, Offset(rn(i, 5.3) * W, y), Size(1f, 1f + (1 - o) * 12f * z)) } }
         // light in flat rings with a pattern between them

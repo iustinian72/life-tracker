@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.hapticfeedback.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
@@ -55,7 +56,7 @@ private fun snap(v: ShipView, l: ShipLook, w: Int, h: Int, x: Shot, lean: Float,
     Canvas(m.onSizeChanged { box = it }) { img?.let { drawImage(it, dstSize = IntSize(it.width * g, it.height * g), filterQuality = FilterQuality.None) } } }
 /** A ship you can turn with a finger. It sways a little when the page opens and then rests. */
 @Composable fun TurnShip(look: ShipLook, m: Modifier, lean: Float = 0f, zoom: Float = 1f, fire: () -> Float = { 0f }, clock: () -> Float = { 0f }) { val calm = LocalCalm.current; val turn = remember { Animatable(if (calm) -1.05f else -1.75f) }; val scope = rememberCoroutineScope(); LaunchedEffect(Unit) { if (!calm) turn.animateTo(-1.05f, tween(2600, easing = FastOutSlowInEasing)) }; val say = tr("Your ship. Turn it with a finger")
-    ShipStage(look, m.semantics { contentDescription = say }.pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { scope.launch { turn.animateDecay(0f, exponentialDecay()) } }) { x, d -> x.consume(); scope.launch { turn.snapTo(turn.value + d / 160f) } } }, { turn.value }, lean = lean, zoom = zoom, fire = fire, clock = clock) }
+    ShipStage(look, m.semantics { contentDescription = say }.pointerInput(Unit) { /* a touch catches it */ awaitEachGesture { awaitFirstDown(false); scope.launch { turn.stop() } } }.pointerInput(calm) { val hand = VelocityTracker(); detectHorizontalDragGestures({ hand.resetTracking() }, { val v = Spin.speed(hand.calculateVelocity().x, density); scope.launch { turn.animateDecay(v, Spin.down(calm)) } }) { x, d -> hand.addPosition(x.uptimeMillis, x.position); x.consume(); scope.launch { turn.snapTo(turn.value + Spin.turned(d, density)) } } }, { turn.value }, lean = lean, zoom = zoom, fire = fire, clock = clock) }
 
 /** The Moon as it stands tonight: the part in shadow is only just there. */
 fun DrawScope.moonTonight(o: Offset, r: Float, l: Luna, strength: Float = 1f) = globe(World.MOON, o, r, l.lit.toFloat(), l.growing)
