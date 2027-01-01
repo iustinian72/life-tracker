@@ -170,7 +170,7 @@ private val LESSONS = listOf(
 // ---------- settings ----------
 @Composable private fun SettingsScreen() { val ctx = LocalCtx.current; val c = LocalContext.current; val rem = remember { Reminder.minutes(c) }; var step by remember { mutableIntStateOf(0) }; var wipe by remember { mutableStateOf(false) }; val plain = LocalPlain.current; var every by rememberSaveable { mutableStateOf(false) }; val pico = LocalEdition.current == Edition.PICO; val all = (!plain || every) && !pico; var pickDay by remember { mutableStateOf(false) }; var clear by remember { mutableStateOf<Int?>(null) }
     var nm by remember { mutableStateOf(false) }; if (nm) Sheet("Your name", { nm = false }, Icons.Rounded.WavingHand) { var t by remember { mutableStateOf(ctx.data.name) }; Field(t, "First name") { t = it.take(20).replace("\n", "") }; BigButton("Save", icon = Icons.Rounded.Check) { ctx.store.setName(t); nm = false; ctx.say(if (t.isBlank()) "Name removed" else "Hi, ${t.trim()}") } }
-    PageList("Settings", head = if (pico) null else SkyText("Everything stays on this phone", "Settings")) {
+    PageList("Settings", head = if (pico) null else SkyText("Only on this phone", "Settings")) {
         item { EditionCard(ctx) }
         item { Panel { SetHead("Language"); LangPick(ctx.store) } }
         if (Cat.FIN in ctx.cats) item { val coin = com.lifetracker.app.engine.Coins.of(ctx.store.pref("coin")); Panel(pad = 8.dp) { LinkRow("Currency", coin.label, Icons.Rounded.Payments, Cat.FIN.c) { ctx.nav.go(Page.Sub("Currency")) } } }

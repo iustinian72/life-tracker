@@ -69,7 +69,7 @@ for p in PARTS:
     if p=="show":
         # the end of a day, one picture after the other, and a message on the lock screen
         home("2145",1); start(4,"log"); raw("log-end-0")
-        for _ in range(14):
+        for _ in range(45):
             if "Done" in words(): break
             down(1)
         raw("log-end"); hit("Done",0,exact=True)
