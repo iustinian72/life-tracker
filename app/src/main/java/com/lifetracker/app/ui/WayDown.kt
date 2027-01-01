@@ -29,10 +29,10 @@ import kotlin.math.*
 /** [ties]: from a step to one below it. [rest]: focuses that are only on the whole tree. */
 class Down(val rows: List<List<Step>>, val ties: List<Pair<String, String>>, val rest: Int) { val steps get() = rows.flatten() }
 
-/** The way down with at most [per] steps in a row. When there are more, what you are on and what the landing needs stay, then what is finished, then side trips. */
+/** The way down with at most [per] steps in a row. What is finished, where you are and what the landing needs is always there, in a second row when there is no room. Side trips only fill what is left. */
 fun Campaign.down(per: Int = 3): Down { val way = route.map { it.id }.toSet()
     fun rank(i: IdeaState) = if (i.stand == Stand.ACTIVE) 0 else if (i.idea.id in way) 1 else when (i.stand) { Stand.DONE -> 2; Stand.OPEN -> 3; Stand.GATED -> 4; else -> 9 }
-    val rows = tree.filter { rank(it) < 9 }.groupBy { it.idea.y }.toSortedMap().values.map { l -> l.sortedBy(::rank).take(max(1, per)).sortedBy { it.idea.x } }; val kept = rows.flatten().map { it.idea.id }.toSet(); val need = lines(tree.map { it.idea })
+    val rows = tree.filter { rank(it) < 9 }.groupBy { it.idea.y }.toSortedMap().values.flatMap { l -> val must = l.filter { rank(it) < 3 }; val n = max(1, per); val room = (n - must.size % n) % n + if (must.isEmpty()) n else 0; (must + l.filter { rank(it) >= 3 }.sortedBy(::rank).take(room)).sortedBy { it.idea.x }.let { q -> val k = ceil(q.size / n.toFloat()).toInt(); val each = ceil(q.size / k.toFloat()).toInt(); q.chunked(each) } }; val kept = rows.flatten().map { it.idea.id }.toSet(); val need = lines(tree.map { it.idea })
     /** The steps above that are shown. Where one is left out, the ones above that. */
     fun above(id: String, deep: Int = 0): Set<String> = if (deep > 12) emptySet() else need[id]?.let { it.first + it.second }.orEmpty().flatMap { if (it in kept) listOf(it) else above(it, deep + 1).toList() }.toSet()
     val ups = kept.associateWith { above(it) }; val at = HashMap<String, Float>()

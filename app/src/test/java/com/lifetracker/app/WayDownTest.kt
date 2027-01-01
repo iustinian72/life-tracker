@@ -14,8 +14,7 @@ class WayDownTest {
 
     @Test fun theWayIsPartOfTheTree() { var n = 0; for (g in flights()) for (per in 2..3) { val d = g.down(per); val ids = d.steps.map { it.id }; n++; assertEquals("each step once", ids.size, ids.toSet().size); assertTrue(d.rows.all { it.size in 1..per }); assertTrue(d.steps.all { g.by[it.id] === it.of && it.at > 0 && it.at < 1 })
             g.goal?.let { assertTrue("${g.c.plot}: where you are", it.id in ids) }; val row = d.rows.flatMapIndexed { i, l -> l.map { it.id to i } }.toMap(); assertTrue("down, never up", d.ties.all { (a, b) -> row.getValue(a) < row.getValue(b) }); assertTrue("nothing hangs in the air", d.rows.drop(1).flatten().all { s -> d.ties.any { it.second == s.id } })
-            val way = g.route.map { it.id }; assertTrue("${g.c.plot} ${g.c.goal}: the landing's own steps", way.count { it in ids } >= min3(way.size)); if (!g.arrived) assertTrue("ends with an ending", d.rows.last().any { it.of.idea.ending || it.of.idea.side }) }; println("$n ways down") }
-    private fun min3(n: Int) = if (n > 3) n - n / 3 else n
+            assertTrue("${g.c.plot} ${g.c.goal}: every step the landing needs", ids.containsAll(g.route.map { it.id })); assertTrue("everything that is finished", ids.containsAll(g.tree.filter { it.stand == Stand.DONE }.map { it.idea.id })); if (!g.arrived) assertTrue("ends with an ending", d.rows.last().any { it.of.idea.ending || it.of.idea.side }) }; println("$n ways down") }
 
     /** By the names the code uses: what each page of the flight did in 3.1. */
     @Test fun nothingIsLost() { val ui = File("src/main/java/com/lifetracker/app/ui"); val s = listOf("WarUi.kt", "FocusUi.kt", "WayDown.kt", "FocusBoard.kt", "FlightUi.kt", "MoonDeck.kt").joinToString("\n") { File(ui, it).readText() }
