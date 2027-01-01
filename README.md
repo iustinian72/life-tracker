@@ -89,7 +89,7 @@ Your phone needs Android 8.0 or newer. If you have a version that you built your
 
 <img src="docs/art/moonshot.webp" width="100%" alt="One big goal, one small task a day: Home with your ship on its way to the Moon, the evening screen, and the focus tree.">
 
-Pick a goal for two weeks to six months. Home shows how far your ship is, what today asks for, and exactly when it counts. In the evening you press and hold, let go, and it flies on. On a hard day, a smaller version is enough. There are 21 missions, from sleep and sport to money and exams.
+Pick a goal for two weeks to six months. Home is a window: your ship flies to the Moon, and the Moon grows as you get closer. Below it you see what today asks for, and exactly when it counts. In the evening you press and hold, let go, and it flies on. On a hard day, a smaller version is enough. There are 21 missions, from sleep and sport to money and exams.
 
 <img src="docs/art/ships.webp" width="100%" alt="From paper to singularity: 24 ships in one year.">
 
@@ -126,9 +126,9 @@ Sleep, mood, steps and your own trackers on one sheet, as a PDF. You choose what
 
 Focus rounds count as study time. The journal can hold letters to yourself that open on a day you choose. Streaks wait while you're sick or away, and a single habit can have a day off. Your profile keeps the best day of every month. And there are 648 achievements, 21 widgets, and a battle with a friend in the same room.
 
-<img src="docs/art/themes.webp" width="100%" alt="Which one is you? The themes Night, Deep Water, Olive Grove, Fig and Newsprint.">
+<img src="docs/art/themes.webp" width="100%" alt="Which one is you? The themes Night, Deep Sea, Peach, Vaporwave and Newsprint, each with its own view on Home.">
 
-The app starts in black, dark blue and orange, drawn in pixels like the ships. There are five more themes with a character of their own, and one that changes with every season.
+The app starts in black, dark blue and orange. Thirty more themes look out on a place of their own, and in 21 of them you don't even fly to the Moon, but to a peach, a jellyfish or a disco ball. Miss the Moon? *Always show the Moon* brings it back. And one theme changes with every season.
 
 <img src="docs/art/editions.webp" width="100%" alt="As little or as much as you like: the editions Pico, Lite, Core and Ace.">
 

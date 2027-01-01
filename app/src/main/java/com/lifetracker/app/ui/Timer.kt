@@ -42,7 +42,7 @@ val Store.clock: Pair<Clock, Long>? get() = pref("timer").split(":").let { p -> 
 
 /** Small pill over every screen while a timer runs. */
 @Composable fun TimerPill(ctx: Ctx, m: Modifier) { val on = ctx.store.clock; AnimatedVisibility(on != null, m, enter = slideInVertically(spring(.6f, 350f)) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { val last = remember { mutableStateOf(on) }; if (on != null) last.value = on; val (k, from) = last.value ?: return@AnimatedVisibility; val ms = ticking(from) /* the dot blinks with the clock: an animation here would redraw the screen all the time you study */
-    Row(Modifier.tap(CircleShape, give = .92f) { ctx.quick("Timer") }.background(k.cat.c).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(10.dp).graphicsLayer { alpha = if (ms / 1000 % 2 == 0L) 1f else .4f }.clip(CircleShape).background(Color.White)); Spacer(Modifier.width(8.dp)); Txt(hms(ms / 60000.0), T.h3, Color.White) } } }
+    Row(Modifier.tap(BLOB, give = .92f) { ctx.quick("Timer") }.background(k.cat.c).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(10.dp).graphicsLayer { alpha = if (ms / 1000 % 2 == 0L) 1f else .4f }.clip(BLOB).background(onto(k.cat.c))); Spacer(Modifier.width(8.dp)); Txt(hms(ms / 60000.0), T.h3, onto(k.cat.c)) } } }
 
 // ---------- one minute of breathing ----------
 @Composable fun BreatheSheet(ctx: Ctx, close: () -> Unit) { val c = Cat.PROD.c; val h = LocalHapticFeedback.current; val r = remember { Animatable(.42f) }; var word by remember { mutableStateOf("Get comfortable") }; var left by remember { mutableIntStateOf(6) }

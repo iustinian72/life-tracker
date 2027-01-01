@@ -23,7 +23,7 @@ import kotlin.math.*
 
 enum class Fx { NONE, STARS, SNOW, LIGHTS, SUN, PETALS, EGGS, LEAVES, FIREWORKS, HEARTS, TASSELS, BATS, RAIN, FIREFLIES, INK, WAVES, GROVE, FIGS }
 /** A whole look: paper, buttons and seven category colours, each in a light and a dark version. */
-class Scheme(val name: String, val special: Boolean, val fx: Fx, val cats: List<Color>, val light: Pal, val dark: Pal, /** Serious: dark by itself, sharp, and without play. */ val stern: Boolean = false, /** The seven at night, where they differ. */ val night: List<Color> = cats)
+class Scheme(val name: String, val special: Boolean, val fx: Fx, val cats: List<Color>, val light: Pal, val dark: Pal, /** Serious: dark by itself, sharp, and without play. */ val stern: Boolean = false, /** The seven at night, where they differ. */ val night: List<Color> = cats, /** The seven for lines and words at night, where a theme has its own for that. */ val lines: List<Color>? = null)
 
 fun contrast(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y = b.luminance() + .05f; return max(x, y) / min(x, y) }
 /** Darkens a colour until white text on it is easy to read. */
@@ -39,7 +39,7 @@ private fun mix(name: String, fx: Fx, h: Float, s: Float, btn: Long, vararg c: L
 
 /** Order of colours: health, nutrition, productivity, mood, screen, habits, finances. */
 val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat.entries.map { Color(it.color) }, LightPal, DarkPal),
-    Scheme(NIGHT_LOOK, false, Fx.STARS, listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }, Pal(false, Color(0xFFF3F5FA), Color(0xFFFFFFFF), Color(0xFFE6EAF3), Color(0xFF0A0F1C), Color(0xFF4F5A70), Color(0xFFD3DAE8), Color(0xFFB23A12), Color(0xFFC2410C)), Pal(true, Color(0xFF05070C), Color(0xFF0D121C), Color(0xFF182237), Color(0xFFF3F5FA), Color(0xFFA9B2C2), Color(0xFF232B3A), Color(0xFFFF7D52), Color(0xFFDE4C1D)), true),
+    Scheme(NIGHT_LOOK, false, Fx.STARS, listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }, Pal(false, Color(0xFFF3F5FA), Color(0xFFFFFFFF), Color(0xFFE6EAF3), Color(0xFF0A0F1C), Color(0xFF4F5A70), Color(0xFFD3DAE8), Color(0xFFB23A12), Color(0xFFC2410C)), Pal(true, Hue.page, Hue.card, Hue.sunk, Hue.ink, Hue.dim, Hue.line, Hue.btn, Hue.btn, Hue.onBtn), true, Hue.areas, Hue.areas),
     Scheme(LOCK_LOOK, false, Fx.NONE, listOf(0xFF4F5A93, 0xFF2F6E57, 0xFF2D5FB0, 0xFF86465D, 0xFF7A5C2F, 0xFF6C5187, 0xFF2D6878).map { Color(it) }, Pal(false, Color(0xFFF1F2F4), Color(0xFFFFFFFF), Color(0xFFE8EAED), Color(0xFF0B0D10), Color(0xFF555C65), Color(0xFFD3D7DC), Color(0xFF1F4FE0), Color(0xFF2458FF)), Pal(true, Color(0xFF060708), Color(0xFF0E1013), Color(0xFF191C21), Color(0xFFF4F6F8), Color(0xFF979EA7), Color(0xFF272C33), Color(0xFF8AA4FF), Color(0xFF2458FF)), true), one("Red", 356f), one("Orange", 22f, .82f), one("Yellow", 43f, .9f), one("Green", 148f, .62f), one("Blue", 218f, .8f), one("Purple", 268f, .66f), one("Pink", 328f, .7f),
     mix2("Ocean", 196f, .62f, 0xFF0A6E8F, 0xFF3D5BB8, 0xFF0B7F6B, 0xFF0A6E8F, 0xFFC04A6E, 0xFFA8690B, 0xFF7A56B8, 0xFF1F6F8B), mix2("Forest", 128f, .38f, 0xFF2E6B3E, 0xFF5A5FA8, 0xFF2E6B3E, 0xFF2F6F9A, 0xFFB0485C, 0xFF94650F, 0xFF8A4F8E, 0xFF1F7264), mix2("Sunset", 14f, .68f, 0xFFC4432B, 0xFF7E4BB0, 0xFF3F7D3C, 0xFF2D6CB5, 0xFFC4432B, 0xFFB5610A, 0xFFC23A7A, 0xFF246F78), mix2("Lavender", 258f, .42f, 0xFF6C55B5, 0xFF6C55B5, 0xFF3F7F5C, 0xFF3C74BE, 0xFFB94D86, 0xFF9C6A12, 0xFF9A4FB0, 0xFF2D7682),
     mix2("Coffee", 28f, .34f, 0xFF7B4B2A, 0xFF6A5A9A, 0xFF52762B, 0xFF3D6B8F, 0xFFA6454A, 0xFF9A5B14, 0xFF8C4A72, 0xFF3B6F66), mix2("Mint", 166f, .5f, 0xFF0B7A63, 0xFF4E63B5, 0xFF0B7A63, 0xFF1F73A8, 0xFFC2486B, 0xFFA0690A, 0xFF8552A8, 0xFF1A6C80), mix2("Midnight", 232f, .58f, 0xFF3B4BC0, 0xFF6A4FC4, 0xFF1D7C6A, 0xFF2A69C9, 0xFFB93D78, 0xFFA2660E, 0xFF9340B0, 0xFF2A6582), mix2("Slate", 215f, .08f, 0xFF4A5665, 0xFF6B5B9A, 0xFF3F7A52, 0xFF3F6D9E, 0xFFA84A5E, 0xFF8F6720, 0xFF87558F, 0xFF3C7078),
@@ -56,7 +56,45 @@ val SCHEMES: List<Scheme> by lazy { listOf(Scheme("Classic", false, Fx.NONE, Cat
     mix("Summer", Fx.SUN, 42f, .75f, 0xFFC95A0B, 0xFF0085A8, 0xFF2E8B45, 0xFF1D74D8, 0xFFE0384F, 0xFFC95A0B, 0xFFD43D86, 0xFF00857A), mix("Fall", Fx.LEAVES, 26f, .5f, 0xFFA8481A, 0xFF7C4A8A, 0xFF5E7A1F, 0xFF3F6B8C, 0xFFA32E2E, 0xFFB5651D, 0xFF9C3F5E, 0xFF3F6F5C),
     mix("New Year", Fx.FIREWORKS, 246f, .5f, 0xFF4B3FB5, 0xFF4B3FB5, 0xFF1F7F74, 0xFF2467C4, 0xFFC22F6B, 0xFFA66A00, 0xFF9A3FB8, 0xFF3D5A80), mix("Valentine", Fx.HEARTS, 346f, .6f, 0xFFC92A54, 0xFFA83279, 0xFF3F7F54, 0xFF5C6BC0, 0xFFC92A54, 0xFFB5562B, 0xFFE0457B, 0xFF7A3E57),
     mix("Martisor", Fx.TASSELS, 2f, .35f, 0xFFC1272D, 0xFFC1272D, 0xFF4A7D3A, 0xFF3C6E9F, 0xFFD6466A, 0xFF9C6B1E, 0xFF8E3B4A, 0xFF2F7A72), mix("Midsummer", Fx.FIREFLIES, 158f, .5f, 0xFF1B7A5A, 0xFF1B7A5A, 0xFF4F7F1C, 0xFF2D6FA3, 0xFFC04A63, 0xFFA3700A, 0xFF7E57B0, 0xFF17697A),
-    mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) }
+    mix("Halloween", Fx.BATS, 24f, .7f, 0xFFB84A00, 0xFF6A3FA0, 0xFF4E7A1E, 0xFF3A5FA8, 0xFFA8283A, 0xFFC25A00, 0xFF8C2F8F, 0xFF3C6B62), mix("November", Fx.RAIN, 212f, .22f, 0xFF3F6285, 0xFF5A5F8F, 0xFF4C7560, 0xFF3F6285, 0xFF96506A, 0xFF85683F, 0xFF76589A, 0xFF35707A)) + VIEW_LOOKS }
+// ---------- the themes that come with a view ----------
+private val DAY_SEVEN = listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }
+/** A theme with a view is either dark or light, whatever the phone says: its picture has only one time of day. */
+private fun seen(name: String, light: Boolean, ground: Long, card: Long, ink: Long, btn: Long): Scheme {
+    val g = Color(ground); val c = Color(card); val i = Color(ink); val b = Color(btn); val on = if (contrast(b, Color.White) >= contrast(b, Hue.onBtn)) Color.White else Hue.onBtn
+    fun mix(k: Float) = lerp(c, i, k)
+    /** The palest step towards the ink that can still be read on a card. */ fun clear(from: Color, start: Float): Color { for (n in 0..20) { val x = lerp(from, i, start + (1 - start) * n / 20f); if (contrast(x, c) >= 4.6f && contrast(x, g) >= 4.6f) return x }; return i }
+    val p = Pal(!light, g, c, mix(.1f), i, clear(c, .62f), mix(.2f), clear(b, 0f), b, on); return Scheme(name, false, Fx.NONE, DAY_SEVEN, p, p, true, night = if (light) DAY_SEVEN else Hue.areas, lines = if (light) null else Hue.areas) }
+val VIEW_LOOKS: List<Scheme> by lazy { listOf(
+    seen("Vaporwave", false, 0xFF1B1035, 0xFF2A1A4F, 0xFFFFF1FB, 0xFF5CF0E8),
+    seen("Blueprint", false, 0xFF0E2A47, 0xFF143454, 0xFFE6F0FA, 0xFFFFD166),
+    seen("Deep sea", false, 0xFF050D1F, 0xFF0D1C3A, 0xFFEDF4FF, 0xFF4FA3FF),
+    seen("Terminal", false, 0xFF0C0C0C, 0xFF141414, 0xFFF2E3C2, 0xFFFFB000),
+    seen("Sorbet", true, 0xFFF7F2FF, 0xFFFFFFFF, 0xFF241B3A, 0xFF7B3FF2),
+    seen("Matcha", true, 0xFFF1F6E9, 0xFFFFFFFF, 0xFF1C2A18, 0xFF3F7D2E),
+    seen("Afterglow", false, 0xFF0E0B1F, 0xFF1D1940, 0xFFF6F3FF, 0xFFFF6B7A),
+    seen("Ember", false, 0xFF1A0C11, 0xFF2B161C, 0xFFFFF2EC, 0xFFFF9A3D),
+    seen("Neon", false, 0xFF0A0714, 0xFF161026, 0xFFF7F0FF, 0xFFFF3EA5),
+    seen("Aurora", false, 0xFF06141B, 0xFF0E2430, 0xFFECFBF7, 0xFF5BE49B),
+    seen("Rosewood", false, 0xFF180B12, 0xFF26141E, 0xFFFFF0F5, 0xFFFF7FA8),
+    seen("Peach", true, 0xFFFFF4EC, 0xFFFFFFFF, 0xFF33201A, 0xFFC4461F),
+    seen("Sky", true, 0xFFEFF6FF, 0xFFFFFFFF, 0xFF14233A, 0xFF1F63D6),
+    seen("Graphite", false, 0xFF15171A, 0xFF1F2227, 0xFFE9EBEE, 0xFFE8B04A),
+    seen("Papercut", true, 0xFFF3F2EE, 0xFFFFFFFF, 0xFF1D1F22, 0xFFB4441F),
+    seen("Oscilloscope", false, 0xFF07110D, 0xFF0C1A14, 0xFFD6F5E3, 0xFF5CF2A0),
+    seen("Ledger", true, 0xFFEAF1E6, 0xFFF7FAF4, 0xFF1C2B20, 0xFF9B2D30),
+    seen("Observatory", false, 0xFF120F24, 0xFF1C1836, 0xFFEDEAFB, 0xFFFFC46B),
+    seen("Nordic", false, 0xFF1F232C, 0xFF292E39, 0xFFECEFF4, 0xFF8FC7D6),
+    seen("Espresso", false, 0xFF1A1410, 0xFF251D17, 0xFFF4E9DD, 0xFFE0A15E),
+    seen("High contrast", false, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFFFFE600),
+    seen("Eclipse", false, 0xFF060505, 0xFF100D0C, 0xFFFFF6EA, 0xFFFFB347),
+    seen("Thunder", false, 0xFF0C1018, 0xFF151B28, 0xFFF0F4FF, 0xFFFFE14A),
+    seen("First snow", false, 0xFF0C1626, 0xFF142338, 0xFFF2F8FF, 0xFF7CD4FF),
+    seen("Cherry night", false, 0xFF160C1A, 0xFF24142A, 0xFFFFF0F6, 0xFFFF8FBE),
+    seen("Neon city", false, 0xFF090814, 0xFF141228, 0xFFF4F0FF, 0xFFFF3EA5),
+    seen("Handheld", true, 0xFFC4D84A, 0xFFEAF6A0, 0xFF0F2A12, 0xFF1F4A24)) }
+/** Dark or light, for a theme that has only one of them. */ fun onlyMode(name: String): String? = VIEW_LOOKS.firstOrNull { it.name == name.removeSuffix(BY_DAY) }?.let { if (it.dark.dark) "dark" else "light" }
+
 /** A black, sharp look for people who want no play at all. */ const val LOCK_LOOK = "Lock in"
 /** Black, thin lines, one orange, and the stars of tonight. What everybody gets who never chose a theme. */ const val NIGHT_LOOK = "Night"
 /** Lite: the season, but quiet. One colour for everything, nothing falls from the sky. */
@@ -68,8 +106,12 @@ val PAPER by lazy { val ink = Color(0xFF2A2D31); Scheme("Paper", true, Fx.NONE, 
 const val PLAIN_LOOK = "Classic"
 fun schemeOf(s: String, today: Int) = (if (s == "Seasons") seasonOf(today) else if (s.isEmpty()) NIGHT_LOOK else s).let { n -> SCHEMES.firstOrNull { it.name == n } ?: SCHEMES[0] }
 
+/** Light, dark or like the phone. Who never chose gets what the theme is made for, and that is the same in the app, on its widgets and after a reset, at any time of day. */
+fun modeOf(theme: String, scheme: String, lite: Boolean, today: Int) = (if (lite) null else onlyMode(schemeOf(scheme, today).name)) ?: theme.ifEmpty { if (lite || schemeOf(scheme, today).stern) "dark" else "system" }
+
 /** Category colours in use. Every screen reads them through Cat.c. */
 internal val CATS = mutableStateOf(Cat.entries.map { Color(it.color) })
+/** The seven for lines and words, when the theme has its own. */ internal val LINES = mutableStateOf<List<Color>?>(null)
 val LocalFx = staticCompositionLocalOf { Fx.NONE }
 
 // ---------- the seasons, drawn behind Home ----------
@@ -97,4 +139,5 @@ private fun rnd(i: Int, k: Double) = (sin(i * k) * 43758.5453).let { it - floor(
 /** What goes with a theme: the usual colours for the parts of life, and what falls behind Home. */
 @Composable fun SchemeExtras(st: com.lifetracker.app.data.Store) { val today = st.today; val cur = st.pref("scheme").ifEmpty { NIGHT_LOOK }; val now = schemeOf(cur, today).name
     if (now != "Classic") Toggle("Keep the usual category colours", st.pref("catcol") == "own", sub = "The theme then only changes the background and buttons", icon = Icons.Rounded.Palette) { st.setPref("catcol", if (it) "own" else "") }
+    if (ThemeViews.flies(androidx.compose.ui.platform.LocalContext.current, now)) Toggle("Always show the Moon", st.pref(OUR_MOON) == "1", sub = "This theme flies to something else", icon = Icons.Rounded.DarkMode) { st.setPref(OUR_MOON, if (it) "1" else "") }
     if (schemeOf(cur, today).fx != Fx.NONE) Toggle("A scene behind Home", st.pref("fx") != "0", sub = "Snow, leaves, water or whatever goes with the theme", icon = Icons.Rounded.AutoAwesome) { st.setPref("fx", if (it) "" else "0") } }

@@ -31,10 +31,10 @@ private fun nice(m: Double): Double { if (m <= 0 || m.isNaN()) return 1.0; val p
 private fun axis(v: Double) = if (abs(v) >= 10000) Fmt.trim(v / 1000) + "k" else if (v == floor(v)) Fmt.n0(v) else Fmt.n1(v)
 
 @Composable fun Legend(items: List<Pair<String, Color>>) = @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(16.dp)) {
-    items.forEach { (n, c) -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(10.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(5.dp)); Txt(n, T.small, pal.dim) } } }
+    items.forEach { (n, c) -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(10.dp).clip(BLOB).background(c)); Spacer(Modifier.width(5.dp)); Txt(n, T.small, pal.dim) } } }
 
 /** The six progress colours, so a chart that uses them explains itself. */
-@Composable fun Scale() = Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt("Far from goal", T.tiny, pal.dim); for (k in 1..6) Box(Modifier.size(width = 18.dp, height = 9.dp).clip(CircleShape).background(LEVELS[k])); Txt("Beyond", T.tiny, pal.dim) }
+@Composable fun Scale() = Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt("Far from goal", T.tiny, pal.dim); for (k in 1..6) Box(Modifier.size(width = 18.dp, height = 9.dp).clip(BLOB).background(LEVELS[k])); Txt("Beyond", T.tiny, pal.dim) }
 
 /** One chart for bars, stacked bars and lines. Tap or slide to read a value. */
 @Composable
@@ -56,10 +56,10 @@ fun Plot(title: String, labels: List<String>, series: List<Ser>, max: Double? = 
             val bot = size.height - 40f; val top = 8f; fun y(v: Double) = (bot - (v.coerceIn(lo, hi) - lo) / (hi - lo) * (bot - top)).toFloat()
             for (g in listOf(lo, (hi + lo) / 2, hi)) { drawLine(p.line, Offset(left, y(g)), Offset(size.width, y(g)), 1.dp.toPx() * .8f); val t = tm.said(axis(g), ts); drawText(t, topLeft = Offset(left - 14f - t.size.width, y(g) - t.size.height / 2)) }
             val slot = (size.width - left) / n; val gap = 2.dp.toPx(); val zero = y(max(lo, min(hi, 0.0)))
-            if (i0 != null) drawRoundRect(p.sunk, Offset(left + slot * i0, 0f), Size(slot, bot), CornerRadius(12f))
+            if (i0 != null) drawRoundRect(p.sunk, Offset(left + slot * i0, 0f), Size(slot, bot), corner(12f))
             val bw = min((slot - gap) / max(1, bars.size), 26.dp.toPx())
             fun rr(x: Float, a: Float, b: Float, w: Float, c: Color) { val r = min(4.dp.toPx(), w / 2); val t = min(a, b); val hh = abs(a - b); if (hh < .5f) { drawRect(c, Offset(x, t - 1), Size(w, 2f)); return }
-                val up = b < a; val pt = Path().apply { addRoundRect(RoundRect(Rect(x, t, x + w, t + hh), if (up) CornerRadius(r) else CornerRadius.Zero, if (up) CornerRadius(r) else CornerRadius.Zero, if (up) CornerRadius.Zero else CornerRadius(r), if (up) CornerRadius.Zero else CornerRadius(r))) }; drawPath(pt, c) }
+                val up = b < a; val pt = Path().apply { addRoundRect(RoundRect(Rect(x, t, x + w, t + hh), if (up) corner(r) else CornerRadius.Zero, if (up) corner(r) else CornerRadius.Zero, if (up) CornerRadius.Zero else corner(r), if (up) CornerRadius.Zero else corner(r))) }; drawPath(pt, c) }
             for (i in 0 until n) { val cx = left + slot * (i + .5f); val gi = (g * 1.7f - .7f * i / n).coerceIn(0f, 1f); val fade = if (i0 == null || i0 == i) 1f else .38f; fun up(v: Float) = zero + (v - zero) * gi
                 bars.forEachIndexed { k, s -> val v = s.v[i]; if (v.ok) rr(cx - bw * bars.size / 2 + bw * k + if (bars.size > 1) gap / 2 else 0f, zero, up(y(v)), bw - if (bars.size > 1) gap else 0f, (colorAt?.invoke(i) ?: level?.takeIf { bars.size == 1 }?.let { LEVELS[it(v, i)] } ?: s.color).copy(alpha = fade)) }
                 var acc = 0.0; val sw = min(slot - gap, 26.dp.toPx()); st.forEach { s -> val v = s.v[i].orNull() ?: 0.0; if (v > 0) { val a = y(acc); acc += v; val b = y(acc); if (s.color != Color.Transparent && a - b > .5f) rr(cx - sw / 2, up(a), min(up(b) + gap / 2, up(a) - 1), sw, s.color.copy(alpha = fade)) } }
@@ -92,7 +92,7 @@ fun Parts(title: String, parts: List<Triple<String, Double, Color>>, fmt: (Doubl
     ChartHead(title, sub); val g by grow(title, 900); val ps = parts.filter { it.second.ok && it.second > 0 }; val tot = ps.sumOf { it.second }
     if (ps.isEmpty()) { Txt("Fills in as you log.", T.small, pal.dim, Modifier.padding(vertical = 16.dp)); return@Panel }
     Row(Modifier.fillMaxWidth(g.coerceAtLeast(.02f)).padding(vertical = 12.dp).height(44.dp).clip(R16), Arrangement.spacedBy(2.dp)) { ps.forEach { Box(Modifier.weight((it.second / tot).toFloat().coerceAtLeast(.008f)).fillMaxHeight().background(it.third)) } }
-    ps.forEach { (n, v, c) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(26.dp).clip(CircleShape).background(c), Alignment.Center) { iconFor(n)?.let { Icon(it, null, Modifier.size(15.dp), tint = Color.White) } }; Txt(n, T.small, pal.ink, Modifier.padding(start = 8.dp).weight(1f), 1); Txt(fmt(v), T.small, pal.dim, Modifier.padding(end = 12.dp)); Txt(Fmt.pct(v / tot), T.h3) } }
+    ps.forEach { (n, v, c) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(26.dp).clip(BLOB).background(c), Alignment.Center) { iconFor(n)?.let { Icon(it, null, Modifier.size(15.dp), tint = onto(c)) } }; Txt(n, T.small, pal.ink, Modifier.padding(start = 8.dp).weight(1f), 1); Txt(fmt(v), T.small, pal.dim, Modifier.padding(end = 12.dp)); Txt(Fmt.pct(v / tot), T.h3) } }
 }
 
 @Composable
@@ -114,22 +114,22 @@ fun YearPixels(e: Engine, s: S, year: Int, onDay: (Int) -> Unit) { val p = pal; 
     fun lvl(d: Int): Int { val i = e.idx(d); return if (i !in 0 until e.n || !a[i].ok) 0 else if (s == S.MOOD) Level.rating(a[i], e.goal(G.MOOD)[i]) else Level.score(a[i], tg) }
     val g by grow(s to year, 1300); Panel(pad = 16.dp) { ChartHead("Year in Pixels, $year", null)
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { val d = sel; Txt(if (d == null) "Tap a day to read it" else Fmt.wdm(d) + ": " + e.idx(d).let { if (it in 0 until e.n) Fmt.stat(s, a[it]) else "–" }, if (d == null) T.small else T.h3, if (d == null) p.dim else p.ink)
-            if (d != null && d <= e.today) Txt("Open day", T.h3, p.go, Modifier.clip(CircleShape).clickable { onDay(d) }.padding(12.dp)) }
+            if (d != null && d <= e.today) Txt("Open day", T.h3, p.go, Modifier.clip(BLOB).clickable { onDay(d) }.padding(12.dp)) }
         val tm = rememberTextMeasurer()
         Canvas(Modifier.fillMaxWidth().aspectRatio(2.35f).pointerInput(year, s) { detectTapGestures { o -> val l = 30.dp.toPx(); val c = (size.width - l) / 31; val m = (o.y / (size.height / 12f)).toInt().coerceIn(0, 11); val dd = ((o.x - l) / c).toInt() + 1; val dt = java.time.LocalDate.of(year, m + 1, 1); sel = if (dd in 1..dt.lengthOfMonth()) dt.withDayOfMonth(dd).ep() else null } }) {
             val l = 30.dp.toPx(); val c = (size.width - l) / 31; val rh = size.height / 12
             for (m in 0..11) { val dt = java.time.LocalDate.of(year, m + 1, 1); val t = tm.said(Fmt.MON[m], T.tiny.copy(color = p.dim)); drawText(t, topLeft = Offset(0f, rh * m + (rh - t.size.height) / 2))
-                for (d in 1..dt.lengthOfMonth()) { val ep = dt.ep() + d - 1; val v = lvl(ep); val z = (g * 2.2f - (d + m * 2) / 55f * 1.2f).coerceIn(0f, 1f); val o = Offset(l + c * (d - 1) + 1, rh * m + 1.5f); drawRoundRect(p.sunk, o, Size(c - 2, rh - 3), CornerRadius(5f)); if (v > 0 && z > 0) scale(z, Offset(o.x + c / 2, o.y + rh / 2)) { drawRoundRect(LEVELS[v], o, Size(c - 2, rh - 3), CornerRadius(5f)) }; if (ep == sel || ep == e.today) drawRoundRect(p.ink, Offset(l + c * (d - 1) + 1, rh * m + 1.5f), Size(c - 2, rh - 3), CornerRadius(5f), Stroke(2.dp.toPx())) } } }
-        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt("Far from goal", T.tiny, p.dim); for (k in 1..6) Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(LEVELS[k])); Txt("Beyond", T.tiny, p.dim) }
+                for (d in 1..dt.lengthOfMonth()) { val ep = dt.ep() + d - 1; val v = lvl(ep); val z = (g * 2.2f - (d + m * 2) / 55f * 1.2f).coerceIn(0f, 1f); val o = Offset(l + c * (d - 1) + 1, rh * m + 1.5f); drawRoundRect(p.sunk, o, Size(c - 2, rh - 3), corner(5f)); if (v > 0 && z > 0) scale(z, Offset(o.x + c / 2, o.y + rh / 2)) { drawRoundRect(LEVELS[v], o, Size(c - 2, rh - 3), corner(5f)) }; if (ep == sel || ep == e.today) drawRoundRect(p.ink, Offset(l + c * (d - 1) + 1, rh * m + 1.5f), Size(c - 2, rh - 3), corner(5f), Stroke(2.dp.toPx())) } } }
+        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt("Far from goal", T.tiny, p.dim); for (k in 1..6) Box(Modifier.size(16.dp).clip(TINY).background(LEVELS[k])); Txt("Beyond", T.tiny, p.dim) }
     } }
 
 /** Correlation grid: red apart, blue together, scrolls both ways. */
 @Composable
 fun Matrix(rows: List<String>, cols: List<String>, v: Array<DoubleArray>, onCell: (Int, Int) -> Unit) { val p = pal; val sc = rememberScrollState()
-    val neg = Color(0xFFE5484D); val pos = Color(0xFF2F7DEB)
+    val neg = Old.cE5484D; val pos = Old.c2F7DEB
     Panel(pad = 12.dp) { Row { Column(Modifier.width(104.dp)) { Spacer(Modifier.height(74.dp)); rows.forEach { Box(Modifier.height(36.dp), Alignment.CenterStart) { Txt(it, T.tiny, max = 2) } } }
         Row(Modifier.horizontalScroll(sc)) { cols.forEachIndexed { j, c -> Column(Modifier.width(46.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.height(74.dp).padding(2.dp), Alignment.BottomCenter) { Txt(c, T.tiny, max = 4, align = androidx.compose.ui.text.style.TextAlign.Center) }
-            rows.indices.forEach { i -> val x = v[i][j]; val a = abs(x.orNull() ?: 0.0).coerceAtMost(.7) / .7; Box(Modifier.size(46.dp, 36.dp).padding(1.dp).clip(RoundedCornerShape(9.dp)).background(if (x.isNaN()) p.sunk else lerp(p.sunk, if (x > 0) pos else neg, a.toFloat() * .62f)).then(if (x.ok) Modifier.clickable { onCell(i, j) }.semantics { spoken = "${tr(rows[i])}, ${tr(cols[j])}, ${Fmt.signed2(x)}" } else Modifier), Alignment.Center) { if (x.ok) Txt(Fmt.signed2(x).replace("0.", "."), T.tiny, p.ink) } } } } } } } }
+            rows.indices.forEach { i -> val x = v[i][j]; val a = abs(x.orNull() ?: 0.0).coerceAtMost(.7) / .7; Box(Modifier.size(46.dp, 36.dp).padding(1.dp).clip(TINY).background(if (x.isNaN()) p.sunk else lerp(p.sunk, if (x > 0) pos else neg, a.toFloat() * .62f)).then(if (x.ok) Modifier.clickable { onCell(i, j) }.semantics { spoken = "${tr(rows[i])}, ${tr(cols[j])}, ${Fmt.signed2(x)}" } else Modifier), Alignment.Center) { if (x.ok) Txt(Fmt.signed2(x).replace("0.", "."), T.tiny, p.ink) } } } } } } } }
 
 @Composable
 fun Scatter(l: Law, c: Color) { val p = pal; val x = l.x ?: return; val y = l.y ?: return; if (x.size < 3) return
@@ -147,4 +147,4 @@ class TRow(val name: String, val cells: List<Cell>, val icon: androidx.compose.u
 fun Grid(cols: List<String>, rows: List<TRow>, w: Dp = 78.dp) { val p = pal; val rowH = 42.dp; Panel(pad = 12.dp) { if (rows.isEmpty()) { Txt("Fills in as you log.", T.small, p.dim); return@Panel }
     Row { Column(Modifier.width(118.dp)) { Spacer(Modifier.height(34.dp)); rows.forEach { r -> Row(Modifier.height(rowH).then(if (r.onClick != null) Modifier.tap(R16, give = .95f, onClick = r.onClick) else Modifier), verticalAlignment = Alignment.CenterVertically) { if (r.icon != null) { Icon(r.icon, null, Modifier.size(17.dp), tint = r.color?.let { if (p.dark) lerp(it, Color.White, .32f) else it } ?: LocalTint.current ?: p.go); Spacer(Modifier.width(6.dp)) }; Txt(r.name, T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), p.ink, max = 2) } } }
         Row(Modifier.horizontalScroll(rememberScrollState())) { cols.forEachIndexed { j, c -> Column(Modifier.width(w), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.height(34.dp).padding(horizontal = 2.dp), Alignment.Center) { Txt(c, T.tiny, p.dim, max = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
-            rows.forEach { r -> val x = r.cells.getOrNull(j) ?: Cell("–"); val t = tone(x.level); Box(Modifier.height(rowH).fillMaxWidth().padding(2.dp).clip(RoundedCornerShape(12.dp)).background(if (x.level > 0) t.soft else p.sunk).semantics(true) { spoken = "${tr(r.name)}, ${tr(c)}" }, Alignment.Center) { Txt(x.text, T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), if (x.level > 0) t.text else if (x.text == "–") p.dim else p.ink, max = 1) } } } } } } } }
+            rows.forEach { r -> val x = r.cells.getOrNull(j) ?: Cell("–"); val t = tone(x.level); Box(Modifier.height(rowH).fillMaxWidth().padding(2.dp).clip(TINY).background(if (x.level > 0) t.soft else p.sunk).semantics(true) { spoken = "${tr(r.name)}, ${tr(c)}" }, Alignment.Center) { Txt(x.text, T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), if (x.level > 0) t.text else if (x.text == "–") p.dim else p.ink, max = 1) } } } } } } } }

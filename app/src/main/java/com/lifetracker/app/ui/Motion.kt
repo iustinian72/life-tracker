@@ -96,6 +96,7 @@ fun Roll(s0: String, style: TextStyle, color: Color = androidx.compose.material3
 fun Ring(p: Double, c: Color, size: Dp, bg: Color = pal.line, w: Dp = 8.dp, m: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val g by grow(); val a by animateFloatAsState(if (p.ok) p.coerceIn(0.0, 1.0).toFloat() else 0f, spring(.75f, 120f), label = "ring")
     Box(m.size(size).drawBehind { val s = w.toPx(); val o = Offset(s / 2, s / 2); val z = Size(this.size.width - s, this.size.height - s)
+        if (!SMOOTH.value) { val b = max(2f, floor(s)); val r = (this.size.minDimension - b) / 2; val n = (r * 1.5f * PI.toFloat() / (b * 1.45f)).roundToInt().coerceIn(9, 60); val on = blocks((a * g).toDouble(), n); for (i in 0 until n) { val t = (-225 + 270f * i / (n - 1)) * PI / 180; drawRect(if (i < on) c else bg, Offset((center.x + cos(t) * r - b / 2).roundToInt().toFloat(), (center.y + sin(t) * r - b / 2).roundToInt().toFloat()), Size(b, b)) }; return@drawBehind }
         drawArc(bg, 135f, 270f, false, o, z, style = Stroke(s, cap = StrokeCap.Round)); if (a > 0) drawArc(c, 135f, 270f * a * g, false, o, z, style = Stroke(s, cap = StrokeCap.Round)) }, Alignment.Center, content = content)
 }
 

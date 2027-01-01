@@ -10,7 +10,7 @@ import kotlin.math.*
 /* A sheet of paper for a doctor or therapist. The phone and the computer draw the same one. Black on white, so it survives any printer. */
 
 /** How high A4 is for its width. */ const val A4 = 1.41421f
-private val SHEET_BG = Color.White; private val SHEET_INK = Color(0xFF14181F); private val SHEET_DIM = Color(0xFF5B6472); private val SHEET_LINE = Color(0xFFD5DAE1); private val SHEET_BAND = Color(0xFFEDF0F4)
+private val SHEET_BG = Color.White; private val SHEET_INK = Old.c14181F; private val SHEET_DIM = Old.c5B6472; private val SHEET_LINE = Old.cD5DAE1; private val SHEET_BAND = Old.cEDF0F4
 
 fun DrawScope.visitPage(x: Visit, name: String, k: CardKit) { val p = Ruler(this, k); val l = 24f; val w = 312f; drawRect(SHEET_BG); var y = 24f; fun rule(at: Float) = p.box(l, at, w, .6f, SHEET_LINE, 0f)
     fun head(s: String) { y += 9; y += p.text(s, l, y, 9f, w, SHEET_INK) + 3 }

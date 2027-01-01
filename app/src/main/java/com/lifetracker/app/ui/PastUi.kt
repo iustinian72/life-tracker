@@ -40,10 +40,10 @@ import kotlin.math.*
 
 private class From(val name: String, val how: String, val icon: ImageVector, val c: Color)
 private val FROM = listOf(
-    From("Daylio", "More, Export entries, CSV. Moods, notes and activities come along.", Icons.Rounded.Mood, Color(0xFF2E9E6B)),
-    From("Loop Habit Tracker", "Settings, Export as CSV. Every tick finds its day.", Icons.Rounded.Checklist, Color(0xFF3564C9)),
-    From("StayFree", "Settings, Export usage history, CSV. Hours on the phone for every day.", Icons.Rounded.PhoneAndroid, Color(0xFF7A3FD0)),
-    From("A table of your own", "A CSV with a column for the date, and others named mood, steps, sleep, weight or water.", Icons.Rounded.TableChart, Color(0xFFB4532A)),
+    From("Daylio", "More, Export entries, CSV. Moods, notes and activities come along.", Icons.Rounded.Mood, Old.c2E9E6B),
+    From("Loop Habit Tracker", "Settings, Export as CSV. Every tick finds its day.", Icons.Rounded.Checklist, Old.c3564C9),
+    From("StayFree", "Settings, Export usage history, CSV. Hours on the phone for every day.", Icons.Rounded.PhoneAndroid, Old.c7A3FD0),
+    From("A table of your own", "A CSV with a column for the date, and others named mood, steps, sleep, weight or water.", Icons.Rounded.TableChart, Old.cB4532A),
 )
 
 /** Opens a file and reads it away from the screen. */
@@ -55,7 +55,7 @@ private val FROM = listOf(
     PageList("Bring your past") {
         item { Panel(color = pal.btn, on = Color.White) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.History, null, Modifier.pop().size(46.dp)); Column(Modifier.padding(start = 16.dp)) { Txt("Don't start from zero", T.h1); Txt("Days from another app count from the first minute. Patterns don't have to wait for months.", T.body) } }; Spacer(Modifier.height(16.dp)); BigButton("Choose a file", Color.White, pal.btn, icon = Icons.Rounded.FolderOpen) { pick() } } }
         item { Txt("Where to find it", T.h2, m = Modifier.padding(start = 8.dp, top = 6.dp)) }
-        items(FROM, key = { it.name }) { f -> Panel(pad = 14.dp, rise = false) { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(46.dp).clip(CircleShape).background(f.c), Alignment.Center) { Icon(f.icon, null, tint = Color.White) }; Column(Modifier.padding(start = 12.dp)) { Txt(f.name, T.h3); Txt(f.how, T.small, pal.dim) } } } }
+        items(FROM, key = { it.name }) { f -> Panel(pad = 14.dp, rise = false) { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(46.dp).clip(BLOB).background(f.c), Alignment.Center) { Icon(f.icon, null, tint = onto(f.c)) }; Column(Modifier.padding(start = 12.dp)) { Txt(f.name, T.h3); Txt(f.how, T.small, pal.dim) } } } }
         item { Txt("The file is read on this phone and then forgotten. Only empty fields are filled, so nothing you typed changes.", T.small, pal.dim, Modifier.padding(horizontal = 8.dp)) } }
     got?.let { PastSheet(ctx, it) { got = null } } }
 

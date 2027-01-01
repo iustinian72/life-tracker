@@ -121,10 +121,10 @@ private fun LazyListScope.lifeCharts(ctx: Ctx) { val e = ctx.e; val ins = ctx.sn
     ch { Plot("Life Score by weekday", Fmt.WD, listOf(Ser("Life Score", e.weekdayMeans[0].toList(), pal.go)), 100.0, fmt = { Fmt.n1(it) }, level = { v, _ -> e.level(S.LIFE, v) }) }
     item { Head("Where your time goes", icon = Icons.Rounded.Schedule) }; ch { TimeMap(ctx) }
     ch { val k = 14; val ix = (max(0, e.ti - k + 1)..e.ti); fun g(s: S) = ix.map { e[s][it] }
-val a = listOf(Ser("Sleep", g(S.SLEEP), Color(0xFF8B4DF0), "stack"), Ser("Study", g(S.STUDY), Color(0xFF276DF9), "stack"), Ser("Exercise", g(S.EXER), Color(0xFF12883D), "stack"), Ser("Screen", g(S.SCREEN), Color(0xFFD46E00), "stack")); Plot("Time map, last 14 days", labels(e, k), a, 24.0, fmt = { Fmt.dur(it) }, full = labelsFull(e, k), h = 210.dp) }
+val a = listOf(Ser("Sleep", g(S.SLEEP), Old.c8B4DF0, "stack"), Ser("Study", g(S.STUDY), Old.c276DF9, "stack"), Ser("Exercise", g(S.EXER), Old.c12883D, "stack"), Ser("Screen", g(S.SCREEN), Old.cD46E00, "stack")); Plot("Time map, last 14 days", labels(e, k), a, 24.0, fmt = { Fmt.dur(it) }, full = labelsFull(e, k), h = 210.dp) }
     ch { HBars("Goals met, last 30 days", ctx.snap.w.goalsMet.filter { it.second in ctx.cats }.map { Triple(it.first, it.third, LEVELS[Level.higher(it.third, 1.0)]) }, 1.0, { Fmt.pct(it) }) } }
 
 /** A day as a ring: sleep, study, exercise, screens and what is left. */
 @Composable private fun TimeMap(ctx: Ctx) { val e = ctx.e; val i = e.li; var week by remember { mutableStateOf(true) }; val a = listOf(S.SLEEP, S.STUDY, S.EXER, S.SCREEN).map { (if (week) e.mean(it, 7) else e[it][i]).orNull() ?: 0.0 }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Tabs(listOf(true, false), week, label = { if (it) "7-day average" else if (i == e.ti) "Today" else "Yesterday" }) { week = it }
-        Parts("Time map", if (a.sum() == 0.0) emptyList() else listOf(Triple("Sleep", a[0], Color(0xFF8B4DF0)), Triple("Study", a[1], Color(0xFF276DF9)), Triple("Exercise", a[2], Color(0xFF12883D)), Triple("Screen", a[3], Color(0xFFD46E00)), Triple("Everything else", max(0.0, 24 - a.sum()), Color(0xFF9AA8A6))), { Fmt.dur(it) }) } }
+        Parts("Time map", if (a.sum() == 0.0) emptyList() else listOf(Triple("Sleep", a[0], Old.c8B4DF0), Triple("Study", a[1], Old.c276DF9), Triple("Exercise", a[2], Old.c12883D), Triple("Screen", a[3], Old.cD46E00), Triple("Everything else", max(0.0, 24 - a.sum()), Old.c9AA8A6)), { Fmt.dur(it) }) } }

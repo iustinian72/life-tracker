@@ -3,6 +3,8 @@ package com.lifetracker.app.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,14 +29,19 @@ import kotlin.math.*
 /** Seven category tabs: tap a bullet or swipe. */
 @Composable
 fun LineScreen(start: Cat) {
-    if (LocalPlain.current) { LiteLine(start) { LinePage(start) }; return }
+    if (LocalPlain.current) { LiteLine(start) { LinePage(start, rememberLazyListState(), 0.dp) }; return }
     val ctx = LocalCtx.current; val cats = ctx.cats; val at = max(0, cats.indexOf(start)); val pager = rememberPagerState(at) { cats.size }; val cur = cats[pager.currentPage.coerceIn(cats.indices)]; val scope = rememberCoroutineScope()
     LaunchedEffect(start) { if (pager.currentPage != at) pager.scrollToPage(at) }
     LaunchedEffect(pager.settledPage) { val c = cats[pager.settledPage.coerceIn(cats.indices)]; if (ctx.store.pref("line") != c.name) ctx.store.setPref("line", c.name); if (ctx.nav.top != Page.Line(c) && ctx.nav.top is Page.Line) ctx.nav.replace(Page.Line(c)) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(pal.card).statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp).height(62.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { cats.forEachIndexed { n, c -> val on = c == cur; val z by androidx.compose.animation.core.animateDpAsState(if (on) 46.dp else 34.dp, androidx.compose.animation.core.spring(.45f, 420f), label = ""); val v = ctx.e[S.of(c)][ctx.e.li]
-            Column(Modifier.weight(1f).semantics { selected = on; role = Role.Tab; spoken = "${c.label}, score ${Fmt.n0(v)}" }.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { scope.launchPage(pager, n) }, Arrangement.Center, Alignment.CenterHorizontally) { Bullet(c, z); Box(Modifier.padding(top = 4.dp).size(if (on) 18.dp else 7.dp, 5.dp).clip(CircleShape).background(Level.score(v, ctx.e.target(c)).let { if (it == 0) pal.line else LEVELS[it] })) } } }
-        HorizontalPager(pager, Modifier.weight(1f), beyondViewportPageCount = 0) { k -> val c = cats[k.coerceIn(cats.indices)]; Box(Modifier.graphicsLayer { val o = (pager.currentPage - k + pager.currentPageOffsetFraction).coerceIn(-1f, 1f); val z = 1 - .1f * abs(o); scaleX = z; scaleY = z; alpha = 1 - .4f * abs(o) }) { CompositionLocalProvider(LocalTint provides c.mark) { LinePage(c) } } }
+    val lists = cats.map { key(it) { rememberLazyListState() } }; val g = flightNow(ctx); var high by remember { mutableIntStateOf(0) }; val room = with(androidx.compose.ui.platform.LocalDensity.current) { high.toDp() }
+    // the sky and the areas go up with the page that is on, and come along while a finger moves between two of them
+    fun up(i: Int) = lists[i.coerceIn(lists.indices)].let { if (it.firstVisibleItemIndex > 0) high else min(high, it.firstVisibleItemScrollOffset) }
+    fun lift(): Int { val f = pager.currentPageOffsetFraction; val n = pager.currentPage; return (up(n) * (1 - abs(f)) + up(n + sign(f).toInt()) * abs(f)).roundToInt() }
+    val small by remember(lists) { derivedStateOf { high > 0 && lift() > high * .62f } }; val list = lists[pager.currentPage.coerceIn(cats.indices)]; val m = ctx.snap.money; val v = ctx.e[S.of(cur)][ctx.e.li]
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { k -> val c = cats[k.coerceIn(cats.indices)]; Box(Modifier.graphicsLayer { val o = (pager.currentPage - k + pager.currentPageOffsetFraction).coerceIn(-1f, 1f); val z = 1 - .1f * abs(o); scaleX = z; scaleY = z; alpha = 1 - .4f * abs(o) }) { CompositionLocalProvider(LocalTint provides c.mark) { LinePage(c, lists[k.coerceIn(cats.indices)], room) } } }
+        Column(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, -lift()) }.onSizeChanged { high = it.height }.scrollable(list, androidx.compose.foundation.gestures.Orientation.Vertical, reverseDirection = true)) { SkyHead(cur.short, if (cur == Cat.FIN) "${MONTHS[ctx.today.date().monthValue - 1]}, day ${m.dom} of ${m.dim}" else if (v.ok) (if (ctx.e.li == ctx.e.ti) "${Fmt.n0(v)} points today" else "${Fmt.n0(v)} points yesterday") else "Not scored yet", g); AreaTabs(ctx, cats, cur) { scope.launchPage(pager, it) } }
+        androidx.compose.animation.AnimatedVisibility(small, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) { if (cur == Cat.FIN && m.known) SmallHead(Fmt.n0(m.safeToSpend) + " lei", "left today", g, cur.line) else SmallHead(if (v.ok && cur != Cat.FIN) Fmt.n0(v) else cur.short, if (v.ok && cur != Cat.FIN) cur.short else "", g, cur.line) }
     }
 }
 private fun kotlinx.coroutines.CoroutineScope.launchPage(p: PagerState, i: Int) { launch { p.animateScrollToPage(i) } }
@@ -54,17 +61,18 @@ return when (s) {
 private fun tgt(v: Double, u: String) = if (v.ok) "${Fmt.n0(v)} $u" else "not set"
 
 @Composable
-private fun LinePage(c: Cat) {
+private fun LinePage(c: Cat, list: LazyListState, room: androidx.compose.ui.unit.Dp) {
     val ctx = LocalCtx.current; var tab by rememberSaveable(c) { mutableStateOf(if (c == Cat.HABITS) "Today" else if (c == Cat.FIN && !ctx.store.lite) "Overview" else if (ctx.store.edition == Edition.ACE) "Numbers" else "In short") }; var tx by remember { mutableStateOf<Tx?>(null) }; var m by remember { mutableStateOf<S?>(null) }; var find by rememberSaveable { mutableStateOf("") }; var type by rememberSaveable { mutableStateOf("All") }; if (c == Cat.FIN) LaunchedEffect(finTab) { if (finTab.isNotEmpty()) { tab = finTab; finTab = "" } }
-    val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> if (ctx.store.edition == Edition.ACE) listOf("Numbers", "Charts", "Days") else listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val plain = LocalPlain.current; val tabs = when (c) { Cat.FIN -> listOf("Overview", "Money Log", "Budgets", "Subscriptions", "Pots", "Net worth", "Laws", "Charts"); Cat.HABITS -> listOf("Today", "Streaks", "Charts", "Days"); else -> if (ctx.store.edition == Edition.ACE) listOf("Numbers", "Charts", "Days") else listOf("In short", "Numbers", "Charts", "Days") }.let { l -> if (!LocalPlain.current) l else if (c == Cat.FIN) listOf("In short", "Money Log", "Budgets", "Subscriptions") else l.take(1) }
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(start = 10.dp, end = 10.dp, top = if (room > 0.dp) 0.dp else 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!plain) item(key = "room") { Spacer(Modifier.height(room)) }
         if (ctx.hint("line")) item { Hint(ctx, "line") }
-        if (!ctx.store.lite && !young(ctx)) item { ScoreHead(ctx, c) }
+        if (!ctx.store.lite && !young(ctx) && c != Cat.FIN) item { ScoreHead(ctx, c) }
         if (tabs.size > 1) item { Tabs(tabs, tab, c.c, c.on) { tab = it } }
         when {
             tab == "In short" && ctx.store.lite && c == Cat.FIN -> liteMoney(ctx)
             tab == "In short" -> catShort(ctx, c) { m = it }
-            c == Cat.FIN -> moneyTabs(ctx, tab, find, { find = it }, type, { type = it }) { tx = it }
+            c == Cat.FIN -> moneyTabs(ctx, tab, { tab = it }, find, { find = it }, type, { type = it }) { tx = it }
             tab == "Charts" -> catCharts(ctx, c)
             tab == "Days" -> days(ctx, c)
             c == Cat.HABITS -> habitTabs(ctx, tab)
@@ -80,11 +88,11 @@ private fun LinePage(c: Cat) {
 @Composable fun MetricScores(ctx: Ctx, c: Cat) = Panel { Row(verticalAlignment = Alignment.CenterVertically) { Sym(Icons.Rounded.Grade); Txt("Metric scores", T.h2, m = Modifier.padding(start = 12.dp)) }; Txt("How each metric feeds this category, last day and 30 days", T.small, pal.dim); M.entries.filter { it.cat == c && ctx.data.shows(it) }.forEach { x -> val v = ctx.e[x][ctx.e.li]; val lv = Level.higher(v, 100.0); Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(4.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { iconFor(x.label)?.let { Icon(it, null, Modifier.size(20.dp), tint = c.mark); Spacer(Modifier.width(8.dp)) }; Column(Modifier.weight(1f)) { Txt(x.label, T.h3); Txt("30 days ${Fmt.n0(ctx.e.mean(ctx.e[x], 30))}, weight ${Fmt.trim(ctx.data.num(x.weight))}", T.small, pal.dim) }; LevelTag(Fmt.n0(v), lv) }; Bar(v / 100, if (lv > 0) tone(lv).fill else pal.line, h = 8.dp) } } }
 
 @Composable fun ScoreHead(ctx: Ctx, c: Cat) { val e = ctx.e; val s = S.of(c); val t = ctx.snap.ins.trends.first { it.s == s }; val v = e[s][e.li]; val lv = Level.score(v, e.target(c)); val bold = T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    Panel(color = c.c, on = c.on) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(c.icon, null, Modifier.pop().size(28.dp)); Txt(c.short, T.h1.copy(fontSize = T.h2.fontSize * 1.2f), m = Modifier.padding(start = 12.dp).weight(1f, false), max = 1); InfoDot(c.short, true); CatShare(ctx, c) }; Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) { if (lv > 0) { Icon(markIcon(levelMark(lv))!!, null, Modifier.size(18.dp)); Txt(LEVEL_NAMES[lv], bold, m = Modifier.padding(start = 4.dp)) } else Txt("Not scored yet", bold) }
-            if (t.weekPulse.ok) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (abs(t.weekPulse) <= .05) Icons.Rounded.DragHandle else if (t.weekPulse > 0) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown, null, Modifier.size(18.dp)); Txt(pulse(t.weekPulse, "last week"), bold, m = Modifier.padding(start = 4.dp), max = 1) } }
-            Ring(v / 100, Color.White, 104.dp, Color.White.copy(alpha = .28f), 9.dp) { Column(horizontalAlignment = Alignment.CenterHorizontally) { if (ctx.store.pref("words") == "1") Icon(c.icon, null, Modifier.size(38.dp)) else Count(v, T.huge); Txt(if (e.li == e.ti) "today" else "yesterday", T.tiny) } } }
-        if (ctx.store.pref("words") != "1") Spacer(Modifier.height(12.dp)); if (ctx.store.pref("words") != "1") Row(Modifier.fillMaxWidth().clip(R20).background(Color.White.copy(alpha = .16f)).padding(vertical = 8.dp)) { listOf("7 days" to e.mean(s, 7), "30 days" to e.mean(s, 30), "Year" to (ctx.snap.ins.years.lastOrNull()?.avgs?.get(s.ordinal) ?: NA), "Target" to e.target(c)).forEach { (l, x) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Count(x, T.h2); Txt(l, T.tiny, max = 1) } } } } }
+    val word = if (lv > 0) tone(lv).text else pal.dim; val nums = ctx.store.pref("words") != "1"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (nums) Count(v, T.giant) else Icon(c.icon, null, Modifier.size(52.dp), tint = c.line)
+            Column(Modifier.weight(1f).padding(start = 16.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { if (lv > 0) { Icon(markIcon(levelMark(lv))!!, null, Modifier.size(18.dp), tint = word); Txt(LEVEL_NAMES[lv], T.h3, word, Modifier.padding(start = 4.dp), 1) } else Txt("Not scored yet", T.h3, word, max = 1) }; if (t.weekPulse.ok) Txt(pulse(t.weekPulse, "last week"), T.small, pal.dim, max = 2) }; InfoDot(c.short); CatShare(ctx, c) }
+        BlockBar(v / 100, c.line, Modifier.padding(top = 10.dp), mark = e.target(c) / 100)
+        if (nums) Row(Modifier.fillMaxWidth().padding(top = 10.dp)) { listOf("7 days" to e.mean(s, 7), "30 days" to e.mean(s, 30), "Year" to (ctx.snap.ins.years.lastOrNull()?.avgs?.get(s.ordinal) ?: NA), "Target" to e.target(c)).forEach { (l, x) -> Column(Modifier.weight(1f)) { Count(x, T.h2); Txt(l, T.small, pal.dim, max = 1) } } } } }
 fun pulse(p: Double, than: String) = if (abs(p) <= .05) "About the same as $than" else "${if (p > 0) "Up" else "Down"} ${Fmt.pct(abs(p))} on $than"
 
 @Composable fun MetricCard(ctx: Ctx, s: S, c: Cat, onClick: () -> Unit) { val e = ctx.e; val t = ctx.snap.ins.trends[s.ordinal]; val v = e[s][e.li]; val g = goalText(ctx, s); val lv = e.level(s, v, e.li)
@@ -104,7 +112,7 @@ fun pulse(p: Double, than: String) = if (abs(p) <= .05) "About the same as $than
 private fun LazyListScope.days(ctx: Ctx, c: Cat) { val e = ctx.e; val ms = if (c == Cat.HABITS) emptyList() else ctx.mets(c)
     item { Txt("Last 30 days. Tap a day to edit it.", T.small, pal.dim, Modifier.padding(start = 6.dp)) }
     items((0 until min(30, e.n)).map { e.ti - it }) { i -> Panel(pad = 14.dp, onClick = { ctx.nav.go(Page.Log(e.date(i))) }) { Row(verticalAlignment = Alignment.CenterVertically) { Txt(Fmt.wdm(e.date(i)), T.h3, m = Modifier.weight(1f)); val v = e[S.of(c)][i]; LevelTag(Fmt.n0(v), Level.score(v, e.target(c)), T.h2) }
-        val ok = ms.filter { e[it][i].ok }; if (ok.isNotEmpty()) @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { ok.forEach { x -> val lv = e.level(x, e[x][i], i); val t = tone(lv); Row(Modifier.clip(CircleShape).background(if (lv > 0) t.soft else pal.sunk).padding(horizontal = 8.dp, vertical = 4.dp).semantics(true) { spoken = x.label }, verticalAlignment = Alignment.CenterVertically) { Icon(iconFor(x.label) ?: Icons.Rounded.Tag, null, Modifier.size(15.dp), tint = if (lv > 0) t.text else pal.dim); Txt(if (x == S.WORKOUT || x == S.PARTNER) (if (e[x][i] > 0) "yes" else "no") else Fmt.stat(x, e[x][i]), T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), if (lv > 0) t.text else pal.ink, Modifier.padding(start = 4.dp), 1) } } }
+        val ok = ms.filter { e[it][i].ok }; if (ok.isNotEmpty()) @OptIn(ExperimentalLayoutApi::class) FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { ok.forEach { x -> val lv = e.level(x, e[x][i], i); val t = tone(lv); Row(Modifier.clip(BLOB).background(if (lv > 0) t.soft else pal.sunk).padding(horizontal = 8.dp, vertical = 4.dp).semantics(true) { spoken = x.label }, verticalAlignment = Alignment.CenterVertically) { Icon(iconFor(x.label) ?: Icons.Rounded.Tag, null, Modifier.size(15.dp), tint = if (lv > 0) t.text else pal.dim); Txt(if (x == S.WORKOUT || x == S.PARTNER) (if (e[x][i] > 0) "yes" else "no") else Fmt.stat(x, e[x][i]), T.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), if (lv > 0) t.text else pal.ink, Modifier.padding(start = 4.dp), 1) } } }
         else Txt(if (c != Cat.HABITS) "Not logged" else "${(0 until HABIT_SLOTS).count { e.habitDone[it][i] }} of ${e.habitTotal[i]} habits", T.small, pal.dim) } } }
 
 private fun LazyListScope.extras(ctx: Ctx, c: Cat) { val e = ctx.e; val ins = ctx.snap.ins
@@ -124,7 +132,7 @@ Duo(listOf("Last 7 nights" to debt(7), "Last 14 nights" to debt(14))) { (l, v), 
 
 // ---------- habits ----------
 private fun LazyListScope.habitTabs(ctx: Ctx, tab: String) { val e = ctx.e; val c = Cat.HABITS; val hs = ctx.data.habitSlots(ctx.today)
-    if (tab == "Today") { item { HabitLink(ctx) }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
+    if (tab == "Today") { if (hs.isEmpty()) item { HabitLink(ctx) } else { item(key = "planets") { Planets(ctx, hs, Modifier.padding(horizontal = 4.dp)) }; items(hs, key = { "h$it" }) { HabitRow(ctx, it, hs.indexOf(it)) }; item { BigButton("Tick them in the log", icon = Icons.Rounded.Edit) { ctx.nav.go(Page.Log(ctx.today, c.name)) } } }; catShort(ctx, c) {}; item { BigButton("Edit habits", pal.card, pal.ink) { ctx.nav.go(Page.Sub("Habits")) } }
         if (ctx.store.edition == Edition.ACE) item { DominoCard(ctx) }
         if (!ctx.store.lite && ctx.snap.ins.groups.isNotEmpty()) item { GroupCard(ctx) }
         if (hs.isNotEmpty()) item { HabitGrid(ctx, hs) } }
@@ -140,7 +148,7 @@ private fun LazyListScope.habitTabs(ctx: Ctx, tab: String) { val e = ctx.e; val 
 
 /** Six weeks of ticks per habit. */
 @Composable fun HabitGrid(ctx: Ctx, hs: List<Int>) { val e = ctx.e; val k = min(42, e.n); val scroll = rememberScrollState(Int.MAX_VALUE); Panel(pad = 14.dp) { Txt("Last ${k} days", T.h3); Spacer(Modifier.height(8.dp)); Row { Column(Modifier.width(96.dp)) { Spacer(Modifier.height(20.dp)); hs.forEach { Box(Modifier.height(28.dp), Alignment.CenterStart) { Txt(e.habitNames[it][e.ti], T.tiny, max = 2) } } }
-    Row(Modifier.horizontalScroll(scroll)) { for (i in e.ti - k + 1..e.ti) Column(Modifier.width(26.dp), horizontalAlignment = Alignment.CenterHorizontally) { Txt("${e.date(i).date().dayOfMonth}", T.tiny, pal.dim, Modifier.height(18.dp)); hs.forEach { h -> val on = e.habitDone[h][i]; Box(Modifier.size(28.dp).clickable { val d = e.date(i); val l = ctx.store.day(d); ctx.store.setDay(d, l.copy(habits = if (on) l.habits - h else l.habits + h)) }.semantics { selected = on; spoken = e.habitNames[h][e.ti] + ", " + Fmt.dm(e.date(i)) }.padding(2.dp).clip(RoundedCornerShape(8.dp)).background(if (on) Cat.HABITS.c else pal.sunk)) } } } } } }
+    Row(Modifier.horizontalScroll(scroll)) { for (i in e.ti - k + 1..e.ti) Column(Modifier.width(26.dp), horizontalAlignment = Alignment.CenterHorizontally) { Txt("${e.date(i).date().dayOfMonth}", T.tiny, pal.dim, Modifier.height(18.dp)); hs.forEach { h -> val on = e.habitDone[h][i]; Box(Modifier.size(28.dp).clickable { val d = e.date(i); val l = ctx.store.day(d); ctx.store.setDay(d, l.copy(habits = if (on) l.habits - h else l.habits + h)) }.semantics { selected = on; spoken = e.habitNames[h][e.ti] + ", " + Fmt.dm(e.date(i)) }.padding(2.dp).clip(TINY).background(if (on) Cat.HABITS.c else pal.sunk)) } } } } } }
 
 // ---------- charts ----------
 /** Every category chart from the workbook, keyed so the Charts tab can reuse them. */
@@ -159,20 +167,20 @@ fun goal(k: String, n: Int = 30) = (max(0, e.ti - n + 1)..e.ti).map { ctx.data.g
             ch { val w = (max(0, e.ti - 89)..e.ti).map { e.lastWeight[it] }; Plot("Weight trend, last 90 days", labels(e, 90), listOf(Ser("Weight", w, c.mark, "line"), Ser("Goal", goal(G.WEIGHT, 90), pal.ink, "line")), min = (w + goal(G.WEIGHT, 90)).valid().minOrNull()?.let { floor(it - 1) }, max = (w + goal(G.WEIGHT, 90)).valid().maxOrNull()?.let { ceil(it + 1) }, sub = "The last weigh-in carries forward", fmt = { Fmt.n1(it) + " kg" }, full = labelsFull(e, 90)) }
             ch { val km = mo.map { m -> (0 until e.n).filter { e.date(it).date().withDayOfMonth(1).ep() == m.start }.map { e[S.RUN][it] }.valid().let { if (it.isEmpty()) NA else it.sum() } }; Plot("Run distance by month", mo.map { it.label.take(3) }, listOf(Ser("Distance", km, c.mark), Ser("Goal", mo.map { ctx.data.goal(G.RUN, min(ctx.today, it.start.date().plusMonths(1).ep() - 1)) ?: NA }, pal.ink, "line")), fmt = { Fmt.n1(it) + " km" }, full = mo.map { it.label }) }
             ch { val w = ins.weeks.takeLast(12); Plot("Average steps by week", w.map { it.start.date().let { d -> "${d.dayOfMonth}/${d.monthValue}" } }, listOf(Ser("Steps", w.map { it.avgs[S.STEPS.ordinal] }, c.mark)), fmt = { Fmt.n0(it) }, full = w.map { it.label }) } }
-        Cat.NUTR -> { ch { val q = e.mean(S.CARBS, 30) * 4; val f = e.mean(S.FATS, 30) * 9; val p = e.mean(S.PROTEIN, 30) * 4; Parts("Where the calories come from, last 30 days", listOf(Triple("Carbs", q, Color(0xFF12883D)), Triple("Fats", f, Color(0xFFD46E00)), Triple("Protein", p, Color(0xFF276DF9))), { Fmt.n0(it) + " kcal" }) }
+        Cat.NUTR -> { ch { val q = e.mean(S.CARBS, 30) * 4; val f = e.mean(S.FATS, 30) * 9; val p = e.mean(S.PROTEIN, 30) * 4; Parts("Where the calories come from, last 30 days", listOf(Triple("Carbs", q, Old.c12883D), Triple("Fats", f, Old.cD46E00), Triple("Protein", p, Old.c276DF9)), { Fmt.n0(it) + " kcal" }) }
             ch { Plot("Calories against target, last 30 days", L, listOf(Ser("Calories", last(S.KCAL), c.mark), Ser("Target", goal(G.KCAL), pal.ink, "line")), fmt = { Fmt.n0(it) + " kcal" }, full = F, level = lvl(S.KCAL)) }
             ch { Plot("Water, last 30 days", L, listOf(Ser("Water", last(S.WATER), c.mark), Ser("Goal", goal(G.WATER), pal.ink, "line")), fmt = { Fmt.n0(it) + " ml" }, full = F, level = lvl(S.WATER)) } }
-        Cat.PROD -> { ch { Plot("Study hours, last 30 days", L, listOf(Ser("School", last(S.SCHOOL), Color(0xFF276DF9), "stack"), Ser("Outside school", last(S.OUTSIDE), Color(0xFFD46E00), "stack")), fmt = { Fmt.dur(it) }, full = F) }
-            ch { Plot("Focus and productivity, last 30 days", L, listOf(Ser("Focus %", last(S.FOCUS), Color(0xFF276DF9)), Ser("Productivity x10", last(S.PROD).map { it * 10 }, Color(0xFFD46E00))), 100.0, fmt = { Fmt.n0(it) }, full = F) }
+        Cat.PROD -> { ch { Plot("Study hours, last 30 days", L, listOf(Ser("School", last(S.SCHOOL), Old.c276DF9, "stack"), Ser("Outside school", last(S.OUTSIDE), Old.cD46E00, "stack")), fmt = { Fmt.dur(it) }, full = F) }
+            ch { Plot("Focus and productivity, last 30 days", L, listOf(Ser("Focus %", last(S.FOCUS), Old.c276DF9), Ser("Productivity x10", last(S.PROD).map { it * 10 }, Old.cD46E00)), 100.0, fmt = { Fmt.n0(it) }, full = F) }
             ch { Plot("Study hours by weekday", Fmt.WD, listOf(Ser("Study", wk(S.STUDY), c.mark)), fmt = { Fmt.dur(it) }) }; ch { Plot("Productivity rating by weekday", Fmt.WD, listOf(Ser("Productivity", wk(S.PROD), c.mark)), 10.0, fmt = { Fmt.n1(it) }) } }
-        Cat.MOOD -> { val a = Color(0xFFCC1F42); val b = Color(0xFF276DF9)
+        Cat.MOOD -> { val a = Old.cCC1F42; val b = Old.c276DF9
             ch { val r = 1..10; fun cnt(x: S) = r.map { k -> last(x, 90).count { it == k.toDouble() }.toDouble() }
 Plot("Mood and sociability ratings, last 90 days", r.map { "$it" }, listOf(Ser("Mood", cnt(S.MOOD), a), Ser("Sociability", cnt(S.SOCIAL), b)), sub = "Number of days with each rating", fmt = { Fmt.n0(it) }) }
             ch { Plot("Mood and sociability, last 30 days", L, listOf(Ser("Mood", last(S.MOOD), a), Ser("Sociability", last(S.SOCIAL), b)), 10.0, fmt = { Fmt.trim(it) }, full = F) }; ch { Plot("Mood and sociability by weekday", Fmt.WD, listOf(Ser("Mood", wk(S.MOOD), a), Ser("Sociability", wk(S.SOCIAL), b)), 10.0, fmt = { Fmt.n1(it) }) }
             ch { Plot("Mood change from the day before", L, listOf(Ser("Change", e.last(e.moodChg, 30), c.mark)), fmt = { Fmt.trim(it) }, full = F) }
-            if (ctx.data.partnerOn) ch { val v = last(S.PARTNER).valid(); Parts("Days with partner time, last 30", listOf(Triple("With partner", v.count { it > 0 }.toDouble(), c.c), Triple("Without", v.count { it == 0.0 }.toDouble(), Color(0xFF9AA8A6))), { Fmt.n0(it) + " days" }) } }
+            if (ctx.data.partnerOn) ch { val v = last(S.PARTNER).valid(); Parts("Days with partner time, last 30", listOf(Triple("With partner", v.count { it > 0 }.toDouble(), c.c), Triple("Without", v.count { it == 0.0 }.toDouble(), Old.c9AA8A6)), { Fmt.n0(it) + " days" }) } }
         Cat.SCREEN -> { ch { Plot("Screen time against the limit", L, listOf(Ser("Screen", last(S.SCREEN), c.mark), Ser("Limit", (max(0, e.ti - 29)..e.ti).map { e.screenLimit[it] }, pal.ink, "line")), fmt = { Fmt.dur(it) }, full = F, level = lvl(S.SCREEN)) }
-            ch { Plot("PC and phone hours, last 30 days", L, listOf(Ser("PC", last(S.PC), Color(0xFF276DF9), "stack"), Ser("Phone", last(S.PHONE), Color(0xFFD46E00), "stack")), fmt = { Fmt.dur(it) }, full = F) }
+            ch { Plot("PC and phone hours, last 30 days", L, listOf(Ser("PC", last(S.PC), Old.c276DF9, "stack"), Ser("Phone", last(S.PHONE), Old.cD46E00, "stack")), fmt = { Fmt.dur(it) }, full = F) }
             if (ctx.data.counterOn) ch { Plot("Addiction counter, last 30 days", L, listOf(Ser("Counter", last(S.COUNTER), c.mark)), 3.0, fmt = { Fmt.n0(it) }, full = F, level = lvl(S.COUNTER)) }; ch { Plot("Screen time by weekday", Fmt.WD, listOf(Ser("Screen", wk(S.SCREEN), c.mark)), fmt = { Fmt.dur(it) }, level = { v, _ -> e.level(S.SCREEN, v) }) } }
         Cat.HABITS -> { ch { Plot("Share of habits done each day", L, listOf(Ser("Done", last(S.HABITN), c.mark)), 1.0, fmt = { Fmt.pct(it) }, full = F, level = lvl(S.HABITN)) } }
         Cat.FIN -> {}

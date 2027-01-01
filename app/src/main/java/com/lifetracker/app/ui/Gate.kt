@@ -74,6 +74,14 @@ fun inFront(a: Activity) { front = java.lang.ref.WeakReference(a) }
 
 /** What each version brought, newest first. Every release adds its own entry. */
 val NEWS: List<Pair<String, List<News>>> by lazy { listOf(
+    "3.2" to listOf(
+        News(Icons.Rounded.RocketLaunch, Cat.PROD, "A window to the Moon", "Your ship flies across Home now, and the Moon grows the closer you get. Below it: your day in one number, your week as seven lines, and what is still to go."),
+        News(Icons.Rounded.Palette, Cat.SCREEN, "30 themes with their own view", "In many of them you don't fly to the Moon, but to a peach, a rose or a disco ball. If you miss it, switch on Always show the Moon. Under Look and icon."),
+        News(Icons.Rounded.TouchApp, Cat.PROD, "The log in blocks", "Sliders, scales and dials you can read at a glance. Every field is still there."),
+        News(Icons.Rounded.Savings, Cat.FIN, "What can I still spend?", "Money starts with that one question. Then the month against your plan, where it went, and what is coming."),
+        News(Icons.Rounded.Widgets, Cat.PROD, "New widgets", "Your flight, your water, your day as a circle. They follow your theme, and a larger one shows more."),
+        News(Icons.Rounded.NightsStay, Cat.MOOD, "One sky for every page", "Trends, habits, goals, the journal, the lab and your profile share one look now. Nothing was removed."),
+        News(Icons.Rounded.MusicNote, Cat.SCREEN, "Sounds on time", "Some came almost two seconds late. Now they start at once.")),
     "3.1" to listOf(
         News(Icons.Rounded.Bedtime, Cat.HABITS, "Not today", "A habit can have a day off. It doesn't count that day, and its row stays whole. The button is under your habits in the log."),
         News(Icons.Rounded.VerifiedUser, Cat.PROD, "Backups that prove themselves", "Every automatic copy is opened again and checked. Under Backup you see when, and what it would bring back."),

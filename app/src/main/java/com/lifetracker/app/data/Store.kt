@@ -167,8 +167,9 @@ class Store(private val app: Context) {
     val hadVersion: String by lazy { flags.getString("had", null) ?: flags.getString("version", null)?.takeIf { it != version } ?: "1.7.3" }
     /** The currency everything is shown in. Kept with the data, so the computer uses the same one. Sums stay the numbers they are. */
     fun setCoin(code: String) { if (demo) { setPref("coin", code); recompute() } else edit { it.copy(prefs = it.prefs + ("coin" to code)) } }
-    fun setPref(k: String, v: String) { val old = pref(k); ui["ui.$k"] = v; flags.edit().putString("ui.$k", v).apply(); if (k == "lang") { Words.ready(app); if (old != v) mark("lang") }; if (k in LOOKS && old != v) { if (k == "scheme") mark("theme"); repaint?.cancel(); repaint = scope.launch { delay(400); withContext(io) { runCatching { com.lifetracker.app.refreshWidgets(app) } } } } }
+    fun setPref(k: String, v: String) { val old = pref(k); ui["ui.$k"] = v; flags.edit().putString("ui.$k", v).apply(); if (k == "lang") { Words.ready(app); if (old != v) mark("lang") }; if (k in LOOKS && old != v) { if (k == "scheme") mark("theme"); paintWidgets() } }
     private var repaint: Job? = null
+    /** Draws the widgets again in the colours of now. */ private fun paintWidgets() { repaint?.cancel(); repaint = scope.launch { delay(400); withContext(io) { runCatching { com.lifetracker.app.refreshWidgets(app) } } } }
     /** Grows after every finished calculation. Widgets wait for it. */
     var saves = 0; private set
     /** Counts something done in the app for achievements, but only as far as one of them needs it. */
@@ -245,7 +246,7 @@ class Store(private val app: Context) {
     /** Empties one day: values, habit ticks and note, and its purchases when [money] is on. */
     fun clearDay(d: Int, money: Boolean) { if (!demo) setPref("hcSkip", (pref("hcSkip").split(",").filter { it.isNotEmpty() } + "$d").takeLast(60).joinToString(",")); setDay(d, DayLog()); if (money) data.txs.filter { it.date == d }.forEach { deleteTx(it.id) } }
     /** Back to a fresh install: every day, purchase, goal, habit and preference. */
-    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); Catch.set(app, false); Catch.unmute(app); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); if (cloud.isNotEmpty()) setCloud(null); ui.clear(); flags.edit().clear().apply(); onboarded = false }
+    fun reset() { setPref("pc.key", ""); replaceAll(AppData()); val d = db; scope.launch(io) { runCatching { d.writableDatabase.delete("sync", null, null); side = Side2(AppData(), HashMap(), 0, "ph") } }; app.deleteDatabase("demo.db"); copies.deleteRecursively(); Catch.set(app, false); Catch.unmute(app); File(app.cacheDir, "share").deleteRecursively(); if (folder.isNotEmpty()) setFolder(null); if (cloud.isNotEmpty()) setCloud(null); ui.clear(); flags.edit().clear().apply(); onboarded = false; paintWidgets() }
 
     private var turning = false
     /** The sample is made in the background, so a slow phone never stands still. Until it is there, the loading picture shows. */
