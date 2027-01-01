@@ -22,6 +22,7 @@ import kotlin.math.*
 
 /** What can be seen outside. [goal]: null while nobody flies anywhere. [part]: how much of the way is behind you, and so how large the goal has become. */
 class Vista(val goal: Goal?, val part: Float, val lit: Float = 1f, val growing: Boolean = true)
+/** The real Moon, but never so thin that only a black disc is left around the new moon. */ fun seen(lit: Float) = lit.coerceIn(.30f, 1f)
 /** How large the goal is, in steps of the grid. It only ever grows. */ fun goalSize(part: Float) = (14 + 62 * part.coerceIn(0f, 1f)).roundToInt()
 
 private val WEAVE = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
@@ -40,9 +41,9 @@ internal fun over(a: Int, b: Int, k: Float): Int { fun c(s: Int) = ((a shr s and
     fun shine(cx: Int, cy: Int, r: Int) { for (b in max(0, cy - r - 14) until min(h, cy + r + 14)) for (a in max(0, cx - r - 14) until min(w, cx + r + 14)) { val d = hypot((a - cx).toFloat(), (b - cy).toFloat()); if (d >= r && d < r + 14) { val v = (1 - (d - r) / 14) * .4f + weave(a, b) * .22f; if (v > .12f) o[b * w + a] = over(o[b * w + a], glow, v * .7f) } } }
     fun stand(r: Int, a: Int, b: Int): Boolean { val s = (if (own) pane?.near(r) else null) ?: return false; lay(o, w, h, s.dots, s.w, s.h, a + s.x, b + s.y); return true }
     if (head) { val r = (goalSize(if (x.goal == null) .45f else x.part) / 3).coerceIn(9, max(9, (h - 8) / 3)); val a = w - 34; val b = h - r - 7
-        if (x.goal == Goal.ORBIT) put(dock(true), DOCK_W, DOCK_H, w - 36, h - 30) else if (x.goal == Goal.MARS || !stand(r, a, b)) { shine(a, b, r); put(if (x.goal == null) world(World.MOON, 2 * r, x.lit, x.growing) else world(if (x.goal == Goal.MARS) World.MARS else World.MOON, 2 * r), 2 * r, 2 * r, a, b) }; return o }
+        if (x.goal == Goal.ORBIT) put(dock(true), DOCK_W, DOCK_H, w - 36, h - 30) else if (x.goal == Goal.MARS || !stand(r, a, b)) { shine(a, b, r); put(if (x.goal == null) world(World.MOON, 2 * r, seen(x.lit), x.growing) else world(if (x.goal == Goal.MARS) World.MARS else World.MOON, 2 * r), 2 * r, 2 * r, a, b) }; return o }
     val cx = (w * .695f).roundToInt(); val cy = h - 80
-    when (x.goal) { null -> if (!stand(18, w - 36, h - 124)) { val r = 13; shine(w - 34, h - 128, r); put(world(World.MOON, 2 * r, x.lit, x.growing), 2 * r, 2 * r, w - 34, h - 128) }
+    when (x.goal) { null -> if (!stand(18, w - 36, h - 124)) { val r = 13; shine(w - 34, h - 128, r); put(world(World.MOON, 2 * r, seen(x.lit), x.growing), 2 * r, 2 * r, w - 34, h - 128) }
         Goal.ORBIT -> put(dock(true), DOCK_W, DOCK_H, cx, cy, 1 + (x.part * 2.4f).toInt().coerceIn(0, 2)); else -> if (x.goal == Goal.MARS || !stand(goalSize(x.part), cx, cy)) { val r = goalSize(x.part); shine(cx, cy, r); put(world(if (x.goal == Goal.MARS) World.MARS else World.MOON, 2 * r), 2 * r, 2 * r, cx, cy) } }
     // only the top of the Earth is in the picture
     if (pane != null && !pane.earth) return o
@@ -69,7 +70,7 @@ private val VIEWS = object : LinkedHashMap<String, ImageBitmap>(8, .75f, true) {
         TurnShip(look, Modifier.align(Alignment.BottomStart).padding(bottom = CELL * 20).size(CELL * 132, min(CELL * 142, high * .68f)), lean = -.72f, zoom = .86f, fire = { if (g == null) 0f else .75f }, clock = { s })
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp), Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) { if (g == null) { Count(hours.total.toDouble(), T.huge); Txt(if (hours.total == 1) "flight hour" else "flight hours", T.h3, max = 1) } else if (g.arrived) Txt("You can land", T.huge, max = 2) else { val left = g.c.goal.km * (1 - g.ground); val mio = left >= 1e6; Count(if (mio) left / 1e6 else left, T.huge, fmt = { if (mio) Fmt.n1(it) else Fmt.n0(it) }); Txt(when (far) { Goal.MARS -> "million km to Mars"; Goal.ORBIT -> "km to the station"; else -> if (other) "km to go" else "km to the Moon" }, T.h3, max = if (big) 2 else 1) } }
-            Column(Modifier.widthIn(max = if (big) 150.dp else 190.dp).padding(top = 10.dp), horizontalAlignment = Alignment.End) { Txt(if (g != null) g.c.name else "Free orbit", T.h3, max = 2, align = TextAlign.End); Txt(if (g != null) "day ${g.day} of ${g.c.days}" else if (hours.laps == 0) "Your first lap starts with your first day" else "${hours.laps} laps around the Earth", T.small, pal.ink, max = 2, align = TextAlign.End) } }
+            Column(Modifier.widthIn(max = if (big) 150.dp else 190.dp).padding(top = 10.dp), horizontalAlignment = Alignment.End) { Txt(if (g != null) g.c.name else "Free orbit", T.h3, max = 2, align = TextAlign.End); Txt(if (g != null) "day ${g.day} of ${g.c.days}" else if (hours.laps == 0) "Your first lap starts with your first day" else if (hours.laps == 1) "1 lap around the Earth" else "${hours.laps} laps around the Earth", T.small, pal.ink, max = 2, align = TextAlign.End) } }
         WindowDog(ctx, done, Modifier.align(Alignment.BottomEnd).padding(end = CELL * 6)) } }
 
 /** The dog at the edge of the window. He sits by day and lies down once the day is in. A tap and he says something, a long one opens his page. */
