@@ -11,6 +11,7 @@ object Hue { /** Behind the cards. */ val page = Color(0xFF07090D); val card = C
     /** Always with a tick or a plus. */ val good = Color(0xFF35D07F); val goodDay = Color(0xFF0B7A3E); /** Always with the word "Add". */ val miss = Color(0xFFFFB02E); val missDay = Color(0xFF8A5600)
     /** The sky in the window, from the top down. */ val sky = listOf(Color(0xFF04060E), Color(0xFF060A1C), Color(0xFF0A102C), Color(0xFF10143C)); val stars = listOf(Color(0xFFFFFFFF), Color(0xFF8A96C8)); val moonlight = Color(0xFF8A9AE0)
     /** The flame, from the engine outwards. */ val fire = listOf(Color(0xFFFFFBE6), Color(0xFFFFE27A), Color(0xFFFFB02E), Color(0xFFFF6A3D), Color(0xFFC93A1E))
+    /** The rays of the year, from a hard day to a great one. */ val year = listOf(Color(0xFFC93A1E), btn, miss, Color(0xFFFFE27A), good, Color(0xFF4FA3FF))
     /** Not scored, then from far off to beyond the goal, the same as in Studio. */ val levels = listOf(dim, Color(0xFFC93A1E), btn, miss, Color(0xFFFFE27A), good, Color(0xFF4FA3FF))
     /** The seven areas, the same as in Studio, in the order of Cat. A ground in one of them carries [onArea], never white: white can't be read on yellow or silver. */ val areas = com.lifetracker.app.engine.Cat.entries.map { Color(it.lit) }; val onArea = page }
 
