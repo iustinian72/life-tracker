@@ -47,8 +47,11 @@ fun ThemeView.near(r: Int): StandIn? = stands.minByOrNull { abs(it.r - r) }
 // ---------- the themes that come with a view ----------
 private val DAY_SEVEN = listOf(0xFF2F66CC, 0xFF9A6510, 0xFF6560C4, 0xFFBD4F55, 0xFF5D6B85, 0xFF1F7690, 0xFFC8481E).map { Color(it) }
 /** A theme with a view is either dark or light, whatever the phone says: its picture has only one time of day. */
-private fun seen(name: String, light: Boolean, ground: Long, card: Long, ink: Long, btn: Long): Scheme { val c = Color(card); val i = Color(ink); val b = Color(btn); fun mix(k: Float) = lerp(c, i, k); val on = if (contrast(b, Color.White) >= contrast(b, Hue.onBtn)) Color.White else Hue.onBtn; var dim = .62f; while (contrast(mix(dim), c) < 4.6f && dim < 1f) dim += .02f; var k = 0f; while (contrast(lerp(b, i, k), c) < 4.6f && k < 1f) k += .05f
-    val p = Pal(!light, Color(ground), c, mix(.1f), i, mix(dim), mix(.2f), lerp(b, i, k), b, on); return Scheme(name, false, Fx.NONE, if (light) DAY_SEVEN else Hue.areas, p, p, true, lines = if (light) null else Hue.areas) }
+private fun seen(name: String, light: Boolean, ground: Long, card: Long, ink: Long, btn: Long): Scheme {
+    val c = Color(card); val i = Color(ink); val b = Color(btn); val on = if (contrast(b, Color.White) >= contrast(b, Hue.onBtn)) Color.White else Hue.onBtn
+    fun mix(k: Float) = lerp(c, i, k)
+    /** The palest step towards the ink that can still be read on a card. */ fun clear(from: Color, start: Float): Color { for (n in 0..20) { val x = lerp(from, i, start + (1 - start) * n / 20f); if (contrast(x, c) >= 4.6f) return x }; return i }
+    val p = Pal(!light, Color(ground), c, mix(.1f), i, clear(c, .62f), mix(.2f), clear(b, 0f), b, on); return Scheme(name, false, Fx.NONE, if (light) DAY_SEVEN else Hue.areas, p, p, true, lines = if (light) null else Hue.areas) }
 val VIEW_LOOKS: List<Scheme> by lazy { listOf(
     seen("Vaporwave", false, 0xFF1B1035, 0xFF2A1A4F, 0xFFFFF1FB, 0xFF5CF0E8),
     seen("Blueprint", false, 0xFF0E2A47, 0xFF143454, 0xFFE6F0FA, 0xFFFFD166),
